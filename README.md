@@ -25,7 +25,16 @@ Open `index.html` in a browser. It works straight from the file, or from any sta
 
 ## As a v3 toy pack
 
-This repository will become a [v3](https://github.com/gulkily/v3) toy pack: a `pack.txt` describing the toy gets added once v3's `toy_packs` cycle settles the format. v3 runs toys in a sandboxed frame and keeps them for offline use.
+This repository is a [v3](https://github.com/gulkily/v3) toy pack; `pack.txt` describes the toy. v3 runs toys in a sandboxed frame and keeps them for offline use. To install it on a v3 server:
+
+```bash
+git clone https://github.com/gulkily/v3-toy-trains /home/forum/v3-toy-trains
+cd /path/to/v3
+./v3 toys check /home/forum/v3-toy-trains
+./v3 private-config edit      # FORUM_TOY_PACKS => '/home/forum/v3-toy-trains'
+```
+
+Then turn on Toys in Tools → Feature flags. v3 hands the toy only the files `index.html` names, so a new file must be named there in a `src` or `href`, not loaded by a script.
 
 ## Put away
 

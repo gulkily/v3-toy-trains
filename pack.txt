@@ -1,0 +1,5 @@
+# A v3 toy pack. Format: docs/reference/toy_pack.md in https://github.com/gulkily/v3
+Schema: toy-pack-v1
+
+Toy: trains | Model Train Set | index.html | icon.png | Three trains on three tables. Set the switches, or ride along.
+License: three.js r128 | MIT | vendor/three.LICENSE
