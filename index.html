@@ -865,9 +865,12 @@ function start(saved) {
     if ((ageAcc += dt) > .5) { for (const id in segs) for (let b = 0, n = binCount(id); b < n; b++) { const k = id + ':' + b; dirt[k] = Math.min(1, wearOf(k) + ageAcc * TIME_WEAR); } ageAcc = 0; }
     for (const tr of trains) {
       if (tr.parked) continue;
-      const k = tailBin(tr);
-      if (tr.service && !state.park) dirt[k] = 0;
-      else if (k !== tr.lastBin) dirt[k] = Math.min(1, wearOf(k) + TRAIN_WEAR);
+      if (tr.service && !state.park) {   // the works train cleans the track under its leading car, where it is working
+        const {seg, s} = tr.T; for (let d = 0; d <= CAR_LEN; d += WEAR_BIN) if (segs[seg].loop || s - d >= 0) dirt[binOf(seg, s - d)] = 0;
+        continue;
+      }
+      const k = tailBin(tr);   // other trains wear the stretch their last car has just left
+      if (k !== tr.lastBin) dirt[k] = Math.min(1, wearOf(k) + TRAIN_WEAR);
       tr.lastBin = k;
     }
   }
@@ -1050,7 +1053,7 @@ function start(saved) {
       return; }
     // the works train keeps a steady, slower pace over worn track it is servicing, and runs at full speed over clean track
     // while Park all is on it stops maintaining and heads straight for the depot; off-duty it runs a quarter faster than the passenger trains
-    const working = tr.service && !state.park, done = working && wearOf(binOf(tr.T.seg, tr.T.s)) < WORN && wearOf(binOf(tr.T.seg, tr.T.s + 2)) < WORN;
+    const working = tr.service && !state.park, done = working && wearOf(binOf(tr.T.seg, tr.T.s + 1)) < WORN && wearOf(binOf(tr.T.seg, tr.T.s + 2.5)) < WORN;
     const cruise = (!tr.service ? state.speed : working && !done ? Math.min(30, state.speed * .7) : state.speed * 1.25) * KMH;
     let want = cruise, msg = '';
     if (tr.electric && tr.batt <= .02 && tr.T.seg !== 'inner') { want = Math.min(want, 6 * KMH); msg = 'battery flat, creeping on reserve'; }
@@ -1211,7 +1214,24 @@ function start(saved) {
     pts.delete(e.pointerId); if (!pts.size) cvs.classList.remove('drag'); if (pts.size < 2) { pinch0 = 0; cen = null; }
   };
   cvs.addEventListener('pointerup', release); cvs.addEventListener('pointercancel', release);
-  cvs.addEventListener('wheel', e => { e.preventDefault(); spin = 0; V().zoom *= Math.exp(e.deltaY * .0012); placeCamera(); }, {passive: false});
+  // the wheel zooms toward the point under the cursor: scale the view about that point on the board, so it stays put on screen
+  const zoomCam = new THREE.PerspectiveCamera(), groundHit = new THREE.Vector3(), groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  cvs.addEventListener('wheel', e => {
+    e.preventDefault(); spin = 0; glide = null;
+    const v = V(), z0 = v.zoom; v.zoom *= Math.exp(e.deltaY * .0012); clampView(v);
+    if (state.mode === 'overview' && v.zoom !== z0) {
+      const r = baseR * z0, sp = Math.sin(v.pol), tx = target.x + (v.px || 0), tz = target.z + (v.pz || 0), ty = target.y + (v.py || 0);
+      zoomCam.copy(camera); zoomCam.position.set(tx + r * sp * Math.sin(v.az), ty + r * Math.cos(v.pol), tz + r * sp * Math.cos(v.az)); zoomCam.lookAt(tx, ty, tz); zoomCam.updateMatrixWorld();
+      const rc = cvs.getBoundingClientRect(); ndc.set((e.clientX - rc.left) / rc.width * 2 - 1, -(e.clientY - rc.top) / rc.height * 2 + 1);
+      ray.setFromCamera(ndc, zoomCam);
+      if (ray.ray.intersectPlane(groundPlane, groundHit)) {
+        const k = v.zoom / z0;
+        v.px = Math.max(-40, Math.min(40, groundHit.x + k * (tx - groundHit.x) - target.x));
+        v.pz = Math.max(-34, Math.min(26, groundHit.z + k * (tz - groundHit.z) - target.z));
+      }
+    }
+    placeCamera();
+  }, {passive: false});
   cvs.tabIndex = 0;
   cvs.setAttribute('aria-label', 'Train layout. Arrow keys rotate, Shift and arrow keys pan, plus and minus zoom.');
   cvs.addEventListener('keydown', e => {
@@ -1288,7 +1308,9 @@ function start(saved) {
     // describer rows: what each train is doing, and the bridge block
 
     const duty = tr => tr.parked ? (onCharger(tr) && tr.batt < 1 ? 'charging in the depot · ' + pct(tr) : tr.resting ? 'resting in the depot · track in good shape' : 'parked in the depot') : state.park ? 'heading for the depot' : tr.service ? (tr.hyb ? 'battery ' + pct(tr) + ' · ' : '') + (JOB_MSG[tr.job] || 'starting work') + (tr.next ? ' · next: ' + ({outer: 'outer loop', inner: 'inner loop', east: 'depot table', lake: 'lake line'})[tr.next] : '') : tr.electric ? (inEast(tr) ? 'to or from the depot' : 'inner loop') + ' · battery ' + pct(tr) : inEast(tr) ? 'out to East End' : inBlock(tr, lakeLink) ? 'out to Lakeside' : 'outer loop';
-    const rows = trains.map(tr => [TAG[tr.name][0], tr.name, duty(tr), tr.status || (tr.modeT > 0 ? tr.modeMsg : '')]);
+    // a train's live message shows under its line only when it says something the line doesn't already
+    const extra = tr => { const m = tr.status || (tr.modeT > 0 ? tr.modeMsg : ''), d = duty(tr); return !m || tr.parked || d.includes(m.split(',')[0]) ? '' : m; };
+    const rows = trains.map(tr => [TAG[tr.name][0], tr.name, duty(tr), extra(tr)]);
     { const held = switches.filter(l => l.manual).length;   // the dispatcher: the Thinking Houses set the switches
       rows.push(['#9fd8ff', 'Dispatch', held === switches.length ? 'by hand · the AI is standing by' : 'AI · Hill House, Grove Pods, Depot Hall' + (held ? ' · ' + held + ' held by hand' : ''), '']); }
     for (const l of branches) {   // one row per single-track block

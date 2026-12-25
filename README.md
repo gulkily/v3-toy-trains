@@ -17,7 +17,7 @@ What you can do:
 - Leave **AI dispatcher** on and the switches are set ahead of each train, one train at a time onto each single-track branch. Tap a switch to hold it by hand; turning the dispatcher back on hands it back.
 - Open the **Signal box** for a lit track diagram, each train's job and live messages, and who has each branch. Tap a lamp there to flip that switch.
 - Ride a train in Follow or Cab view: tap a train, or use the Ride button.
-- Drag to look around; right-drag, Shift-drag or two fingers to pan; scroll or pinch to zoom; and set the speed. Turn off Wobble to stop the cars leaning on curves.
+- Drag to look around; right-drag, Shift-drag or two fingers to pan; scroll or pinch to zoom (the wheel zooms toward the cursor); and set the speed. Turn off Wobble to stop the cars leaning on curves.
 
 ## Running it
 
