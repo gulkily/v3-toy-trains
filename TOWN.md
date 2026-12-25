@@ -1,0 +1,64 @@
+# Ringhallow
+
+Ringhallow is the town on the three boards. It is named for the ring of stones the inner line bends round, a hallowed place older than anything else in the town.
+
+Time in Ringhallow is counted in seconds of the Record. The Record began at second 1796791597, the first moment anyone kept. A *turning* is 86,400 seconds, and a *week of turnings* is 604,800. Each stamp below is the true moment that part of the town was saved.
+
+---
+
+## The Charter of Ringhallow
+
+*Set down at second 1798235848 of the Record, and kept by the Everything Store.*
+
+1. **The town.** Ringhallow is the land on the three boards: the Middle Board with its two loops, the East Board with its depot, and the Lake Board with its water.
+2. **The Stones come first.** No rail, wire, house or cable shall disturb the ring of stones. The line bends for them, as it always has.
+3. **The lines are common.** Every train may run on every line. Each single-track bridge, and everything beyond it, belongs to one train at a time.
+4. **The switches are kept by the Signal Box.** The Thinking Houses may set them for the good of all trains. Any hand may hold a switch, and the Box shall yield until it is released.
+5. **Track shall be tended.** The works train cleans what the trains wear down. It shall work where the track is worst, and it may rest when the town is in good repair.
+6. **Every passenger shall be set down.** A passenger train calls at every station it passes, even on its way home to the depot.
+7. **Every train has a home road.** Red keeps road one, the works train road two, and Green road three, beside the charger.
+8. **The Lake shall not be warmed.** No house shall cast its heat into the water. The Grove Pods cool themselves on air.
+9. **Heat is shared, not wasted.** What the Depot Hall gives off goes to warm the Everything Store.
+10. **The Everything Store shall keep everything,** this Charter included.
+11. **The count goes on.** At second 1800000000 the town shall mark the Great Round Number, and every great round number after it.
+
+---
+
+## How Ringhallow Was Made
+
+*As the old ones tell it, standing on East End's platform while the works train goes by.*
+
+**The Felt.** In the beginning there was only the felt, green and flat and quiet. The stones were already there, the old ones say, though nobody had found them yet. They are older than the felt, and older than the Record.
+
+**The First Morning.** At second 1796791597 the first rail was laid, and the Record began. There was one train on one loop, and nothing else. In the twelve thousand two hundred and forty-one seconds that followed, the whole old town came to be. The loop became two loops, joined by crossings. Stations rose at Central and at Hillside. A second board was set beside the first, across a gap no train could leap, until the red girder bridge was thrown over it. A second train came. Before the First Morning ended, at second 1796803838, people could ride the trains wherever they liked.
+
+In that morning the inner line was laid with a strange bend in it, curving round a patch of bare felt. No one could say why. The bend stayed.
+
+**The Long Stillness.** Then came the Long Stillness: one million, three hundred and eighty-seven thousand, three hundred and sixty-two seconds, which is a little over sixteen turnings, when the trains ran and nothing in the town changed. Children grew up never knowing a new rail. Some said the hands above the felt had forgotten the town. Others said the town was simply finished. Both were wrong.
+
+**The Opening of the Record.** At second 1798191200 the town was written down for the first time, in a book kept far away. Those who tell the story always pause here, because everything after this moment is remembered exactly.
+
+**The Depot.** At second 1798194155 the East Board was given its depot: three roads under one roof, where the trains could sleep. From then on, when the town was told to rest, every train came home.
+
+**The Meeting at Hillside.** At second 1798206182 Hillside Halt was made an island, with one platform for each loop. From that day Red and Green have waited for one another there, so no traveller misses a connection. In those same seconds Green was given its wire and became electric. People who were young then remember the first quiet run under the masts.
+
+**The Turning-Back.** At second 1798207772 the works train was given the little loop in the balloon's neck, so it could tend every depot road in one visit. Track now stayed clean for longer, and people began to notice the works train for the first time.
+
+**The Raising of the Signal Box.** At second 1798219874 the switches were given to one keeper. Before then every train had set its own way, and the works train had wandered the main board for whole stretches, never reaching the depot. One hundred and ninety-four seconds later, at second 1798220068, the Signal Box lit its diagram. Since that day every train can be seen, and every switch knows who it is set for.
+
+**East End and the Rest.** At second 1798221310 the works train first stopped at East End, which it still does whenever it passes. At second 1798229141 it first rested in the depot because the town was in good repair. The old ones count that as the day Ringhallow first felt finished, though it was not.
+
+**The Lake.** At second 1798230146 a third board was laid behind the first, and on it a lake with a station named Lakeside. Three hundred and seventy-five seconds later the board was made as large as the Middle Board, and the lake grew to fill it. Ducks arrived. Nobody knows from where.
+
+**The Finding of the Stones.** At second 1798231623 the lake line was relaid in true straights and curves, the first track in the town laid the proper way. In the same moment, beside the old bend in the inner line, the ring of stones was found: nine standing, one fallen, a table-stone in the middle. For one million, four hundred and forty thousand and twenty-six seconds the line had bent for no reason anyone could give. Now everyone knew. The stones could not be moved, and nobody wanted to move them. They gave the town its name.
+
+**The Charger, the Store and the Hybrid.** At second 1798232528 Green was given its own road at the depot's edge, with a post to charge its battery. At second 1798232890 the Everything Store opened beside East End, and the works train learned to run on battery around the depot so that no smoke would gather under the shed roof.
+
+**The Thinking Houses.** At second 1798235848 three houses were built to think for the Signal Box:
+- the **Hill House**, inside the hill on the Middle Board, whose vents look like rocks;
+- the **Grove Pods**, among the trees at the back of the Lake Board, cooled by air and never by the lake;
+- the **Depot Hall**, beside the depot on ground the railway had already broken, whose warmth goes to the Store.
+
+A line of light runs between them along the railway, over both bridges. From that day the Thinking Houses have kept the switches, and the town's Charter was set down and given to the Store.
+
+**What Comes Next.** The old ones end the telling the same way every time. The Great Round Number, second 1800000000, is one million, seven hundred and sixty-four thousand, one hundred and fifty-two seconds after the Charter: twenty turnings and a little more. Nobody knows what will be laid when it comes. The stones will still be there.

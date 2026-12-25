@@ -1,21 +1,23 @@
 # Model Train Set
 
-A 3D model railway on three tabletop baseboards: two loops on the main table, a balloon with a three-track depot over a single-track girder bridge, and a line round a lake on a third table over a second bridge. The lake loop is laid like sectional track, from straights and fixed-radius curves; the rest of the track is still freehand for now. The inner loop bends round an ancient stone circle. Three trains share the track:
+A 3D model railway for the town of **Ringhallow**, laid across three tabletop baseboards: two loops on the main table, a balloon with a three-track depot over a single-track girder bridge, and a line round a lake on a third table over a second bridge. The inner loop bends round an ancient stone circle; the lake loop is laid like sectional track, from straights and fixed-radius curves. The town's charter and folk history are in [TOWN.md](TOWN.md), and on two plaques beside the Everything Store (tap one to read it).
+
+Three trains share the track:
 
 - **Red**, a steam goods train that keeps to the outer loop, taking the branches to East End and Lakeside every other time round.
-- **Green**, an electric passenger train that keeps to the wired inner loop. It runs on batteries only when it goes to the depot.
-- **Service**, a yellow diesel works train. It cleans the track it runs over, one job at a time: a lap of the outer loop, a lap of the inner loop, a run round the lake line, or a visit to the depot table, where it works every depot road that needs it (turning back through the Loop switch) before it leaves. It picks each job by wear plus time since its last visit, calls at East End when it passes, and rests in the depot when all the track is in good shape. Every train wears the track it runs over, and all track wears slowly with time; the ballast itself shows it, a stone colour where it was serviced recently and darkening smoothly where trains have worn it. The signal box shows the service train's current and next job.
+- **Green**, an electric passenger train on the wired inner loop. Its battery runs down off the wire and charges at a post beside its depot road; with too little charge it waits there before leaving.
+- **Service**, a hybrid works train: electric under the wire, battery around the depot and while standing, diesel elsewhere. It cleans the track it runs over, one job at a time (outer loop, inner loop, lake line or depot table, picked by wear and time since its last visit), calls at East End, and rests in the depot when the town is in good repair. Every train wears the track it runs over, and the ballast shows it.
 
-The page opens in **Park all**, with every train parked on its own road in the three-track depot on the second table and the gate shut. Switch to **Run** to send them out; Green leaves first. While running, the passenger trains keep out of the depot and call at East End on the depot table.
+Three small datacenters, the **Thinking Houses**, run the dispatcher: one inside the hill, a row of air-cooled pods among the trees on the lake table, and a hall beside the depot whose heat warms the Everything Store. A fibre line runs between them along the railway.
+
+The page opens in **Park all**, with every train on its own depot road. Switch to **Run** to send them out; Green leaves first. While running, the passenger trains keep out of the depot and call at stations along the way, including on their way home when parking.
 
 What you can do:
 
-- Leave Auto switching on and a central switcher sets every switch ahead of each train, letting one train at a time onto each single-track branch. Tap a switch to hold it by hand; turning Auto back on hands it back.
-- Open the **Signal box** panel for a lit track diagram: where each train is, how each switch is set, what each train is doing, and who has each branch. Tap a lamp there to flip that switch.
-- Watch trains stop at Central, Hillside Halt, Pondside, East End and Lakeside. Hillside Halt has a platform on each side, one for each loop, and Red and Green wait there for each other so passengers can change. The Service train runs through stations.
-- Watch trains wait for each other. Only one train at a time uses the bridge route, unless the others are parked.
+- Leave **AI dispatcher** on and the switches are set ahead of each train, one train at a time onto each single-track branch. Tap a switch to hold it by hand; turning the dispatcher back on hands it back.
+- Open the **Signal box** for a lit track diagram, each train's job and live messages, and who has each branch. Tap a lamp there to flip that switch.
 - Ride a train in Follow or Cab view: tap a train, or use the Ride button.
-- Drag to look around; right-drag, Shift-drag or two fingers to pan; scroll or pinch to zoom; and set the speed. Above 55 km/h the cars wobble on curves, unless you turn Wobble off.
+- Drag to look around; right-drag, Shift-drag or two fingers to pan; scroll or pinch to zoom; and set the speed. Turn off Wobble to stop the cars leaning on curves.
 
 ## Running it
 
@@ -24,6 +26,10 @@ Open `index.html` in a browser. It works straight from the file, or from any sta
 ## As a v3 toy pack
 
 This repository will become a [v3](https://github.com/gulkily/v3) toy pack: a `pack.txt` describing the toy gets added once v3's `toy_packs` cycle settles the format. v3 runs toys in a sandboxed frame and keeps them for offline use.
+
+## Put away
+
+The page's old title and description are kept in `put-away/header-and-description.html` for use elsewhere.
 
 ## Third-party code
 
