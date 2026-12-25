@@ -54,10 +54,11 @@ output{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;min
   box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -2px 0 rgba(0,0,0,.45),0 12px 30px rgba(0,0,0,.45)}
 .diag:not(.open){width:auto;padding:8px 10px}
 .diag:not(.open) .diag-body{display:none}
-.diag-head{width:100%;min-height:34px;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 14px;border-radius:4px;color:#2a2310;font:800 13px Archivo,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 1px 0 rgba(255,255,255,.45);background:linear-gradient(180deg,#e0cf96,#ad9a5d);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(0,0,0,.3),0 1px 0 rgba(0,0,0,.5)}
-.diag-head::after{content:'';width:7px;height:7px;border-right:2px solid #2a2310;border-bottom:2px solid #2a2310;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+.diag-head{width:100%;min-height:36px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 4px 0 2px;border:0;border-radius:6px;background:transparent;color:#e8eee9;font:800 14px Archivo,system-ui,sans-serif;letter-spacing:0;text-transform:none;text-shadow:none;box-shadow:none}
+.diag-head:hover{background:rgba(255,255,255,.06);filter:none}
+.diag-head::after{content:'';width:7px;height:7px;border-right:2px solid #aab4ad;border-bottom:2px solid #aab4ad;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
 .diag:not(.open) .diag-head::after{transform:rotate(-45deg)}
-.diag-body{display:grid;gap:10px;margin-top:10px}
+.diag-body{display:grid;gap:10px;margin-top:6px}
 .diag canvas{display:block;width:100%;cursor:pointer;touch-action:manipulation;background:#08110c;border:2px solid #0a0d10;border-radius:6px;box-shadow:0 0 0 1px rgba(255,255,255,.08)}
 .diag ul{list-style:none;margin:0;padding:8px 10px;display:grid;gap:6px;background:#08110c;border:2px solid #0a0d10;border-radius:6px;box-shadow:0 0 0 1px rgba(255,255,255,.08);font:13px/1.35 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#9fe3b0}
 .diag li{display:grid;grid-template-columns:10px 5.4em minmax(0,1fr) 40px;gap:8px;align-items:start}
@@ -70,6 +71,29 @@ output{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;min
 .diag li .meter s{display:block;height:100%;background:#46c46a;text-decoration:none}
 .diag li .meter.low s{background:#f0a030}
 .diag li .meter.off{visibility:hidden}
+.diag-ctrls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.diag:not(.open) .diag-ctrls{margin-top:8px}
+.hw-seg{display:inline-flex;border-radius:7px;padding:2px;background:#11151a;box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
+.hw-seg button,.hw-btn{min-height:38px;padding:0 12px 0 26px;position:relative;border:1px solid #0d1014;border-radius:6px;color:#d8f7e0;font:700 12.5px Archivo,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;background:linear-gradient(180deg,#4a525c,#2b3138);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 0 rgba(0,0,0,.5)}
+.hw-seg button+button{margin-left:2px}
+.hw-seg button::before,.hw-btn::before{content:'';position:absolute;left:10px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#1c231e;box-shadow:inset 0 1px 1px rgba(0,0,0,.6)}
+.hw-seg button[aria-pressed=true]{background:linear-gradient(180deg,#252a30,#323941);box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
+.hw-seg button[data-park="0"][aria-pressed=true]::before{background:#46c46a;box-shadow:0 0 8px #46c46a}
+.hw-seg button[data-park="1"][aria-pressed=true]::before{background:#f0a030;box-shadow:0 0 8px #f0a030}
+.hw-btn[aria-expanded=true]{background:linear-gradient(180deg,#252a30,#323941);box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
+.hw-btn[aria-expanded=true]::before{background:#9fd8ff;box-shadow:0 0 8px #9fd8ff}
+.hw-tog{display:inline-flex;align-items:center;gap:7px;min-height:38px;color:#d8f7e0;font:700 12.5px Archivo,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.hw-tog input{position:absolute;opacity:0;width:1px;height:1px}
+.hw-tog span{width:34px;height:18px;border-radius:9px;background:#11151a;box-shadow:inset 0 1px 3px rgba(0,0,0,.7);position:relative;transition:background .15s}
+.hw-tog span::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:linear-gradient(180deg,#c9ced4,#8a9099);box-shadow:0 1px 2px rgba(0,0,0,.5);transition:transform .15s}
+.hw-tog input:checked+span{background:#1f5a33}
+.hw-tog input:checked+span::after{transform:translateX(16px)}
+.hw-tog input:focus-visible+span{outline:2px solid #fff;outline-offset:2px}
+.sw-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px;padding:8px;border-radius:6px;background:#11151a;box-shadow:inset 0 1px 3px rgba(0,0,0,.7)}
+.diag:not(.open) .sw-panel{display:none!important}
+.sw-panel .sw{min-height:38px;justify-content:flex-start;gap:8px;padding:0 10px;color:#d8f7e0;border:1px solid #0d1014;border-radius:6px;background:linear-gradient(180deg,#3b424b,#262c33);box-shadow:inset 0 1px 0 rgba(255,255,255,.14);font:600 12.5px Archivo,system-ui,sans-serif}
+.sw-panel .sw .long{display:none}.sw-panel .sw .short{display:inline}
+.sw-panel .sw b{margin-left:auto;color:#9fe3b0;font:12px ui-monospace,SFMono-Regular,Menlo,monospace}
 @media(max-width:600px){.diag{right:16px}.diag.open{left:16px;width:auto}.diag li{grid-template-columns:10px 4.8em minmax(0,1fr) 32px}}
 @media(max-width:600px){.bar{width:auto;max-width:none;justify-content:space-between;gap:8px;padding:8px 10px}.bar .group{gap:6px}input[type=range]{width:100px}.title p{font-size:13px}.sw .long,.sw b{display:none}.sw .short{display:inline}.sw{padding:0 10px}.title p:not(.status){display:none}}
 </style>
@@ -77,23 +101,19 @@ output{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;min
 <body>
 <div id="stage"></div>
 <div id="msg">Laying track…</div>
-<section class="diag" id="diag" aria-label="Signal box diagram"><button class="diag-head" id="diagHead" type="button" aria-expanded="false">Ringhallow Signal Box</button><div class="diag-body"><canvas id="diagCv" aria-label="Track diagram: lit track shows where each train is, lamps show how each switch is set; tap a lamp to flip it"></canvas><ul id="diagRows"></ul></div></section>
+<section class="diag" id="diag" aria-label="Signal box diagram"><button class="diag-head" id="diagHead" type="button" aria-expanded="false">Signal box</button><div class="diag-body"><canvas id="diagCv" aria-label="Track diagram: tap a lamp to flip a switch, a train to follow it, the track to fly there, or an empty spot for the full view"></canvas><ul id="diagRows"></ul></div><div class="diag-ctrls"><div class="hw-seg" role="group" aria-label="Trains"><button type="button" data-park="0" aria-pressed="true">Run</button><button type="button" data-park="1" aria-pressed="false">Park all</button></div><label class="hw-tog" for="stops"><input id="stops" type="checkbox" checked><span></span>Stops</label><label class="hw-tog" for="auto"><input id="auto" type="checkbox" checked><span></span>AI</label><button type="button" class="hw-btn" id="swMore" aria-expanded="false" aria-controls="switches">Switches</button></div><div class="sw-panel" id="switches" hidden></div></section>
 <div class="bar">
   <div class="group">
     <button id="play" type="button" aria-pressed="true">Pause</button>
     <label for="speed">Speed <input id="speed" type="range" min="0" max="100" value="45"><output id="spdOut">45 km/h</output></label>
   </div>
-  <div class="group" id="switches"></div>
   <div class="group">
-    <label class="auto" for="auto"><input id="auto" type="checkbox" checked> AI dispatcher</label>
-    <label class="auto" for="stops"><input id="stops" type="checkbox" checked> Station stops</label>
     <label class="auto" for="wobble"><input id="wobble" type="checkbox" checked> Wobble</label>
     <div class="seg" role="group" aria-label="Camera">
       <button type="button" data-mode="overview" aria-pressed="true">Overview</button>
       <button type="button" data-mode="follow" aria-pressed="false">Follow</button>
       <button type="button" data-mode="cab" aria-pressed="false">Cab</button>
     </div>
-    <div class="seg" role="group" aria-label="Trains"><button type="button" data-park="0" aria-pressed="true">Run</button><button type="button" data-park="1" aria-pressed="false">Park all</button></div>
     <button id="ride" class="ghost" type="button">Ride: <b>Red</b></button>
     <button id="reset" class="ghost" type="button">Reset view</button>
   </div>
@@ -375,7 +395,7 @@ function start(saved) {
   let sd = LAYOUT.seed;
   const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
   const clearOf = (x, z, r) => trackPts.every(p => Math.hypot(p.x-x, p.z-z) > r);
-  const keepOut = [], ducks = [];
+  const keepOut = [], ducks = [], obstacles = [];   // obstacles: posts and stands a car park must not sit on
   // hill inside the inner loop, pond beside it
   const hill = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 14), mat(0x5c8c43, {flatShading:true, roughness:1}));
   hill.scale.set(3, 1.1, 2.3); hill.position.set(-6, -.25, 0); hill.castShadow = hill.receiveShadow = true; scene.add(hill);
@@ -419,7 +439,7 @@ function start(saved) {
     const back = sx - 1.7, pts = [[hx + .9, 1.15, hz + .4], [hx + .9, 1.9, hz + .4], [back - .3, 1.9, sz - .4], [back - .05, .8, sz - .4]].map(([a, b, c]) => new THREE.Vector3(a, b, c));
     const pipePath = new THREE.CurvePath(); for (let i = 1; i < pts.length; i++) pipePath.add(new THREE.LineCurve3(pts[i - 1], pts[i]));
     const pipe = new THREE.Mesh(new THREE.TubeGeometry(pipePath, 60, .06, 8, false), mat(0xc9ccd1, {metalness: .6, roughness: .35})); pipe.castShadow = true; g.add(pipe);
-    for (let t = .12; t < .9; t += .13) { const p = pts[1].clone().lerp(pts[2], t); if (!clearOf(p.x, p.z, .75)) continue; const st = cyl(.04, 1.9, mat(0x6d7178), 6); st.position.set(p.x, .95, p.z); g.add(st); }
+    for (let t = .12; t < .9; t += .13) { const p = pts[1].clone().lerp(pts[2], t); if (!clearOf(p.x, p.z, .75)) continue; const st = cyl(.04, 1.9, mat(0x6d7178), 6); st.position.set(p.x, .95, p.z); g.add(st); obstacles.push([p.x, p.z]); }
     scene.add(g); keepOut.push([hx, hz, 2.4], [hx - 2.3, hz + .2, .8]); houses.hall = [hx - .5, hz + 1.2];
   }
   // roads between the Thinking Houses: a dirt track from the Hill House out across both loops, gravel along the back of the
@@ -459,6 +479,40 @@ function start(saved) {
     };
     bridge(22.6, -9.2, 28.4, -9.2, ROAD_STYLE.paved[1], mat(0x9a9890), mat(0x6d7178));
     bridge(-17.3, -11.6, -17.3, -17.9, ROAD_STYLE.dirt[1], mat(0x7a5a3a), mat(0x5a3e2b));
+  }
+  // level crossings: wherever a road meets the track, crossing panels fill the gap between and beside the rails (timber on dirt
+  // and gravel roads, dark rubber on paved), and a crossbuck stands on each approach
+  { const tracks = []; for (const seg of drawList) for (let d = 0; d <= seg.len; d += .25) { const u = Math.min(1, d / seg.len); tracks.push([seg.curve.getPointAt(u), seg.curve.getTangentAt(u)]); }
+    const plankM = mat(0x6b5034, {roughness: .9}), rubberM = mat(0x2b2d30, {roughness: .95}), postM = mat(0xd9d2c3), xM = mat(0xf3efe4), redM = mat(0xb5302a);
+    const crossings = [];
+    for (const r of ROADS) {
+      const curve = new THREE.CatmullRomCurve3(r.pts.map(v3), false, 'centripetal'), L = curve.getLength();
+      let run = null;
+      for (let d = 0; d <= L; d += .1) {
+        const p = curve.getPointAt(d / L); let best = null, bd = .4;
+        for (const t of tracks) { const dd = Math.hypot(t[0].x - p.x, t[0].z - p.z); if (dd < bd) { bd = dd; best = t; } }
+        if (best) { if (!run || bd < run.bd) run = {bd, p, rt: curve.getTangentAt(d / L), tt: best[1], tp: best[0], r}; }
+        else if (run) { if (!crossings.some(c => Math.hypot(c.p.x - run.p.x, c.p.z - run.p.z) < 1.2)) crossings.push(run); run = null; }
+      }
+    }
+    for (const c of crossings) {
+      const [, w] = ROAD_STYLE[c.r.kind], paved = c.r.kind === 'paved', sinA = Math.max(.35, Math.abs(c.rt.x * c.tt.z - c.rt.z * c.tt.x));
+      const g = new THREE.Group(); g.position.set(c.tp.x, 0, c.tp.z); g.rotation.y = Math.atan2(c.tt.x, c.tt.z);   // local z runs along the track
+      const span = Math.min(2.2, (w + .25) / sinA);   // how much track the road covers
+      // three panels: inside the rails and one outside each rail, a little below the rail tops so the rails still show
+      [[0, .4], [-.33, .2], [.33, .2]].forEach(([dx, wd]) => { const pnl = box(wd, .05, span, paved ? rubberM : plankM); pnl.position.set(dx, .115, 0); g.add(pnl);
+        if (!paved) for (let k = -span / 2 + .12; k < span / 2; k += .16) { const gap = box(wd + .002, .052, .012, mat(0x3e2e1e)); gap.position.set(dx, .116, k); g.add(gap); } });   // plank seams
+      scene.add(g);
+      // crossbucks on the right of each approach
+      const rn = new THREE.Vector3(-c.rt.z, 0, c.rt.x);
+      [1, -1].forEach(sg => {
+        const at = c.p.clone().addScaledVector(c.rt, -sg * 1.05).addScaledVector(rn, sg * (w / 2 + .18));
+        const sgn = new THREE.Group(); sgn.position.set(at.x, 0, at.z); sgn.rotation.y = Math.atan2(c.rt.x, c.rt.z) + (sg > 0 ? 0 : Math.PI);
+        const post = cyl(.022, .62, postM, 6); post.position.y = .31; sgn.add(post);
+        [.7, -.7].forEach(a => { const bd = box(.36, .055, .012, xM); bd.position.set(0, .56, .015); bd.rotation.z = a; sgn.add(bd);
+          const edge = box(.37, .02, .01, redM); edge.position.set(0, .56, .009); edge.rotation.z = a; sgn.add(edge); });
+        scene.add(sgn); });
+    }
   }
   // the fibre line between them follows the railway over both bridges; orange-capped markers show where it runs underground,
   // and lights travel along it
@@ -668,6 +722,7 @@ function start(saved) {
       const side = new THREE.Vector3().crossVectors(up, tg).normalize();
       if (side.dot(mid.clone().sub(p)) < 0) side.negate();
       const base = p.clone().addScaledVector(side, .78);
+      obstacles.push([base.x, base.z]);
       const pole = cyl(.045, WH + .2, mastM, 8); pole.position.set(base.x, (WH + .2) / 2, base.z); scene.add(pole);
       const arm = box(.85, .05, .05, mastM); arm.position.copy(p).addScaledVector(side, .36).setY(WH + .08); arm.rotation.y = Math.atan2(-side.z, side.x); scene.add(arm);
       const drop = box(.03, .1, .03, mastM); drop.position.copy(p).addScaledVector(side, (i % 2 ? .09 : -.09)).setY(WH + .03); scene.add(drop);
@@ -687,6 +742,20 @@ function start(saved) {
     scene.add(cw);
   }
   const leaf = [0x2f5e2c, 0x3c7334, 0x25502a].map(c => mat(c, {flatShading:true})), trunk = mat(0x6b4a2f);
+  // a small two-bay car park beside each Thinking House, with one car in it, on the first spot clear of masts, stands and track
+  { const lineM = mat(0xefe6c8), carCols = [0x2f6fb3, 0xb5462a, 0x3f8a4a];
+    const clearPad = (x, z) => clearOf(x, z, 1.05) && obstacles.every(([a, b]) => Math.abs(a - x) > .9 || Math.abs(b - z) > .75);
+    [[[[-4.7, 2.7], [-4.95, 2.8], [-4.45, 2.85], [-5.1, 2.95], [-4.2, 2.9]], 0x55595f], [[[-8.8, -38.6], [-8.2, -38.8]], 0x8b6b45], [[[34.7, -8.9], [35.1, -9.5], [35.3, -8.7], [34.6, -10]], 0x44484d]].forEach(([cands, col], i) => {
+      const [x, z] = cands.find(([a, b]) => clearPad(a, b)) || cands[0];
+      const pad = box(1.36, .02, 1.05, mat(col, {roughness: 1})); pad.position.set(x, .012, z); pad.castShadow = false; scene.add(pad);
+      [-.65, 0, .65].forEach(dx => { const ln = box(.035, .006, .9, lineM); ln.position.set(x + dx, .025, z); scene.add(ln); });
+      const car = new THREE.Group(), body = box(.3, .16, .56, mat(carCols[i])); body.position.y = .13; car.add(body);
+      const cab = box(.27, .13, .3, mat(0x23272d)); cab.position.set(0, .27, -.03); car.add(cab);
+      for (const [wx, wz] of [[-.15, -.18], [.15, -.18], [-.15, .18], [.15, .18]]) { const w = cyl(.055, .04, mat(0x1d1f22), 10); w.rotation.z = Math.PI / 2; w.position.set(wx, .055, wz); car.add(w); }
+      car.position.set(x + (i % 2 ? .33 : -.33), .02, z); scene.add(car);
+      keepOut.push([x, z, 1.1]);
+    });
+  }
   for (let n = 0, tries = 0; n < LAYOUT.trees && tries < 1500; tries++) {
     const r0 = rnd(), tb = LAYOUT.tables[r0 < .45 ? 0 : r0 < .65 ? 1 : 2], x = tb.cx + (rnd() - .5) * (tb.w - 1.6), z = tb.cz + (rnd() - .5) * (tb.d - 1.6);
     if (!onTable(x, z) || !clearOf(x, z, 1.35) || keepOut.some(([a,b,r]) => Math.hypot(x-a, z-b) < r)) continue;
@@ -1027,8 +1096,9 @@ function start(saved) {
     });
   }
 
-  // ---------- switches UI ----------
-  const swBox = document.getElementById('switches');
+  // ---------- switches UI: hardware buttons in a panel under the signal box's controls ----------
+  const swBox = document.getElementById('switches'), swMore = document.getElementById('swMore');
+  swMore.onclick = () => { const open = swBox.hidden; swBox.hidden = !open; swMore.setAttribute('aria-expanded', open); dW = 0; if (typeof drawDiagram === 'function') drawDiagram(); };
   switches.forEach(l => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'sw'; b.id = 'sw-' + l.id;
@@ -1042,7 +1112,7 @@ function start(saved) {
     state.switches[l.id] = l.cross;
     l.lamp.material.color.set(l.cross ? 0xf0a030 : 0x46c46a);
     l.lever.rotation.y = l.cross ? -.6 : .6;
-    if (l.btn) { l.btn.setAttribute('aria-pressed', l.cross); l.btn.querySelector('b').textContent = (l.cross ? 'Cross over' : 'Through') + (l.manual ? ' · held' : ''); }
+    if (l.btn) { l.btn.setAttribute('aria-pressed', l.cross); l.btn.querySelector('b').textContent = (l.cross ? 'Cross' : 'Thru') + (l.manual ? ' · held' : ''); }
   }
   const autoBox = document.getElementById('auto');
   // Auto switching on = the central switcher sets every switch; tapping a switch holds it by hand (Auto shows off) until Auto is turned back on
@@ -1292,7 +1362,7 @@ function start(saved) {
     const v = V(); spin = 0;
     const az = p.az ?? Math.PI / 2; glide = {v, from: {...v}, to: {az: az + Math.round((v.az - az) / (2 * Math.PI)) * 2 * Math.PI, pol: p.pol ?? 1.4, zoom: (p.r ?? 3.1) / baseR, px: p.x - target.x, pz: p.z - target.z, py: p.py ?? 1.05}, t: 0};
   }
-  function rideOn(tr) { state.ride = tr.idx; syncRide(); setMode(state.mode === 'overview' ? 'follow' : state.mode); }
+  function rideOn(tr) { if (state.mode === 'follow' && state.ride === tr.idx) { setMode('cab'); return; } state.ride = tr.idx; syncRide(); setMode('follow'); }   // tap a train to follow it, tap it again to ride in the cab
   let pinch0 = 0, zoom0 = 1, cen = null;
   const pinchDist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
   const centroid = () => { const [a, b] = [...pts.values()]; return {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2}; };
@@ -1382,7 +1452,8 @@ function start(saved) {
   const dX = x => dOx + (x - dB[0]) * dSc, dY = z => dPad + (z - dB[2]) * dSc;
   function sizeDiagram() {
     const W = dcv.clientWidth; if (!W) return;
-    const room = document.querySelector('.bar').getBoundingClientRect().top - dcv.getBoundingClientRect().top - dRows.offsetHeight - 12;
+    const below = diag.getBoundingClientRect().bottom - dcv.getBoundingClientRect().bottom;   // rows, controls and the switch panel under the map
+    const room = document.querySelector('.bar').getBoundingClientRect().top - dcv.getBoundingClientRect().top - below - 12;
     const maxH = Math.max(110, Math.min(340, innerHeight * .34, room));   // keep the panel short enough to leave the layout and controls in view
     dSc = Math.min((W - 2 * dPad) / (dB[1] - dB[0]), (maxH - 2 * dPad) / (dB[3] - dB[2])); const H = Math.round((dB[3] - dB[2]) * dSc + 2 * dPad); dOx = (W - (dB[1] - dB[0]) * dSc) / 2;
     const r = Math.min(2, devicePixelRatio || 1); dcv.height = H * r; dcv.width = W * r; dcv.style.height = H + 'px'; dctx.setTransform(r, 0, 0, r, 0, 0); dW = W; dH = H;
@@ -1445,10 +1516,17 @@ function start(saved) {
   diagHead.onclick = () => setDiag(!diag.classList.contains('open'));
   { let pref = null; try { pref = localStorage.getItem('trainDiag'); } catch (e) {} setDiag(pref ? pref === '1' : innerWidth > 900); }
   const dro = new ResizeObserver(() => { dW = 0; if (diag.classList.contains('open')) drawDiagram(); }); dro.observe(dcv);
-  dcv.addEventListener('click', e => {   // tap a lamp to flip that switch
+  dcv.addEventListener('click', e => {   // a lamp flips its switch; a train is followed; track flies the camera there; anywhere else shows the whole layout
     const r = dcv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-    let best = null, bd = 18; for (const sw of switches) { const d = Math.hypot(dX(sw.p0.x) - x, dY(sw.p0.z) - y); if (d < bd) { bd = d; best = sw; } }
-    if (best) { flip(best); drawDiagram(); }
+    let best = null, bd = 16; for (const sw of switches) { const d = Math.hypot(dX(sw.p0.x) - x, dY(sw.p0.z) - y); if (d < bd) { bd = d; best = sw; } }
+    if (best) { flip(best); drawDiagram(); return; }
+    let tr = null, td = 16; for (const t of trains) for (const c of t.cars) { const d = Math.hypot(dX(c.position.x) - x, dY(c.position.z) - y); if (d < td) { td = d; tr = t; } }
+    if (tr) { rideOn(tr); return; }
+    let spot = null, sd = 9; for (const pts of dLines) for (const [px, pz] of pts) { const d = Math.hypot(dX(px) - x, dY(pz) - y); if (d < sd) { sd = d; spot = [px, pz]; } }
+    if (state.mode !== 'overview') setMode('overview');
+    const v = V(); spin = 0;
+    if (spot) glide = {v, from: {...v}, to: {az: v.az, pol: Math.min(v.pol, 1.05), zoom: .3, px: spot[0] - target.x, pz: spot[1] - target.z, py: 0}, t: 0};
+    else document.getElementById('reset').click();
   });
   let diagT = 0;
   let last = performance.now();

@@ -8,16 +8,16 @@ Three trains share the track:
 - **Green**, an electric passenger train on the wired inner loop. Its battery runs down off the wire and charges at a post beside its depot road; with too little charge it waits there before leaving.
 - **Service**, a hybrid works train: electric under the wire, battery around the depot and while standing, diesel elsewhere. It cleans the track it runs over, one job at a time (outer loop, inner loop, lake line or depot table, picked by wear and time since its last visit), calls at East End, and rests in the depot when the town is in good repair. Every train wears the track it runs over, and the ballast shows it.
 
-Three small datacenters, the **Thinking Houses**, run the dispatcher: one inside the hill, a row of air-cooled pods among the trees on the lake table, and a hall beside the depot whose heat warms the East End Store. A fibre line runs between them along the railway, and roads join them too: a dirt track from the hill, gravel along the back of the main table, pavement over a little road bridge to the Depot Hall, and dirt through the woods to the pods, each gap with its own road bridge.
+Three small datacenters, the **Thinking Houses**, run the dispatcher: one inside the hill, a row of air-cooled pods among the trees on the lake table, and a hall beside the depot whose heat warms the East End Store. A fibre line runs between them along the railway, and roads join them too: a dirt track from the hill, gravel along the back of the main table, pavement over a little road bridge to the Depot Hall, and dirt through the woods to the pods, each gap with its own road bridge, and a two-bay car park at each house.
 
 The page opens in **Park all**, with every train on its own depot road. Switch to **Run** to send them out; Green leaves first. While running, the passenger trains keep out of the depot and call at stations along the way, including on their way home when parking.
 
 What you can do:
 
-- Leave **AI dispatcher** on and the switches are set ahead of each train, one train at a time onto each single-track branch. Tap a switch to hold it by hand; turning the dispatcher back on hands it back.
-- Open the **Ringhallow Signal Box**, a fixed-size panel styled like a piece of hardware: a lit track diagram with every signal, each train's job, live message and battery meter, and who has each branch. Tap a lamp there to flip that switch.
-- Watch the lineside signals: red when a train is within a block ahead, yellow within two, green when clear. Trains keep a safe distance apart.
-- Ride a train in Follow or Cab view: tap a train, or use the Ride button.
+- Use the **Signal box** panel: Run / Park all, Station stops and the AI dispatcher are on it, with the six switches in a panel that opens under Switches. Tap a switch to hold it by hand; turning the AI back on hands it back.
+- Read the signal box's lit diagram, each train's job, live message and battery meter, and who has each branch. On the map, tap a lamp to flip a switch, a train to follow it, a stretch of track to fly there, or an empty spot to see the whole layout.
+- Tap a train to follow it; tap it again to ride in the cab. Or use the Overview, Follow and Cab buttons.
+- Watch the lineside signals: red when a train is within a block ahead, yellow within two, green when clear. Trains keep a safe distance apart, and roads cross the line at planked level crossings with crossbucks.
 - Drag to look around; right-drag, Shift-drag or two fingers to pan; scroll or pinch to zoom (the wheel zooms toward the cursor); and set the speed. Turn off Wobble to stop the cars leaning on curves.
 
 ## Running it
