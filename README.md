@@ -4,17 +4,17 @@ A 3D model railway on two tabletop baseboards joined by a single-track girder br
 
 - **Red**, a steam goods train that keeps to the outer loop.
 - **Green**, an electric passenger train that keeps to the wired inner loop. It runs on batteries only when it goes to the depot.
-- **Service**, a yellow diesel works train. It runs a maintenance round over every stretch of track, slowly on track that needs servicing and quickly on track it serviced recently. The ballast shows which stretches are clean and which are grimy.
+- **Service**, a yellow diesel works train. It runs a maintenance round over every stretch of track, slowly on track that needs servicing and quickly on track it serviced recently. On each trip to the second table it services all three depot roads, turning back through the Loop switch after each, before it leaves. The ballast shows which stretches are clean and which are grimy; a stretch fades back to grimy over 10 minutes.
 
-The page opens in **Park all**, with every train parked on its own road in the three-track depot on the second table and the gate shut. Switch to **Run** to send them out; Green leaves first.
+The page opens in **Park all**, with every train parked on its own road in the three-track depot on the second table and the gate shut. Switch to **Run** to send them out; Green leaves first. While running, the passenger trains keep out of the depot and only call at East End on the second table.
 
 What you can do:
 
-- Flip the Back, Front, Bridge and Depot switches, or leave Auto switching on.
+- Flip the Back, Front, Bridge, Loop and Depot switches, or leave Auto switching on.
 - Watch trains stop at Central, Hillside Halt, Pondside and East End. Hillside Halt has a platform on each side, one for each loop, and Red and Green wait there for each other so passengers can change. The Service train runs through stations.
 - Watch trains wait for each other. Only one train at a time uses the bridge route, unless the others are parked.
 - Ride a train in Follow or Cab view: tap a train, or use the Ride button.
-- Drag to look around, scroll or pinch to zoom, and set the speed. Above 55 km/h the cars wobble on curves.
+- Drag to look around, scroll or pinch to zoom, and set the speed. Above 55 km/h the cars wobble on curves, unless you turn Wobble off.
 
 ## Running it
 
