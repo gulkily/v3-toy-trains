@@ -4,13 +4,14 @@ A 3D model railway on two tabletop baseboards joined by a single-track girder br
 
 - **Red**, a steam goods train that keeps to the outer loop.
 - **Green**, an electric passenger train that keeps to the wired inner loop. It runs on batteries only when it goes to the depot.
-- **Service**, a yellow diesel works train. It runs a maintenance round over every stretch of track, slowly on track that needs servicing and quickly on track it serviced recently. On each trip to the second table it services all three depot roads, turning back through the Loop switch after each, before it leaves. The ballast shows which stretches are clean and which are grimy; a stretch fades back to grimy over 10 minutes.
+- **Service**, a yellow diesel works train. It cleans the track it runs over, one job at a time: a lap of the outer loop, a lap of the inner loop, or a visit to the second table, where it works every depot road that needs it (turning back through the Loop switch) before it leaves. It picks each job by wear plus time since its last visit. Every train wears the track it runs over, and all track wears slowly with time; the ballast shows which stretches are clean and which are grimy.
 
 The page opens in **Park all**, with every train parked on its own road in the three-track depot on the second table and the gate shut. Switch to **Run** to send them out; Green leaves first. While running, the passenger trains keep out of the depot and only call at East End on the second table.
 
 What you can do:
 
-- Flip the Back, Front, Bridge, Loop and Depot switches, or leave Auto switching on.
+- Leave Auto switching on and a central switcher sets every switch ahead of each train, letting one train at a time over the bridge. Tap a switch to hold it by hand; turning Auto back on hands it back.
+- Open the **Signal box** panel for a lit track diagram: where each train is, how each switch is set, what each train is doing, and who has the bridge. Tap a lamp there to flip that switch.
 - Watch trains stop at Central, Hillside Halt, Pondside and East End. Hillside Halt has a platform on each side, one for each loop, and Red and Green wait there for each other so passengers can change. The Service train runs through stations.
 - Watch trains wait for each other. Only one train at a time uses the bridge route, unless the others are parked.
 - Ride a train in Follow or Cab view: tap a train, or use the Ride button.

@@ -49,13 +49,28 @@ output{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;min
 [hidden]{display:none!important}
 #msg{position:fixed;inset:0;display:grid;place-items:center;color:var(--dim)}
 .sw .short{display:none}
+.diag{position:fixed;top:calc(env(safe-area-inset-top,0px) + 18px);right:max(4vw,16px,env(safe-area-inset-right,0px));width:clamp(290px,31vw,420px);background:var(--panel);border:1px solid var(--edge);border-radius:14px;backdrop-filter:blur(6px);overflow:hidden}
+.diag:not(.open){width:auto}
+.diag:not(.open) .diag-body{display:none}
+.diag-head{width:100%;min-height:40px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:transparent;color:var(--ink);border-radius:0;padding:0 14px;font-weight:800;font-size:14px}
+.diag-head::after{content:'';width:8px;height:8px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+.diag:not(.open) .diag-head::after{transform:rotate(-45deg)}
+.diag canvas{display:block;width:100%;cursor:pointer;touch-action:manipulation;background:#0b121b;border-block:1px solid var(--edge)}
+.diag ul{list-style:none;margin:0;padding:8px 14px 10px;display:grid;gap:5px;font-size:13px}
+.diag li{display:grid;grid-template-columns:14px 5.2em minmax(0,1fr);gap:8px;align-items:baseline}
+.diag li i{width:12px;height:12px;border-radius:3px;align-self:center}
+.diag li b{font-weight:800}
+.diag li span{color:var(--dim)}
+@media(min-width:601px){body.diag-open .title{right:calc(max(4vw,16px) + clamp(290px,31vw,420px) + 18px)}}
+@media(max-width:600px){.diag{top:calc(env(safe-area-inset-top,0px) + 92px);right:16px}.diag.open{left:16px;width:auto}}
 @media(max-width:600px){.bar{width:auto;max-width:none;justify-content:space-between;gap:8px;padding:8px 10px}.bar .group{gap:6px}input[type=range]{width:100px}.title p{font-size:13px}.sw .long,.sw b{display:none}.sw .short{display:inline}.sw{padding:0 10px}.title p:not(.status){display:none}}
 </style>
 </head>
 <body>
 <div id="stage"></div>
 <div id="msg">Laying track…</div>
-<div class="title"><h1>Model Train Set</h1><p>Two trains and a service train share two tables joined by a single-track bridge: four stations, two loops, and a balloon with a three-track depot on the far side. Tap a switch lamp to flip it, or tap a train to ride along. Park all brings every train into the depot. Drag to look around, scroll or pinch to zoom, or ride along with Follow and Cab.</p><p id="status" class="status" aria-live="polite"></p></div>
+<div class="title"><h1>Model Train Set</h1><p>Two trains and a service train share two tables joined by a single-track bridge: four stations, two loops, and a balloon with a three-track depot on the far side. Tap a switch lamp to flip it, here or in the signal box, or tap a train to ride along. Park all brings every train into the depot. Drag to look around, scroll or pinch to zoom, or ride along with Follow and Cab.</p><p id="status" class="status" aria-live="polite"></p></div>
+<section class="diag" id="diag" aria-label="Signal box diagram"><button class="diag-head" id="diagHead" type="button" aria-expanded="false">Signal box</button><div class="diag-body"><canvas id="diagCv" aria-label="Track diagram: lit track shows where each train is, lamps show how each switch is set; tap a lamp to flip it"></canvas><ul id="diagRows"></ul></div></section>
 <div class="bar">
   <div class="group">
     <button id="play" type="button" aria-pressed="true">Pause</button>
@@ -127,7 +142,10 @@ const LAYOUT = {
   bridge: {x1:22.6, x2:28.4, halfW:.95},
   trees: 85, seed: 7
 };
-const CAR_LEN = 1.15, GAP = .18, CROSS_CHANCE = .45, ACC = 1.1, DEC = 1.3, DWELL = 3.5, STOP_AHEAD = 2, SERVICED_FOR = 600;   // seconds of running time a stretch counts as recently serviced: longer than one maintenance round, so the round keeps the layout clean
+const CAR_LEN = 1.15, GAP = .18, ACC = 1.1, DEC = 1.3, DWELL = 3.5, STOP_AHEAD = 2;
+// track wear, 0 = just serviced, 1 = filthy: every train running over a stretch wears it a little, and all track wears slowly
+// with time; the works train cleans whatever it passes and goes looking for the dirtiest track
+const TRAIN_WEAR = .05, TIME_WEAR = 1 / 1500, START_WEAR = .5, WORN = .3, NEED = .25, LOOKAHEAD = 24, MARGIN = .05;
 
 const stage = document.getElementById('stage');
 if (!window.THREE) { document.getElementById('msg').textContent = 'Could not load the 3D library.'; }
@@ -492,7 +510,7 @@ function start(saved) {
   // so every car simply looks up "where was the loco N units ago" and follows the same route.
   function makeTrain(def, idx) {
     const cars = def.cars.map(makeCar), S0 = segs[def.start[0]], s0 = def.start[1] * S0.len;
-    return {idx, name: def.name, service: !!def.service, electric: !!def.electric, outer: !!def.outer, cars, LEN: cars.length * (CAR_LEN + GAP), vel: 0, dwell: 0, prog: 0, passes: 0, serviced: {}, skip: null, skipOdo: 0, atStop: null, puffClock: 0, status: '',
+    return {idx, name: def.name, service: !!def.service, electric: !!def.electric, outer: !!def.outer, cars, LEN: cars.length * (CAR_LEN + GAP), vel: 0, dwell: 0, lastBin: null, skip: null, skipOdo: 0, atStop: null, puffClock: 0, status: '',
       T: {seg: S0.id, s: s0, odo: 0, hist: [{seg: S0.id, odo: -1e5, s: s0 - 1e5}]},
       panto: cars[0].userData.panto || null, elec: def.start[0] === 'inner' ? 1 : 0, pk: def.start[0] === 'inner' ? 1 : 0, modeMsg: '', modeT: 0,
       lean: cars.map(() => ({a: 0, v: 0, ph: Math.random() * 6}))};
@@ -520,60 +538,82 @@ function start(saved) {
     for (let i = 0; i < h.length; i++) { const end = i + 1 < h.length ? h[i+1].odo : tr.T.odo; if (h[i].seg === id && end > tail) return true; }
     return false;
   }
-  // a train takes a crossover only if it's set to cross, and never onto the single-track bridge route while another train is on it
-  // the depot is part of the bridge route's far side, so a train in it still holds the single-track bridge
+  // the far side of the single-track bridge (the balloon, the depot loop and the depot roads) is one block: one train at a time
   const inEast = o => occupies(o, 'east') || occupies(o, 'loop') || depotRoads.some(r => occupies(o, r.id));
-  const takes = (tr, l) => l.cross && !(l.J && trains.some(o => o !== tr && !o.parked && inEast(o)));   // a parked train no longer holds the bridge
+  const bridgeBusy = tr => trains.some(o => o !== tr && !o.parked && inEast(o));   // a parked train no longer holds the bridge
   // each train has a home road (Red 1, Green 2, Service 3) and takes another free one if its own is taken
   const roadFree = (tr, r) => !trains.some(o => o !== tr && occupies(o, r.id));
   const freeRoad = tr => { const home = depotRoads[tr.idx % depotRoads.length]; return roadFree(tr, home) ? home : depotRoads.find(r => roadFree(tr, r)) || null; };
-  // which link a train actually takes at a branch point: the depot's lead stands for all its roads
-  // the service train's maintenance round: [link to take, times to pass it first]; covers both loops, every crossover,
-  // a lap past the Bridge switch for the outer loop's east curve, and, in one visit over the bridge, all three depot roads (turning back through the depot loop after each) and then
-  // the balloon's far end past East End ('balloon' = run past the depot entrance)
-  const PROG = [['back',0],['front',1],['east',1],['depot1',0],['loop',0],['depot2',0],['loop',0],['depot3',0],['loop',0],['balloon',0]];
-  const onProg = tr => tr.service && state.auto && !state.park;
-  const progMine = (tr, l) => { const id = PROG[tr.prog][0]; return l.road ? id.startsWith('depot') || id === 'balloon' : l.id === id; };
-  function progRoute(tr, l) {
-    const [id, skip] = PROG[tr.prog];
-    if (!progMine(tr, l)) return null;
-    if (l.road) { if (id === 'balloon') return null; const r = depotRoads.find(d => d.id === id); return roadFree(tr, r) ? r : freeRoad(tr); }
-    if (tr.passes < skip) return null;
-    return (!l.J || !trains.some(o => o !== tr && !o.parked && inEast(o))) ? l : null;
+
+  // ---------- the central switcher ----------
+  // One controller sets every switch. Each train's duty says which way it wants to go at each junction; the controller sets
+  // each switch for the nearest train coming up to it, a few lengths ahead, and lets only one train at a time onto the bridge
+  // block (a train that needs the bridge while it's busy waits at the junction). A switch tapped by hand is held where you put it,
+  // and trains follow it, until Auto switching is turned back on.
+  //   Red: the outer loop, over to East End every other time it passes the Bridge switch
+  //   Green: the wired inner loop
+  //   Service: one job at a time, picked by wear plus time since its last visit, so every part of the layout comes up in turn
+  //   Park all: everyone to the depot, inner-loop trains crossing out at the Front switch
+  // In Run only the works train uses the depot roads; the passenger trains call at East End.
+  const eastIds = () => ['east', 'loop', ...depotRoads.map(r => r.id)];
+  const JOBS = ['outer', 'inner', 'east'], SERVICE_AGE = 300;   // 300 s without a visit weighs as much as fully worn track
+  const JOB_MSG = {outer: 'working the outer loop', inner: 'working the inner loop', east: 'working the depot table'};
+  const visited = {outer: 0, inner: 0, east: 0};
+  const jobScore = j => (j === 'east' ? regionDirt(eastIds()) : segDirt(j)) + (clock - visited[j]) / SERVICE_AGE;
+  function nextJob(tr) { tr.job = JOBS.slice().sort((a, b) => jobScore(b) - jobScore(a))[0]; tr.jobDist = 0; tr.jobSeen = false; tr.jobOdo = tr.T.odo; }
+  // a job is a full lap of its loop, or a visit to the east table that works every depot road and the balloon's far end that
+  // needs it (turning back through the depot loop) before heading back over the bridge
+  function stepJob(tr) {
+    if (!tr.service || tr.parked || state.park) return;
+    if (!tr.job) nextJob(tr);
+    const moved = tr.T.odo - tr.jobOdo; tr.jobOdo = tr.T.odo;
+    if (tr.job === 'east') { if (inEast(tr)) tr.jobSeen = true; else if (tr.jobSeen) { visited.east = clock; nextJob(tr); } }
+    else if (tr.T.seg === tr.job && (tr.jobDist += moved) >= segs[tr.job].len) { visited[tr.job] = clock; nextJob(tr); }
   }
-  // the electric train keeps to the wired inner loop: it never crosses out, and from the outer loop it always takes the Back
-  // crossover home; only Park all sends it over to the depot
-  const onWire = tr => tr.electric && !state.park;
-  const wireRoute = (tr, l) => l.id === 'back' ? l : null;
-  // the Red train keeps to the outer loop, out of the Green train's way: it never takes the Back crossover in, and if it
-  // ever finds itself on the inner loop it takes the Front crossover straight back out; the bridge still leads it outer-to-outer
-  const onOuter = tr => tr.outer && !state.park;
-  const outerSw = l => l.id === 'back' || l.id === 'front';
-  // in Run the passenger trains keep out of the depot roads and only call at East End; Park all sends everyone in
-  const route = (tr, l) => onProg(tr) ? progRoute(tr, l) : onWire(tr) ? wireRoute(tr, l) : onOuter(tr) && outerSw(l) ? (l.id === 'front' ? l : null) : l.road ? (l.sw.cross && (tr.service || state.park) ? freeRoad(tr) : null) : (takes(tr, l) ? l : null);
+  function serviceWant(tr, l) {
+    if (l.road || l.id === 'loop') {
+      if (tr.job !== 'east') return null;
+      const r = depotRoads.filter(r => roadFree(tr, r)).sort((a, b) => segDirt(b.id) - segDirt(a.id))[0], rd = r ? segDirt(r.id) : 0;
+      const r1 = depotRoads[0], far = ahead('east', r1.sFrom + 1, segs[r1.id].sTo - r1.sFrom - 2);   // the balloon's far end, past East End
+      if (l.road) return r && rd > NEED && rd >= far ? r : null;
+      return rd > NEED || far > NEED ? l : null;
+    }
+    if (l.J) return tr.job === 'east' && !bridgeBusy(tr) ? l : null;
+    if (l.id === 'back') return tr.job === 'inner' ? l : null;
+    if (l.id === 'front') return tr.job !== 'inner' ? l : null;
+    return null;
+  }
+  function want(tr, l) {
+    if (state.park) return l.id === 'front' ? l : l.J ? (bridgeBusy(tr) ? null : l) : l.road ? freeRoad(tr) : null;
+    if (tr.service) return serviceWant(tr, l);
+    if (tr.electric) return l.id === 'back' ? l : null;
+    if (tr.outer) return l.id === 'front' ? l : l.J && tr.bridgeSkips >= 1 && !bridgeBusy(tr) ? l : null;
+    return null;
+  }
+  const wantsBridge = tr => state.park || (tr.service && tr.job === 'east');
+  // a switch held by hand: trains follow it, but never onto a busy bridge, and in Run only the works train uses the depot roads
+  function follow(tr, l) { const sw = l.sw || l; if (!sw.cross) return null; if (l.road) return tr.service || state.park ? freeRoad(tr) : null; return l.J && bridgeBusy(tr) ? null : l; }
+  const route = (tr, l) => (l.sw || l).manual ? follow(tr, l) : want(tr, l);
+  // trains coming up to a switch claim it; the nearest claim wins and the controller sets the switch for it
+  const claims = new Map();
+  function claim(tr, l, go, d) { const sw = l.sw || l, c = claims.get(sw); if (!c || d < c.d) claims.set(sw, {d, cross: !!go, tr}); }
+  function applyClaims() {
+    for (const sw of switches) { const c = claims.get(sw); sw.claim = c ? c.tr : null; if (c && !sw.manual && sw.cross !== c.cross) { sw.cross = c.cross; syncSwitch(sw); } }
+    claims.clear();
+  }
   function enter(tr, seg, s, over) { const T = tr.T; T.seg = seg; T.s = s + over; T.hist.push({seg, odo: T.odo - over, s}); }
   function advance(tr, ds) {
     const T = tr.T, seg = segs[T.seg];
     T.odo += ds;
     const s = T.s + ds;
-    // a station can set switches as a train leaves it (or runs through without stopping)
-    for (const st of stops) {
-      if (!st.sets || st.seg !== seg.id) continue;
-      let j = st.s; if (seg.loop && j < T.s) j += seg.len;
-      if (j >= T.s && j < s) setSwitches(st.sets);
-    }
     for (const l of links) {
       if (l.from !== seg.id || l.road > 1) continue;   // the depot roads share one branch point; road 1 stands for them
       let j = l.sFrom; if (seg.loop && j < T.s) j += seg.len;
       if (j >= T.s && j < s) {
         const go = route(tr, l), sw = l.sw || l;
-        if (onProg(tr)) {   // the service train sets each switch for its own round
-          if (progMine(tr, l)) { if (go || l.road) { tr.prog = (tr.prog + 1) % PROG.length; tr.passes = 0; } else tr.passes++; }
-          if (sw.cross !== !!go) { sw.cross = !!go; syncSwitch(sw); }
-        } else if (onWire(tr) || (onOuter(tr) && outerSw(l))) { if (sw.cross !== !!go) { sw.cross = !!go; syncSwitch(sw); } }   // sets each switch it passes for itself
-        else if (state.park && l.road) { if (sw.cross !== !!go) { sw.cross = !!go; syncSwitch(sw); } }   // while parking, the Depot switch is set for each train
-        else if (state.auto && !state.park) { sw.cross = !l.service && rnd() < CROSS_CHANCE; syncSwitch(sw); }   // auto switching leaves the depot loop for the works train
-        if (go) { if (go.sets) setSwitches(go.sets); enter(tr, go.id, 0, s - j); return prune(tr); }
+        if (!sw.manual && sw.cross !== !!go) { sw.cross = !!go; syncSwitch(sw); }   // normally the controller has set it already
+        if (tr.outer && l.J && !state.park) tr.bridgeSkips = go ? 0 : (tr.bridgeSkips || 0) + 1;
+        if (go) { enter(tr, go.id, 0, s - j); return prune(tr); }
       }
     }
     if (seg.loop) T.s = s % seg.len;
@@ -587,7 +627,29 @@ function start(saved) {
   let clock = 0;
   const binOf = (id, s) => { const S = segs[id]; return id + ':' + Math.floor((S.loop ? wrap(s / S.len) * S.len : Math.max(0, Math.min(S.len, s))) / 2); };
   function tailBin(tr) { const h = tr.T.hist, x = tr.T.odo - tr.LEN; let e = h[0]; for (let i = h.length - 1; i >= 0; i--) if (h[i].odo <= x) { e = h[i]; break; } return binOf(e.seg, e.s + (x - e.odo)); }
-  const fresh = (tr, k) => tr.serviced[k] !== undefined && clock - tr.serviced[k] < SERVICED_FOR;
+  const dirt = {}, wearOf = k => dirt[k] ?? START_WEAR;
+  const binCount = id => Math.ceil(segs[id].len / 2);
+  const segDirt = id => { let t = 0; const n = binCount(id); for (let b = 0; b < n; b++) t += wearOf(id + ':' + b); return t / n; };
+  const regionDirt = ids => { let t = 0, n = 0; for (const id of ids) { const c = binCount(id); t += segDirt(id) * c; n += c; } return t / n; };
+  // mean wear over the next `len` of track from (id, s), running straight on at every junction
+  function ahead(id, s, len) {
+    let S = segs[id], x = s, t = 0, n = 0;
+    for (let d = 0; d < len; d += 2, x += 2) { if (!S.loop && x >= S.len) { x = S.sTo + (x - S.len); S = segs[S.to]; } t += wearOf(binOf(S.id, x)); n++; }
+    return t / n;
+  }
+  // each frame: track ages, trains wear the stretch their last car has just left, the works train cleans it
+  let ageAcc = 0;
+  function stepWear(dt) {
+    if ((ageAcc += dt) > .5) { for (const id in segs) for (let b = 0, n = binCount(id); b < n; b++) { const k = id + ':' + b; dirt[k] = Math.min(1, wearOf(k) + ageAcc * TIME_WEAR); } ageAcc = 0; }
+    for (const tr of trains) {
+      if (tr.parked) continue;
+      const k = tailBin(tr);
+      if (tr.service && !state.park) dirt[k] = 0;
+      else if (k !== tr.lastBin) dirt[k] = Math.min(1, wearOf(k) + TRAIN_WEAR);
+      tr.lastBin = k;
+    }
+  }
+  function afterDrive(dt) { applyClaims(); stepWear(dt); trains.forEach(stepJob); }
   function prune(tr) { const h = tr.T.hist; while (h.length > 2 && h[1].odo < tr.T.odo - tr.LEN - 3) h.shift(); }
 
   // walk this train's coming route (as the switches are set now) and report the first spot another train's car is on
@@ -600,8 +662,9 @@ function start(saved) {
         let j = l.sFrom; if (seg.loop && j < s) j += seg.len;
         if (j >= s && j < ns) {
           const go = route(tr, l);
-          // while parking, a train finding the single-track bridge busy waits at the junction instead of running past it
-          if (!go && state.park && l.J && l.cross) { const o = trains.find(o => o !== tr && !o.parked && inEast(o)); if (o) return {d, o}; }
+          if (d <= 8) claim(tr, l, go, d);
+          // a train that needs the single-track bridge while it's busy waits at the junction instead of running past it
+          if (!go && l.J && (l.manual ? l.cross : wantsBridge(tr))) { const o = trains.find(o => o !== tr && !o.parked && inEast(o)); if (o) return {d, o}; }
           if (go) { seg = segs[go.id]; ns -= j; break; }
         }
       }
@@ -664,14 +727,16 @@ function start(saved) {
     state.switches[l.id] = l.cross;
     l.lamp.material.color.set(l.cross ? 0xf0a030 : 0x46c46a);
     l.lever.rotation.y = l.cross ? -.6 : .6;
-    if (l.btn) { l.btn.setAttribute('aria-pressed', l.cross); l.btn.querySelector('b').textContent = l.cross ? 'Cross over' : 'Through'; }
+    if (l.btn) { l.btn.setAttribute('aria-pressed', l.cross); l.btn.querySelector('b').textContent = (l.cross ? 'Cross over' : 'Through') + (l.manual ? ' · held' : ''); }
   }
   const autoBox = document.getElementById('auto');
-  autoBox.checked = state.auto;
-  autoBox.onchange = () => { state.auto = autoBox.checked; };
-  function flip(l) { if (state.park) return; l.cross = !l.cross; state.auto = autoBox.checked = false; syncSwitch(l); }
-  // route-setting from the layout itself (stations and crossovers); leaves auto switching as it is
-  function setSwitches(map, force) { if (state.park && !force) return; for (const [id, cross] of Object.entries(map)) { const l = switches.find(k => k.id === id); if (l && l.cross !== cross) { l.cross = cross; syncSwitch(l); } } }
+  // Auto switching on = the central switcher sets every switch; tapping a switch holds it by hand (Auto shows off) until Auto is turned back on
+  const syncAuto = () => { state.auto = autoBox.checked = !switches.some(l => l.manual); };
+  const holdAll = on => { switches.forEach(l => { l.manual = on; syncSwitch(l); }); syncAuto(); };
+  holdAll(!state.auto);
+  autoBox.onchange = () => holdAll(!autoBox.checked);
+  function flip(l) { if (state.park) return; l.cross = !l.cross; l.manual = true; syncSwitch(l); syncAuto(); }
+  function setSwitches(map, force) { if (state.park && !force) return; for (const [id, cross] of Object.entries(map)) { const l = switches.find(k => k.id === id); if (l && !l.manual && l.cross !== cross) { l.cross = cross; syncSwitch(l); } } }
 
   // ---------- station stops and spacing ----------
   const statusEl = document.getElementById('status'), stopsBox = document.getElementById('stops');
@@ -688,19 +753,19 @@ function start(saved) {
   const togglePark = () => {
     state.park = !state.park;
     if (state.park) {
-      state.autoBefore = state.auto; state.auto = autoBox.checked = false;
+      holdAll(false);   // the switcher takes every switch back while parking
       setSwitches(PARK_SET, true);
       trains.forEach(t => { if (t.dwell > 0 && t.atStop && parksAt(t, t.atStop)) { t.parked = true; t.dwell = Infinity; t.parkMsg = t.status = 'parked in the depot'; } });
     } else {
-      state.auto = autoBox.checked = !!state.autoBefore;
-      setSwitches({depot: false, loop: false}, true);   // nobody heads back into the depot by accident
+      setSwitches({depot: false, loop: false}, true);
+      trains.forEach(t => { t.job = null; });   // nobody heads back into the depot by accident
       trains.filter(t => t.parked).sort((a, b) => (b.name === 'Green') - (a.name === 'Green')).forEach((t, k) => { t.parked = false; t.dwell = 1 + k * 5; t.status = 'stopped at Depot'; t.parkMsg = ''; });   // leave one at a time, Green first
     }
     syncPark();
   };
   // open in Park all: every train starts standing on its own depot road, gate shut
   if (state.park) {
-    state.autoBefore = state.auto; state.auto = autoBox.checked = false;
+    holdAll(false);
     setSwitches(PARK_SET, true);
     trains.forEach(t => {
       const road = depotRoads[t.idx % depotRoads.length], st = stops.find(x => x.seg === road.id);
@@ -735,10 +800,10 @@ function start(saved) {
     if (tr.dwell > 0) { tr.vel = 0; tr.dwell -= dt;
       if (tr.dwell <= 0) { const o = connection(tr); if (o && (tr.held += dt) < CONNECT_WAIT) { tr.dwell = dt; tr.status = 'holding at ' + CONNECT + ' for the ' + o.name + ' train'; } else depart(tr); }
       return; }
-    // the works train keeps a steady, slower pace on track it is servicing, and runs at full speed over track it serviced recently
+    // the works train keeps a steady, slower pace over worn track it is servicing, and runs at full speed over clean track
     // while Park all is on it stops maintaining and heads straight for the depot; off-duty it runs a quarter faster than the passenger trains
-    const working = tr.service && !state.park, done = working && fresh(tr, binOf(tr.T.seg, tr.T.s)) && fresh(tr, binOf(tr.T.seg, tr.T.s + 2));
-    const cruise = (!tr.service ? state.speed : working && !done ? Math.min(20, state.speed * .5) : state.speed * 1.25) * KMH;
+    const working = tr.service && !state.park, done = working && wearOf(binOf(tr.T.seg, tr.T.s)) < WORN && wearOf(binOf(tr.T.seg, tr.T.s + 2)) < WORN;
+    const cruise = (!tr.service ? state.speed : working && !done ? Math.min(30, state.speed * .7) : state.speed * 1.25) * KMH;
     let want = cruise, msg = '';
     const blk = blockAhead(tr, Math.max(5, tr.vel * tr.vel / (2 * DEC) + 4));
     const room = blk ? blk.d - 1.4 : Infinity;   // stop with a little gap behind whatever is in the way
@@ -758,8 +823,8 @@ function start(saved) {
   }
   const setStatus = t => { if (statusEl.textContent !== t) statusEl.textContent = t; };
 
-  // ---------- track wear: a faint wash over the ballast, clean where the service train passed recently, grimy where it hasn't ----------
-  const svc = trains.find(t => t.service), wear = [];
+  // ---------- track wear: a faint wash over the ballast, clean where the works train has been, grimy where trains have worn it ----------
+  const wear = [];
   for (const [id, S] of Object.entries(segs)) for (let b = 0; b < Math.ceil(S.len / 2); b++) {
     const s0 = b * 2, s1 = Math.min(S.len, s0 + 2);
     wear.push({k: id + ':' + b, u: (s0 + s1) / 2 / S.len, l: s1 - s0, S});
@@ -771,7 +836,7 @@ function start(saved) {
       dm.position.copy(p).setY(.078); dm.rotation.set(0, Math.atan2(tg.x, tg.z) + Math.PI / 2, 0); dm.scale.set(1, 1, w.l * 1.02); dm.updateMatrix(); wearMesh.setMatrixAt(i, dm.matrix); }); }
   const dirty = new THREE.Color(0x2e2a26), clean = new THREE.Color(0xe6dcc4), wc = new THREE.Color();
   function paintWear() {
-    wear.forEach((w, i) => { const t = svc && svc.serviced[w.k], f = t === undefined ? 0 : Math.max(0, 1 - (clock - t) / SERVICED_FOR);
+    wear.forEach((w, i) => { const f = 1 - wearOf(w.k);
       wearMesh.setColorAt(i, wc.copy(dirty).lerp(clean, f)); });
     wearMesh.instanceColor.needsUpdate = true;
   }
@@ -907,14 +972,79 @@ function start(saved) {
   syncUI();
   if (matchMedia('(prefers-reduced-motion: reduce)').matches && saved.running === undefined) { state.running = false; syncUI(); }
 
+
+  // ---------- signal box: a lit track diagram of the whole layout ----------
+  // dim lines are the track; a lit red strip with a describer tag marks each train; each switch lamp shows how the switcher has
+  // set it (green through, amber cross over, white ring when held by hand) and lights the first stretch of the route it leads to
+  const diag = document.getElementById('diag'), diagHead = document.getElementById('diagHead'), dcv = document.getElementById('diagCv'), dctx = dcv.getContext('2d'), dRows = document.getElementById('diagRows');
+  const TAG = {Red: ['#c8312b', '#fff'], Green: ['#2f7a52', '#fff'], Service: ['#e8b23a', '#1a1408']};
+  const dLines = drawList.map(seg => { const pts = [], n = Math.max(6, Math.round(seg.len * 2)); for (let i = 0; i <= n; i++) { const p = seg.curve.getPointAt(Math.min(1, i / n)); pts.push([p.x, p.z]); } return pts; });
+  const dB = dLines.flat().reduce((b, [x, z]) => [Math.min(b[0], x), Math.max(b[1], x), Math.min(b[2], z), Math.max(b[3], z)], [1e9, -1e9, 1e9, -1e9]);
+  let dSc = 1, dPad = 14, dW = 0, dH = 0;
+  const dX = x => dPad + (x - dB[0]) * dSc, dY = z => dPad + (z - dB[2]) * dSc;
+  function sizeDiagram() {
+    const W = dcv.clientWidth; if (!W) return;
+    dSc = (W - 2 * dPad) / (dB[1] - dB[0]); const H = Math.round((dB[3] - dB[2]) * dSc + 2 * dPad);
+    const r = Math.min(2, devicePixelRatio || 1); dcv.height = H * r; dcv.width = W * r; dcv.style.height = H + 'px'; dctx.setTransform(r, 0, 0, r, 0, 0); dW = W; dH = H;
+  }
+  const routeLeg = sw => {   // the first few units of the way a switch is set
+    const l = sw === dsw ? depotRoads[0] : sw, pts = [];
+    if (sw.cross) { const S = segs[l.road ? (freeRoadShown(sw) || l).id : l.id]; for (let d = 0; d <= 3.5; d += .5) { const p = S.curve.getPointAt(Math.min(1, d / S.len)); pts.push([p.x, p.z]); } }
+    else { const S = segs[l.from]; for (let d = 0; d <= 3.5; d += .5) { const u = S.loop ? wrap((l.sFrom + d) / S.len) : Math.min(1, (l.sFrom + d) / S.len); const p = S.curve.getPointAt(u); pts.push([p.x, p.z]); } }
+    return pts;
+  };
+  const freeRoadShown = sw => sw.claim ? freeRoad(sw.claim) : null;
+  const stroke = (pts, w, c) => { dctx.beginPath(); pts.forEach(([x, z], i) => i ? dctx.lineTo(dX(x), dY(z)) : dctx.moveTo(dX(x), dY(z))); dctx.lineWidth = w; dctx.strokeStyle = c; dctx.stroke(); };
+  const pq = new THREE.Vector3();
+  function drawDiagram() {
+    if (!dW) sizeDiagram(); if (!dW) return;
+    dctx.clearRect(0, 0, dW, dH); dctx.lineCap = dctx.lineJoin = 'round';
+    dLines.forEach(pts => stroke(pts, 3, '#4a5869'));
+    for (const st of stops) { const p = segs[st.seg].curve.getPointAt(segs[st.seg].loop ? wrap(st.s / segs[st.seg].len) : Math.min(1, st.s / segs[st.seg].len)); dctx.fillStyle = '#8a96a3'; dctx.fillRect(dX(p.x) - 3, dY(p.z) - 3, 6, 6); }
+    for (const sw of switches) stroke(routeLeg(sw), 3, '#f3efe4');
+    for (const tr of trains) {   // occupied track
+      const pts = []; for (let x = tr.T.odo; x >= tr.T.odo - tr.LEN; x -= .4) { posAt(tr, x, pq); pts.push([pq.x, pq.z]); }
+      dctx.shadowColor = '#ff4d3d'; dctx.shadowBlur = 8; stroke(pts, 5, '#ff4d3d'); dctx.shadowBlur = 0;
+    }
+    for (const sw of switches) {
+      const x = dX(sw.p0.x), y = dY(sw.p0.z);
+      dctx.beginPath(); dctx.arc(x, y, 5.5, 0, 7); dctx.fillStyle = sw.cross ? '#f0a030' : '#46c46a'; dctx.shadowColor = dctx.fillStyle; dctx.shadowBlur = 10; dctx.fill(); dctx.shadowBlur = 0;
+      dctx.lineWidth = sw.manual ? 2.5 : 1.5; dctx.strokeStyle = sw.manual ? '#fff' : '#0b121b'; dctx.stroke();
+    }
+    dctx.font = '800 13px Archivo, system-ui, sans-serif'; dctx.textBaseline = 'middle';
+    for (const tr of trains) {   // describer tags beside each loco, kept inside the panel
+      const p = tr.cars[0].position, [bg, fg] = TAG[tr.name] || ['#888', '#fff'], t = tr.name, w = dctx.measureText(t).width + 10;
+      let x = dX(p.x) - w / 2, y = dY(p.z) - 18; x = Math.max(2, Math.min(dW - w - 2, x)); if (y < 2) y = dY(p.z) + 6; y = Math.min(dH - 18, y);
+      dctx.fillStyle = bg; dctx.beginPath(); dctx.roundRect ? dctx.roundRect(x, y, w, 16, 4) : dctx.rect(x, y, w, 16); dctx.fill();
+      dctx.fillStyle = fg; dctx.fillText(t, x + 5, y + 8.5);
+    }
+    // describer rows: what each train is doing, and the bridge block
+    const busy = trains.find(o => !o.parked && inEast(o)), waiting = trains.find(o => o.status && /waiting for/.test(o.status) && o.T.seg === 'outer' && wantsBridge(o));
+    const duty = tr => tr.parked ? 'parked in the depot' : state.park ? 'heading for the depot' : tr.service ? (JOB_MSG[tr.job] || 'starting work') + (tr.job ? ' · next: ' + ({outer: 'outer loop', inner: 'inner loop', east: 'depot table'})[JOBS.filter(j => j !== tr.job).sort((a, b) => jobScore(b) - jobScore(a))[0]] : '') : tr.electric ? 'inner loop' + (inEast(tr) ? ' (back from the depot)' : '') : inEast(tr) ? 'out to East End' : 'outer loop' + (tr.bridgeSkips >= 1 ? ' · East End next time round' : '');
+    const rows = trains.map(tr => [TAG[tr.name][0], tr.name, duty(tr)]);
+    rows.push([busy ? '#ff4d3d' : '#46c46a', 'Bridge', busy ? busy.name + ' train on the far side' + (waiting && waiting !== busy ? ' · ' + waiting.name + ' waiting' : '') : 'free']);
+    const html = rows.map(r => '<li><i style="background:' + r[0] + '"></i><b></b><span></span></li>').join('');
+    if (dRows.childElementCount !== rows.length) dRows.innerHTML = html;
+    rows.forEach((r, i) => { const li = dRows.children[i]; li.firstChild.style.background = r[0]; li.children[1].textContent = r[1]; li.children[2].textContent = r[2]; });
+  }
+  const setDiag = open => { diag.classList.toggle('open', open); document.body.classList.toggle('diag-open', open); diagHead.setAttribute('aria-expanded', open); if (open) { dW = 0; drawDiagram(); } try { localStorage.setItem('trainDiag', open ? '1' : '0'); } catch (e) {} };
+  diagHead.onclick = () => setDiag(!diag.classList.contains('open'));
+  { let pref = null; try { pref = localStorage.getItem('trainDiag'); } catch (e) {} setDiag(pref ? pref === '1' : innerWidth > 900); }
+  const dro = new ResizeObserver(() => { dW = 0; if (diag.classList.contains('open')) drawDiagram(); }); dro.observe(dcv);
+  dcv.addEventListener('click', e => {   // tap a lamp to flip that switch
+    const r = dcv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    let best = null, bd = 18; for (const sw of switches) { const d = Math.hypot(dX(sw.p0.x) - x, dY(sw.p0.z) - y); if (d < bd) { bd = d; best = sw; } }
+    if (best) { flip(best); drawDiagram(); }
+  });
+  let diagT = 0;
   let last = performance.now();
   function loop(now) {
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     if (state.running) clock += dt;
     if (state.running) {
+      for (const tr of trains) drive(tr, dt);
+      afterDrive(dt);
       for (const tr of trains) {
-        drive(tr, dt);
-        if (tr.service && !state.park) tr.serviced[tailBin(tr)] = clock;   // every pass renews the stretch
         if (tr.panto) {   // electric under the wire on the inner loop, diesel everywhere else
           const want = tr.T.seg === 'inner' ? 1 : 0;
           if (want !== tr.elec) { tr.elec = want; tr.modeMsg = tr.electric ? (want ? 'pantograph up' : 'pantograph down, running on batteries') : want ? 'raising pantograph, now electric' : 'pantograph down, back on diesel'; tr.modeT = 3; }
@@ -954,6 +1084,7 @@ function start(saved) {
     gateK += Math.max(-dt * 1.2, Math.min(dt * 1.2, (state.park ? 1 : 0) - gateK));
     gateLeaves.forEach(g => g.rotation.y = g.userData.open * (1 - gateK));
     if ((wearT -= dt) < 0) { wearT = .5; paintWear(); }
+    if (diag.classList.contains('open') && (diagT -= dt) < 0) { diagT = .1; drawDiagram(); }
     for (const tr of trains) placeTrain(tr, dt);
     placeCamera(dt);
     renderer.render(scene, camera);
