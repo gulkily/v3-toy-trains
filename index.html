@@ -889,7 +889,7 @@ function start(saved) {
   function nextStop(tr) {
     const T = tr.T, seg = segs[T.seg]; let best = null;
     for (const st of stops) {
-      if (st.seg !== T.seg || st === tr.skip || (state.park ? !parksAt(tr, st) : tr.service ? (tr.job === 'rest' ? !st.depot : !state.stops || st.name !== SERVICE_STOP) : !state.stops && !st.depot)) continue;   // while parking, run straight to where the train parks; the works train calls only at East End
+      if (st.seg !== T.seg || st === tr.skip || (state.park ? (tr.service ? !parksAt(tr, st) : !parksAt(tr, st) && !state.stops) : tr.service ? (tr.job === 'rest' ? !st.depot : !state.stops || st.name !== SERVICE_STOP) : !state.stops && !st.depot)) continue;   // while parking, passenger trains still call at stations they pass on their way to the depot; the works train runs straight there; the works train calls only at East End
       const d = seg.loop ? ((st.s - T.s) % seg.len + seg.len) % seg.len : st.s - T.s;
       if (d >= 0 && d < 40 && (!best || d < best.d)) best = {st, d};
     }
