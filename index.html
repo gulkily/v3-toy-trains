@@ -54,7 +54,7 @@ output{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;min
 <body>
 <div id="stage"></div>
 <div id="msg">Laying track…</div>
-<div class="title"><h1>Model Train Set</h1><p>Two trains and a service train share two tables joined by a single-track bridge: three stations, two loops and a balloon on the far side. Tap a switch lamp to flip it, or tap a train to ride along. Drag to look around, scroll or pinch to zoom, or ride along with Follow and Cab.</p><p id="status" class="status" aria-live="polite"></p></div>
+<div class="title"><h1>Model Train Set</h1><p>Two trains and a service train share two tables joined by a single-track bridge: three stations, two loops, and a balloon with a three-track depot on the far side. Tap a switch lamp to flip it, or tap a train to ride along. Drag to look around, scroll or pinch to zoom, or ride along with Follow and Cab.</p><p id="status" class="status" aria-live="polite"></p></div>
 <div class="bar">
   <div class="group">
     <button id="play" type="button" aria-pressed="true">Pause</button>
@@ -108,7 +108,14 @@ const LAYOUT = {
     {name:'Hillside Halt', loop:'inner', at:[-6.5,-4], outward:true, roof:0x35577a, len:4, sets:{front:true}},   // leaving here sets the front switch to lead back out to the outer loop
     {name:'East End', loop:'east', at:[45.5,0], outward:false, roof:0x5b4a86, len:4}
   ],
-  tables: [{cx:2, w:42, d:24}, {cx:38, w:20, d:24}],   // two baseboards with a gap between x=23 and x=28
+  // a three-track depot off the balloon on the east table: one lead leaves the balloon at `at`, fans into three
+  // roads that run round the outside of the balloon's far end under an engine shed, and rejoin it at `join`.
+  // base points are road 1's path, each with the outward direction later roads are offset along.
+  depot: {name:'Depot', from:'east', at:[36.6,-3.1], join:[36.6,3.1], roads:3, spacing:1.05, roof:0x6b4a2f,
+    lead:[[37.6,-5.9],[38.7,-7.8]],
+    base:[[40.8,-9.6,-.3,-1],[43.8,-10.5,0,-1],[47.2,-8,.7,-.7],[48.6,-3.4,1,0],[48.6,3.4,1,0],[47.2,8,.7,.7],[43.8,10.5,0,1],[40.8,9.6,-.3,1]],
+    shed:{x:49.65, z:0, w:3.6, d:6.4}},
+  tables: [{cx:2, w:42, d:24}, {cx:40.25, w:24.5, d:27}],   // two baseboards with a gap between x=23 and x=28; the east one is bigger for the depot
   bridge: {x1:22.6, x2:28.4, halfW:.95},
   trees: 85, seed: 7
 };
@@ -133,13 +140,13 @@ function start(saved) {
   scene.background = new THREE.Color(0x14202e);
   scene.fog = new THREE.Fog(0x14202e, 55, 105);
   const camera = new THREE.PerspectiveCamera(38, 1, .05, 500);
-  const target = new THREE.Vector3(14.5, 0, .5);
+  const target = new THREE.Vector3(16.75, 0, .5);
 
   scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x2a3a22, .55));
   const sun = new THREE.DirectionalLight(0xfff1d6, 1.05);
-  sun.position.set(2.5, 22, 14); sun.target.position.set(14.5, 0, 0); sun.castShadow = true;
+  sun.position.set(4.75, 22, 14); sun.target.position.set(16.75, 0, 0); sun.castShadow = true;
   sun.shadow.mapSize.set(4096, 4096);
-  Object.assign(sun.shadow.camera, {left:-36, right:36, top:17, bottom:-17, near:1, far:80});
+  Object.assign(sun.shadow.camera, {left:-38, right:38, top:18, bottom:-18, near:1, far:80});
   scene.add(sun, sun.target);
 
   const mat = (c, o={}) => new THREE.MeshStandardMaterial({color:c, roughness:.75, metalness:0, ...o});
@@ -189,7 +196,7 @@ function start(saved) {
     segs[id] = {id, curve, len: curve.getLength(), loop: true};
     drawList.push(segs[id]);
   }
-  const piece = (curve, trimS, trimE) => ({curve, len: curve.getLength(), loop: false, trimS, trimE});
+  const piece = (curve, trimS, trimE, trim = .9) => ({curve, len: curve.getLength(), loop: false, trimS, trimE, trim});
   const cat = pts => new THREE.CatmullRomCurve3(pts, false, 'centripetal');
   const nearestU = (curve, [x, z]) => { let u = 0, best = 1e9; for (let i = 0; i < 1200; i++) { const p = curve.getPointAt(i/1200); const d = Math.hypot(p.x-x, p.z-z); if (d < best) { best = d; u = i/1200; } } return u; };
   const links = LAYOUT.links.map(l => {
@@ -215,6 +222,26 @@ function start(saved) {
     segs[l.id] = {id: l.id, curve, len: curve.getLength(), loop: false, to: l.to, sTo: uT * To.len};
     return {...l, sFrom: uF * F.len, p0, t0, p1, cross: state.switches[l.id] ?? false};
   });
+  // depot roads: one-way links from the balloon back to it, all leaving at one point; one Depot switch sends a train in,
+  // and it takes the first road no other train is on
+  const D = LAYOUT.depot, DE = segs[D.from];
+  const dsw = {id: 'depot', name: 'Depot switch', short: 'Depot', aheadSeg: 'depot1', cross: state.switches.depot ?? false};
+  const depotRoads = [];
+  { const uB = nearestU(DE.curve, D.at), uM = nearestU(DE.curve, D.join);
+    const pB = DE.curve.getPointAt(uB), tB = DE.curve.getTangentAt(uB), pM = DE.curve.getPointAt(uM), tM = DE.curve.getTangentAt(uM);
+    const mirror = ([x, z]) => v3([x, -z]);
+    Object.assign(dsw, {p0: pB, t0: tB, p1: pM});
+    for (let i = 0; i < D.roads; i++) {
+      const o = i * D.spacing, id = 'depot' + (i + 1);
+      const curve = cat([pB, pB.clone().addScaledVector(tB, 1.4), ...D.lead.map(v3), ...D.base.map(([x, z, nx, nz]) => v3([x + nx * o, z + nz * o])),
+        ...D.lead.slice().reverse().map(mirror), pM.clone().addScaledVector(tM, -1.4), pM]);
+      segs[id] = {id, curve, len: curve.getLength(), loop: false, to: D.from, sTo: uM * DE.len};
+      drawList.push(piece(curve, true, true, i ? 5 : .9));   // roads 2 and 3 share road 1's lead, so only road 1 draws ties there
+      const l = {id, from: D.from, road: i + 1, sw: dsw, sFrom: uB * DE.len};
+      links.push(l); depotRoads.push(l);
+    }
+  }
+  const switches = [...links.filter(l => !l.road), dsw];   // what the stands, buttons and setSwitches act on
 
   // ---------- track visuals ----------
   const ballast = mat(0x8c8378, {roughness:1, flatShading:true}), steel = mat(0xb8bcc2, {metalness:.8, roughness:.35}), tieM = mat(0x5a3e2b);
@@ -235,7 +262,8 @@ function start(saved) {
     const count = Math.round(seg.len / .3), keep = [];
     for (let i = 0; i < count; i++) {
       const s = i * seg.len / count;
-      if ((seg.trimS && s < .9) || (seg.trimE && s > seg.len - .9)) continue;   // let the main line's ties carry the turnout
+      const tl = seg.trim || .9;
+      if ((seg.trimS && s < tl) || (seg.trimE && s > seg.len - tl)) continue;   // let the main line's ties carry the turnout
       keep.push(i / count);
     }
     const ties = new THREE.InstancedMesh(new THREE.BoxGeometry(.72,.06,.12), tieM, keep.length), dummy = new THREE.Object3D();
@@ -247,9 +275,9 @@ function start(saved) {
 
   // switch stands: a post with a lamp on the side away from the crossover; green = through, amber = cross
   const hitTargets = [];
-  links.forEach(l => {
+  switches.forEach(l => {
     const n = new THREE.Vector3().crossVectors(up, l.t0).normalize();
-    const S = segs[l.id], ahead = S.curve.getPointAt(Math.min(1, 2.5 / S.len));
+    const S = segs[l.aheadSeg || l.id], ahead = S.curve.getPointAt(Math.min(1, 2.5 / S.len));
     if (n.dot(ahead.sub(l.p0)) > 0) n.negate();   // stand on the side the branch doesn't take
     const g = new THREE.Group();
     const post = cyl(.05, .9, mat(0x2a2a2a), 8); post.position.y = .45; g.add(post);
@@ -283,7 +311,7 @@ function start(saved) {
     g.fillStyle = '#1d1f22'; g.font = '800 54px Archivo, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 52);
     const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
   }
-  function makeStation({loop, at, outward, name, roof: roofC, len, sets}) {
+  function makeStation({loop, at, outward, name, roof: roofC, len, sets, depot}) {
     const st = new THREE.Group();
     const plat = box(len, .25, 1, mat(0xa59c8f)); plat.position.set(0,.12,0); st.add(plat);
     const hall = box(len * .52, 1.1, .9, mat(0xe9dcc0)); hall.position.set(0,.8,.6); st.add(hall);
@@ -300,9 +328,21 @@ function start(saved) {
     keepOut.push([st.position.x, st.position.z, len * .65]);
     scene.add(st);
     const sc = u * S.len + STOP_AHEAD;   // loco halts a little past the middle so the cars line the platform
-    return {name, sets, seg: loop, s: S.loop ? sc % S.len : Math.min(sc, S.len - .5)};
+    return {name, sets, depot: !!depot, seg: loop, s: S.loop ? sc % S.len : Math.min(sc, S.len - .5)};
   }
   const stops = LAYOUT.stations.map(makeStation);
+  // the depot: a stop on each road under an open engine shed
+  { const {x, z, w, d} = D.shed, shed = new THREE.Group(), postM = mat(0x3a3f45), roofM = mat(D.roof);
+    depotRoads.forEach(r => { const S = segs[r.id], u = nearestU(S.curve, [x - w / 2 + .6 + (r.road - 1) * D.spacing, z]);
+      stops.push({name: D.name, depot: true, seg: r.id, s: Math.min(u * S.len + STOP_AHEAD, S.len - .5)}); });
+    for (const px of [-w / 2, w / 2]) for (const pz of [-d / 2, 0, d / 2]) { const p = cyl(.06, 1.8, postM, 8); p.position.set(px, .9, pz); shed.add(p); }
+    const roof = box(w + .5, .12, d + .5, roofM); roof.position.y = 1.86; shed.add(roof);
+    const ridge = box(.18, .3, d + .5, roofM); ridge.position.y = 2.05; shed.add(ridge);
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(2.2, .41), new THREE.MeshBasicMaterial({map: sign(D.name)}));
+    board.position.set(-w / 2 - .27, 1.6, 0); board.rotation.y = -Math.PI / 2; shed.add(board);   // faces the balloon
+    shed.position.set(x, 0, z); scene.add(shed);
+    keepOut.push([x, z, Math.max(w, d) * .75]);
+  }
   // overhead line over the inner loop: masts on the inside of the loop, arms reaching over, a zigzag contact wire
   { const S = segs.inner, mp = S.curve.getSpacedPoints(80), mid = mp.reduce((m, q) => m.add(q), new THREE.Vector3()).divideScalar(mp.length);
     const mastM = mat(0x6d7178, {metalness:.5, roughness:.5}), WH = 1.75, n = Math.round(S.len / 2.6), wire = [];
@@ -438,30 +478,36 @@ function start(saved) {
     return false;
   }
   // a train takes a crossover only if it's set to cross, and never onto the single-track bridge route while another train is on it
-  const takes = (tr, l) => l.cross && !(l.J && trains.some(o => o !== tr && occupies(o, l.id)));
+  // the depot is part of the bridge route's far side, so a train in it still holds the single-track bridge
+  const inEast = o => occupies(o, 'east') || depotRoads.some(r => occupies(o, r.id));
+  const takes = (tr, l) => l.cross && !(l.J && trains.some(o => o !== tr && inEast(o)));
+  // each train has a home road (Red 1, Green 2, Service 3) and takes another free one if its own is taken
+  const roadFree = (tr, r) => !trains.some(o => o !== tr && occupies(o, r.id));
+  const freeRoad = tr => { const home = depotRoads[tr.idx % depotRoads.length]; return roadFree(tr, home) ? home : depotRoads.find(r => roadFree(tr, r)) || null; };
+  // which link a train actually takes at a branch point: the depot's lead stands for all its roads
+  const route = (tr, l) => l.road ? (l.sw.cross ? freeRoad(tr) : null) : (takes(tr, l) ? l : null);
   function enter(tr, seg, s, over) { const T = tr.T; T.seg = seg; T.s = s + over; T.hist.push({seg, odo: T.odo - over, s}); }
   function advance(tr, ds) {
     const T = tr.T, seg = segs[T.seg];
     T.odo += ds;
     const s = T.s + ds;
-    if (seg.loop) {
-      // a station can set switches as a train leaves it (or runs through without stopping)
-      for (const st of stops) {
-        if (!st.sets || st.seg !== seg.id) continue;
-        let j = st.s; if (j < T.s) j += seg.len;
-        if (j >= T.s && j < s) setSwitches(st.sets);
+    // a station can set switches as a train leaves it (or runs through without stopping)
+    for (const st of stops) {
+      if (!st.sets || st.seg !== seg.id) continue;
+      let j = st.s; if (seg.loop && j < T.s) j += seg.len;
+      if (j >= T.s && j < s) setSwitches(st.sets);
+    }
+    for (const l of links) {
+      if (l.from !== seg.id || l.road > 1) continue;   // the depot roads share one branch point; road 1 stands for them
+      let j = l.sFrom; if (seg.loop && j < T.s) j += seg.len;
+      if (j >= T.s && j < s) {
+        const go = route(tr, l), sw = l.sw || l;
+        if (state.auto) { sw.cross = rnd() < CROSS_CHANCE; syncSwitch(sw); }
+        if (go) { if (go.sets) setSwitches(go.sets); enter(tr, go.id, 0, s - j); return prune(tr); }
       }
-      for (const l of links) {
-        if (l.from !== seg.id) continue;
-        let j = l.sFrom; if (j < T.s) j += seg.len;
-        if (j >= T.s && j < s) {
-          const go = takes(tr, l);
-          if (state.auto) { l.cross = rnd() < CROSS_CHANCE; syncSwitch(l); }
-          if (go) { if (l.sets) setSwitches(l.sets); enter(tr, l.id, 0, s - j); return prune(tr); }
-        }
-      }
-      T.s = s % seg.len;
-    } else if (s >= seg.len) {
+    }
+    if (seg.loop) T.s = s % seg.len;
+    else if (s >= seg.len) {
       enter(tr, seg.to, seg.sTo, s - seg.len);
       T.s %= segs[seg.to].len;
     } else T.s = s;
@@ -474,14 +520,13 @@ function start(saved) {
     let seg = segs[tr.T.seg], s = tr.T.s;
     for (let d = .5; d <= dist; d += .5) {
       let ns = s + .5;
-      if (seg.loop) {
-        for (const l of links) {
-          if (l.from !== seg.id) continue;
-          let j = l.sFrom; if (j < s) j += seg.len;
-          if (j >= s && j < ns && takes(tr, l)) { seg = segs[l.id]; ns -= j; break; }
-        }
-        if (seg.loop) ns %= seg.len;
-      } else if (ns >= seg.len) { const to = segs[seg.to]; ns = (seg.sTo + ns - seg.len) % to.len; seg = to; }
+      for (const l of links) {
+        if (l.from !== seg.id || l.road > 1) continue;
+        let j = l.sFrom; if (seg.loop && j < s) j += seg.len;
+        if (j >= s && j < ns) { const go = route(tr, l); if (go) { seg = segs[go.id]; ns -= j; break; } }
+      }
+      if (seg.loop) ns %= seg.len;
+      else if (ns >= seg.len) { const to = segs[seg.to]; ns = (seg.sTo + ns - seg.len) % to.len; seg = to; }
       s = ns;
       const p = seg.curve.getPointAt(seg.loop ? wrap(s / seg.len) : Math.min(1, s / seg.len));
       for (const o of trains) {
@@ -524,7 +569,7 @@ function start(saved) {
 
   // ---------- switches UI ----------
   const swBox = document.getElementById('switches');
-  links.forEach(l => {
+  switches.forEach(l => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'sw'; b.id = 'sw-' + l.id;
     b.innerHTML = '<i></i><span class="long"></span><span class="short"></span><b></b>';
@@ -544,7 +589,7 @@ function start(saved) {
   autoBox.onchange = () => { state.auto = autoBox.checked; };
   function flip(l) { l.cross = !l.cross; state.auto = autoBox.checked = false; syncSwitch(l); }
   // route-setting from the layout itself (stations and crossovers); leaves auto switching as it is
-  function setSwitches(map) { for (const [id, cross] of Object.entries(map)) { const l = links.find(k => k.id === id); if (l && l.cross !== cross) { l.cross = cross; syncSwitch(l); } } }
+  function setSwitches(map) { for (const [id, cross] of Object.entries(map)) { const l = switches.find(k => k.id === id); if (l && l.cross !== cross) { l.cross = cross; syncSwitch(l); } } }
 
   // ---------- station stops and spacing ----------
   const statusEl = document.getElementById('status'), stopsBox = document.getElementById('stops');
@@ -553,7 +598,7 @@ function start(saved) {
   function nextStop(tr) {
     const T = tr.T, seg = segs[T.seg]; let best = null;
     for (const st of stops) {
-      if (st.seg !== T.seg || st === tr.skip) continue;
+      if (st.seg !== T.seg || st === tr.skip || (tr.service && !st.depot)) continue;
       const d = seg.loop ? ((st.s - T.s) % seg.len + seg.len) % seg.len : st.s - T.s;
       if (d >= 0 && d < 40 && (!best || d < best.d)) best = {st, d};
     }
@@ -568,12 +613,12 @@ function start(saved) {
     const blk = blockAhead(tr, Math.max(5, tr.vel * tr.vel / (2 * DEC) + 4));
     const room = blk ? blk.d - 1.4 : Infinity;   // stop with a little gap behind whatever is in the way
     if (blk) { want = Math.min(want, Math.sqrt(2 * DEC * Math.max(0, room))); if (want < cruise * .7) msg = 'waiting for the ' + blk.o.name + ' train'; }
-    const nx = state.stops && !tr.service ? nextStop(tr) : null;
+    const nx = state.stops ? nextStop(tr) : null;
     if (nx && nx.d < room) {
       want = Math.min(want, Math.sqrt(2 * DEC * nx.d));
       if (!msg && (tr.vel < cruise * .95 || nx.d < 6)) msg = 'arriving at ' + nx.st.name;
       if (nx.d <= Math.max(tr.vel * dt, .004) && cruise > 0) {
-        advance(tr, nx.d); tr.vel = 0; tr.dwell = DWELL; tr.atStop = nx.st; tr.status = 'stopped at ' + nx.st.name; return;
+        advance(tr, nx.d); tr.vel = 0; tr.dwell = nx.st.depot ? DWELL * 2 : DWELL; tr.atStop = nx.st; tr.status = 'stopped at ' + nx.st.name; return;
       }
     }
     tr.status = msg;
@@ -655,7 +700,7 @@ function start(saved) {
     const tB = document.querySelector('.title').getBoundingClientRect().bottom, bT = document.querySelector('.bar').getBoundingClientRect().top;
     const shift = Math.round((H - bT - tB) / 2);   // positive when the bar is taller than the title
     if (shift) camera.setViewOffset(W, H, 0, shift, W, H); else camera.clearViewOffset();
-    baseR = a < .9 ? Math.max(70, 60 / a) : Math.max(52, 104 / a);   // keep both tables in frame
+    baseR = a < .9 ? Math.max(74, 64 / a) : Math.max(55, 111 / a);   // keep both tables in frame
     camera.updateProjectionMatrix(); placeCamera();
   }
   const ro = new ResizeObserver(frame); ro.observe(stage); frame();

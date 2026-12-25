@@ -4,8 +4,8 @@ A 3D model railway on two tabletop baseboards joined by a single-track girder br
 
 What you can do:
 
-- Flip the Back, Front and Bridge switches, or leave Auto switching on.
-- Watch trains stop at Central, Hillside Halt and East End. The Service train runs through stations.
+- Flip the Back, Front, Bridge and Depot switches, or leave Auto switching on.
+- Watch trains stop at Central, Hillside Halt and East End, and at the three-track depot on the second table. The Service train runs through stations but stops at the depot.
 - Watch trains wait for each other. Only one train uses the bridge route at a time.
 - Ride a train in Follow or Cab view: tap a train, or use the Ride button.
 - Drag to look around, scroll or pinch to zoom, and set the speed. Above 55 km/h the cars wobble on curves.
