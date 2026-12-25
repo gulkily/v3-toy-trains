@@ -1,12 +1,18 @@
 # Model Train Set
 
-A 3D model railway on two tabletop baseboards joined by a single-track girder bridge. Three trains share the track: the Red steam goods train, the Green steam passenger train, and a yellow Service diesel works train. The inner loop has an overhead electric wire, and the Service diesel raises its pantograph and runs electric under it.
+A 3D model railway on two tabletop baseboards joined by a single-track girder bridge. Three trains share the track:
+
+- **Red**, a steam goods train that keeps to the outer loop.
+- **Green**, an electric passenger train that keeps to the wired inner loop. It runs on batteries only when it goes to the depot.
+- **Service**, a yellow diesel works train. It runs a maintenance round over every stretch of track, slowly on track that needs servicing and quickly on track it serviced recently. The ballast shows which stretches are clean and which are grimy.
+
+The page opens in **Park all**, with every train parked on its own road in the three-track depot on the second table and the gate shut. Switch to **Run** to send them out; Green leaves first.
 
 What you can do:
 
 - Flip the Back, Front, Bridge and Depot switches, or leave Auto switching on.
-- Watch trains stop at Central, Hillside Halt and East End, and at the three-track depot on the second table. The Service train runs through stations but stops at the depot.
-- Watch trains wait for each other. Only one train uses the bridge route at a time.
+- Watch trains stop at Central, Hillside Halt, Pondside and East End. Hillside Halt has a platform on each side, one for each loop, and Red and Green wait there for each other so passengers can change. The Service train runs through stations.
+- Watch trains wait for each other. Only one train at a time uses the bridge route, unless the others are parked.
 - Ride a train in Follow or Cab view: tap a train, or use the Ride button.
 - Drag to look around, scroll or pinch to zoom, and set the speed. Above 55 km/h the cars wobble on curves.
 
