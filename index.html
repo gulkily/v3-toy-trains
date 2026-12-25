@@ -1351,7 +1351,8 @@ function start(saved) {
     const path = (pts, rev = false, speed = 'road') => {
       const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
       const ys = pts.map(p => groundY(p.x, p.z)), hot = pts.map(p => trackDist(p.x, p.z) < .8), zones = [];
-      for (let i = 0; i < pts.length; i++) if (hot[i] && (!i || !hot[i - 1])) { let j = i; while (j + 1 < pts.length && hot[j + 1]) j++; let c = i, cd = 9; for (let k = i; k <= j; k++) { const d = trackDist(pts[k].x, pts[k].z); if (d < cd) { cd = d; c = k; } } zones.push({d0: cum[i], d1: cum[j], p: pts[c]}); i = j; }
+      for (let i = 0; i < pts.length; i++) if (hot[i] && (!i || !hot[i - 1])) { let j = i; while (j + 1 < pts.length && hot[j + 1]) j++; let c = i, cd = 9; for (let k = i; k <= j; k++) { const d = trackDist(pts[k].x, pts[k].z); if (d < cd) { cd = d; c = k; } } let w = i; while (w > 0 && trackDist(pts[w - 1].x, pts[w - 1].z) < 1.55) w--;   // the stop line: well back from the rails
+        zones.push({d0: cum[i], d1: cum[j], ds: cum[w], p: pts[c], clearT: 0}); i = j; }
       zones.forEach(z => { if (z.d0 < .02) z.go = true; });   // a path that starts on the rails is already committed
       return {k: 'path', pts, cum, ys, L: cum[cum.length - 1], rev, speed, zones};
     };
@@ -1436,11 +1437,13 @@ function start(saved) {
       let stopAt = m.L, vStop = vEnd, msg = m.msg;
       for (const z of m.zones) {
         if (m.rev) break;   // reversing in a car park never meets the railway
-        if (T.d > z.d0 + .01 || z.go) continue;
+        if (T.d > z.ds + .01 || z.go) continue;
         const brake = T.vel * T.vel / (2 * TDEC) + .3;
-        if (z.d0 - T.d > brake + 1.5) break;
-        if (!trainNear(z.p)) { z.go = true; continue; }
-        stopAt = z.d0; vStop = 0; msg = 'waiting at the crossing'; break;
+        if (z.ds - T.d > brake + 1.5) break;
+        // look both ways: wait for any train close by or heading this way to pass, then a moment more before going
+        if (trainNear(z.p, 3, 14)) z.clearT = 0; else z.clearT += dt;
+        if (z.clearT > 0 && (z.clearT > 1.2 || (z.clearT === dt && T.vel > cruise * .5))) { z.go = true; continue; }
+        stopAt = z.ds; vStop = 0; msg = 'waiting at the crossing'; break;
       }
       const room = Math.max(0, stopAt - T.d);
       const want = Math.min(cruise, Math.sqrt(vStop * vStop + 2 * TDEC * room));
@@ -1506,8 +1509,11 @@ function start(saved) {
   const desP = new THREE.Vector3(), desL = new THREE.Vector3(), curLook = target.clone(), cabEye = new THREE.Vector3(), h1 = new THREE.Vector3(), h2 = new THREE.Vector3();
   const fol = {h: 0, t: new THREE.Vector3()};
   let blend = null;
-  const rider = () => trains[state.ride % trains.length];
-  const locoHeading = () => { const r = rider(); posAt(r, r.T.odo + .6, h1); posAt(r, r.T.odo - .6, h2); return Math.atan2(h1.x - h2.x, h1.z - h2.z); };
+  // the camera can ride any train, or the pickup (last in the Ride order); tap the pickup to follow it, again to ride in its cab
+  const truckRider = {name: 'Pickup', idx: trains.length, cars: [truck.g], isTruck: true};
+  { const h = new THREE.Mesh(new THREE.BoxGeometry(1.1, .7, .7), new THREE.MeshBasicMaterial({visible: false})); h.position.y = .3; h.userData.train = truckRider; truck.g.add(h); trainHits.push(h); }
+  const rider = () => { const i = state.ride % (trains.length + 1); return i < trains.length ? trains[i] : truckRider; };
+  const locoHeading = () => { const r = rider(); if (r.isTruck) { const t = -truck.g.rotation.y; return Math.atan2(Math.cos(t), Math.sin(t)); } posAt(r, r.T.odo + .6, h1); posAt(r, r.T.odo - .6, h2); return Math.atan2(h1.x - h2.x, h1.z - h2.z); };
   const lerpAngle = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
   function placeCamera(dt = 0) {
     const v = V(); clampView(v);
@@ -1524,7 +1530,7 @@ function start(saved) {
         desP.set(fol.t.x + r * sp * Math.sin(az), fol.t.y + r * Math.cos(v.pol), fol.t.z + r * sp * Math.cos(az));
         desL.copy(fol.t);
       } else {
-        rider().cars[0].localToWorld(cabEye.set(-.25, 1.42, 0)); desP.copy(cabEye);
+        rider().cars[0].localToWorld(rider().isTruck ? cabEye.set(.33, .42, 0) : cabEye.set(-.25, 1.42, 0)); desP.copy(cabEye);
         const a = fol.h + v.az, c = Math.cos(v.pol);
         desL.set(cabEye.x + Math.sin(a) * c * 6, cabEye.y + Math.sin(v.pol) * 6, cabEye.z + Math.cos(a) * c * 6);
       }
@@ -1549,8 +1555,8 @@ function start(saved) {
   }
   modeBtns.forEach(b => b.onclick = () => setMode(b.dataset.mode));
   const rideBtn = document.getElementById('ride');
-  const syncRide = () => { rideBtn.querySelector('b').textContent = rider().name; rideBtn.setAttribute('aria-label', 'Camera rides the ' + rider().name + ' train; tap to switch'); };
-  rideBtn.onclick = () => { state.ride = (state.ride + 1) % trains.length; syncRide(); if (state.mode !== 'overview') setMode(state.mode); };
+  const syncRide = () => { rideBtn.querySelector('b').textContent = rider().name; rideBtn.setAttribute('aria-label', 'Camera rides the ' + (rider().isTruck ? 'pickup' : rider().name + ' train') + '; tap to switch'); };
+  rideBtn.onclick = () => { state.ride = (state.ride % (trains.length + 1) + 1) % (trains.length + 1); syncRide(); if (state.mode !== 'overview') setMode(state.mode); };
   syncRide();
   setMode(state.mode, true);
   function frame() {
@@ -1574,7 +1580,7 @@ function start(saved) {
     const v = V(); spin = 0;
     const az = p.az ?? Math.PI / 2; glide = {v, from: {...v}, to: {az: az + Math.round((v.az - az) / (2 * Math.PI)) * 2 * Math.PI, pol: p.pol ?? 1.4, zoom: (p.r ?? 3.1) / baseR, px: p.x - target.x, pz: p.z - target.z, py: p.py ?? 1.05}, t: 0};
   }
-  function rideOn(tr) { if (state.mode === 'follow' && state.ride === tr.idx) { setMode('cab'); return; } state.ride = tr.idx; syncRide(); setMode('follow'); }   // tap a train to follow it, tap it again to ride in the cab
+  function rideOn(tr) { if (state.mode === 'follow' && state.ride % (trains.length + 1) === tr.idx) { setMode('cab'); return; } state.ride = tr.idx; syncRide(); setMode('follow'); }   // tap a train to follow it, tap it again to ride in the cab
   let pinch0 = 0, zoom0 = 1, cen = null;
   const pinchDist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
   const centroid = () => { const [a, b] = [...pts.values()]; return {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2}; };
@@ -1735,6 +1741,7 @@ function start(saved) {
     let best = null, bd = 16; for (const sw of switches) { const d = Math.hypot(dX(sw.p0.x) - x, dY(sw.p0.z) - y); if (d < bd) { bd = d; best = sw; } }
     if (best) { flip(best); drawDiagram(); return; }
     let tr = null, td = 16; for (const t of trains) for (const c of t.cars) { const d = Math.hypot(dX(c.position.x) - x, dY(c.position.z) - y); if (d < td) { td = d; tr = t; } }
+    if (!tr && railTruck.on && Math.hypot(dX(truck.g.position.x) - x, dY(truck.g.position.z) - y) < 16) tr = truckRider;
     if (tr) { rideOn(tr); return; }
     let spot = null, sd = 9; for (const pts of dLines) for (const [px, pz] of pts) { const d = Math.hypot(dX(px) - x, dY(pz) - y); if (d < sd) { sd = d; spot = [px, pz]; } }
     if (state.mode !== 'overview') setMode('overview');
