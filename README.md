@@ -1,6 +1,6 @@
 # Model Train Set
 
-A 3D model railway on three tabletop baseboards: two loops on the main table, a balloon with a three-track depot over a single-track girder bridge, and a line round a lake on a third table over a second bridge. Three trains share the track:
+A 3D model railway on three tabletop baseboards: two loops on the main table, a balloon with a three-track depot over a single-track girder bridge, and a line round a lake on a third table over a second bridge. The lake loop is laid like sectional track, from straights and fixed-radius curves; the rest of the track is still freehand for now. The inner loop bends round an ancient stone circle. Three trains share the track:
 
 - **Red**, a steam goods train that keeps to the outer loop, taking the branches to East End and Lakeside every other time round.
 - **Green**, an electric passenger train that keeps to the wired inner loop. It runs on batteries only when it goes to the depot.
