@@ -155,6 +155,7 @@ const LAYOUT = {
 const CAR_LEN = 1.15, GAP = .18, ACC = 1.1, DEC = 1.3, DWELL = 3.5, STOP_AHEAD = 2;
 // track wear, 0 = just serviced, 1 = filthy: every train running over a stretch wears it a little, and all track wears slowly
 // with time; the works train cleans whatever it passes and goes looking for the dirtiest track
+const WEAR_BIN = .5;   // track wear is kept per half-unit stretch
 const TRAIN_WEAR = .05, TIME_WEAR = 1 / 1500, START_WEAR = .5, WORN = .4, NEED = .35, LOOKAHEAD = 24, MARGIN = .05;
 
 const stage = document.getElementById('stage');
@@ -233,9 +234,9 @@ function start(saved) {
   for (const [id, pts] of Object.entries(LAYOUT.loops)) {
     const curve = new THREE.CatmullRomCurve3(pts.map(v3), true, 'centripetal');
     segs[id] = {id, curve, len: curve.getLength(), loop: true};
-    drawList.push(segs[id]);
+    drawList.push(segs[id]); segs[id].carries = [{id, s0: 0, dir: 1}];
   }
-  const piece = (curve, trimS, trimE, trim = .9) => ({curve, len: curve.getLength(), loop: false, trimS, trimE, trim});
+  const piece = (curve, trimS, trimE, trim = .9, carries = []) => ({curve, len: curve.getLength(), loop: false, trimS, trimE, trim, carries});   // carries: the route stretches drawn by this piece, for wear shading
   const cat = pts => new THREE.CatmullRomCurve3(pts, false, 'centripetal');
   const nearestU = (curve, [x, z]) => { let u = 0, best = 1e9; for (let i = 0; i < 1200; i++) { const p = curve.getPointAt(i/1200); const d = Math.hypot(p.x-x, p.z-z); if (d < best) { best = d; u = i/1200; } } return u; };
   const links = LAYOUT.links.map(l => {
@@ -253,10 +254,12 @@ function start(saved) {
       const back = cat([J.clone(), ...l.back.map(v3), p1.clone().addScaledVector(t1, -1.5), p1]);
       curve = new THREE.CurvePath(); [out, line, loopB, lineBack, back].forEach(c => curve.add(c));
       curve.arcLengthDivisions = 3000;
-      drawList.push(piece(out, true, false), piece(line, false, false), piece(loopB, false, false), piece(back, false, true));
+      const Lo = out.getLength(), Ll = line.getLength(), Lb = loopB.getLength(), id = l.id;   // the bridge line is used both ways: shade it by the worse of the two
+      drawList.push(piece(out, true, false, .9, [{id, s0: 0, dir: 1}]), piece(line, false, false, .9, [{id, s0: Lo, dir: 1}, {id, s0: Lo + Ll + Lb + Ll, dir: -1}]),
+        piece(loopB, false, false, .9, [{id, s0: Lo + Ll, dir: 1}]), piece(back, false, true, .9, [{id, s0: Lo + 2 * Ll + Lb, dir: 1}]));
     } else {
       curve = new THREE.CubicBezierCurve3(p0, p0.clone().addScaledVector(t0, k), p1.clone().addScaledVector(t1, -k), p1);
-      drawList.push(piece(curve, true, true));
+      drawList.push(piece(curve, true, true, .9, [{id: l.id, s0: 0, dir: 1}]));
     }
     segs[l.id] = {id: l.id, curve, len: curve.getLength(), loop: false, to: l.to, sTo: uT * To.len};
     return {...l, sFrom: uF * F.len, p0, t0, p1, cross: state.switches[l.id] ?? false};
@@ -275,7 +278,7 @@ function start(saved) {
       const curve = cat([pB, pB.clone().addScaledVector(tB, 1.4), ...D.lead.map(v3), ...D.base.map(([x, z, nx, nz]) => v3([x + nx * o, z + nz * o])),
         ...D.lead.slice().reverse().map(mirror), pM.clone().addScaledVector(tM, -1.4), pM]);
       segs[id] = {id, curve, len: curve.getLength(), loop: false, to: D.from, sTo: uM * DE.len};
-      drawList.push(piece(curve, true, true, i ? 5 : .9));   // roads 2 and 3 share road 1's lead, so only road 1 draws ties there
+      drawList.push(piece(curve, true, true, i ? 5 : .9, [{id, s0: 0, dir: 1}]));   // roads 2 and 3 share road 1's lead, so only road 1 draws ties there
       const l = {id, from: D.from, road: i + 1, sw: dsw, sFrom: uB * DE.len};
       links.push(l); depotRoads.push(l);
     }
@@ -283,8 +286,8 @@ function start(saved) {
   const switches = [...links.filter(l => !l.road), dsw];   // what the stands, buttons and setSwitches act on
 
   // ---------- track visuals ----------
-  const ballast = mat(0x8c8378, {roughness:1, flatShading:true}), steel = mat(0xb8bcc2, {metalness:.8, roughness:.35}), tieM = mat(0x5a3e2b);
-  const trackPts = [];
+  const ballast = mat(0xffffff, {roughness:1, flatShading:true, vertexColors:true}), steel = mat(0xb8bcc2, {metalness:.8, roughness:.35}), tieM = mat(0x5a3e2b);
+  const trackPts = [], beds = [];
   for (const seg of drawList) {
     const N = Math.max(8, Math.round(seg.len * 12));
     const offsetCurve = (off, y) => {
@@ -295,8 +298,15 @@ function start(saved) {
       }
       return new THREE.CatmullRomCurve3(arr, seg.loop);
     };
-    const bed = new THREE.Mesh(new THREE.TubeGeometry(offsetCurve(0, seg.loop ? .02 : .0), N, .42, 4, seg.loop), ballast);
+    const bedGeo = new THREE.TubeGeometry(offsetCurve(0, seg.loop ? .02 : .0), N, .42, 4, seg.loop);
+    bedGeo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(bedGeo.attributes.position.count * 3), 3));
+    const bed = new THREE.Mesh(bedGeo, ballast);
     bed.scale.y = .12; bed.receiveShadow = true; scene.add(bed);
+    // the ballast is shaded by track wear: each ring of the bed takes the wear of the stretch(es) it carries
+    beds.push({geo: bedGeo, rings: Array.from({length: N + 1}, (_, i) => (seg.carries || []).map(c => { const S = segs[c.id], x = c.dir > 0 ? c.s0 + i / N * seg.len : c.s0 - i / N * seg.len;
+      const n = Math.ceil(S.len / WEAR_BIN), f = (S.loop ? ((x % S.len) + S.len) % S.len : Math.max(0, Math.min(S.len, x))) / WEAR_BIN - .5, b0 = Math.floor(f), t = f - b0;
+      const bin = b => c.id + ':' + (S.loop ? ((b % n) + n) % n : Math.max(0, Math.min(n - 1, b)));   // blend the two nearest stretches, so the colour changes smoothly along the track
+      return [bin(b0), bin(b0 + 1), t]; }))});
     [-.22, .22].forEach(off => { const r = new THREE.Mesh(new THREE.TubeGeometry(offsetCurve(off, .13), N, .028, 6, seg.loop), steel); r.castShadow = true; scene.add(r); });
     const count = Math.round(seg.len / .3), keep = [];
     for (let i = 0; i < count; i++) {
@@ -612,7 +622,13 @@ function start(saved) {
   const visited = {outer: 0, inner: 0, east: 0, lake: 0};
   const jobDirt = j => j === 'east' ? regionDirt(eastIds()) : segDirt(j);
   const jobScore = j => jobDirt(j) + (clock - visited[j]) / SERVICE_AGE;
-  function nextJob(tr) { tr.job = !needsWork(REST) ? 'rest' : JOBS.slice().sort((a, b) => jobScore(b) - jobScore(a))[0]; tr.jobDist = 0; tr.jobSeen = false; tr.jobOdo = tr.T.odo; }
+  // the works train plans one job ahead: it commits to its next job when it starts the current one, so the plan doesn't flicker
+  const bestJob = except => JOBS.filter(j => j !== except).sort((a, b) => jobScore(b) - jobScore(a))[0];
+  function nextJob(tr) {
+    tr.job = !needsWork(REST) ? 'rest' : tr.next && tr.next !== tr.job ? tr.next : bestJob();
+    tr.next = tr.job === 'rest' ? null : bestJob(tr.job);
+    tr.jobDist = 0; tr.jobSeen = false; tr.jobOdo = tr.T.odo;
+  }
   // a job is a full lap of its loop, or a visit to the east table that works every depot road and the balloon's far end that
   // needs it (turning back through the depot loop) before heading back over the bridge
   function stepJob(tr) {
@@ -679,10 +695,10 @@ function start(saved) {
   }
   // the service train notes each 2-unit stretch once its last car has passed over it
   let clock = 0;
-  const binOf = (id, s) => { const S = segs[id]; return id + ':' + Math.floor((S.loop ? wrap(s / S.len) * S.len : Math.max(0, Math.min(S.len, s))) / 2); };
+  const binOf = (id, s) => { const S = segs[id]; return id + ':' + Math.min(Math.ceil(S.len / WEAR_BIN) - 1, Math.floor((S.loop ? wrap(s / S.len) * S.len : Math.max(0, Math.min(S.len, s))) / WEAR_BIN)); };
   function tailBin(tr) { const h = tr.T.hist, x = tr.T.odo - tr.LEN; let e = h[0]; for (let i = h.length - 1; i >= 0; i--) if (h[i].odo <= x) { e = h[i]; break; } return binOf(e.seg, e.s + (x - e.odo)); }
   const dirt = {}, wearOf = k => dirt[k] ?? START_WEAR;
-  const binCount = id => Math.ceil(segs[id].len / 2);
+  const binCount = id => Math.ceil(segs[id].len / WEAR_BIN);
   const segDirt = id => { let t = 0; const n = binCount(id); for (let b = 0; b < n; b++) t += wearOf(id + ':' + b); return t / n; };
   const regionDirt = ids => { let t = 0, n = 0; for (const id of ids) { const c = binCount(id); t += segDirt(id) * c; n += c; } return t / n; };
   // mean wear over the next `len` of track from (id, s), running straight on at every junction
@@ -812,7 +828,7 @@ function start(saved) {
       trains.forEach(t => { if (t.dwell > 0 && t.atStop && parksAt(t, t.atStop)) { t.parked = true; t.dwell = Infinity; t.parkMsg = t.status = 'parked in the depot'; } });
     } else {
       setSwitches({depot: false, loop: false}, true);
-      trains.forEach(t => { t.job = null; t.resting = false; });   // nobody heads back into the depot by accident
+      trains.forEach(t => { t.job = null; t.next = null; t.resting = false; });   // nobody heads back into the depot by accident
       trains.filter(t => t.parked).sort((a, b) => (b.name === 'Green') - (a.name === 'Green')).forEach((t, k) => { t.parked = false; t.dwell = 1 + k * 5; t.status = 'stopped at Depot'; t.parkMsg = ''; });   // leave one at a time, Green first
     }
     syncPark();
@@ -878,24 +894,22 @@ function start(saved) {
   }
   const setStatus = t => { if (statusEl.textContent !== t) statusEl.textContent = t; };
 
-  // ---------- track wear: a faint wash over the ballast, clean where the works train has been, grimy where trains have worn it ----------
+  // ---------- track wear: the ballast is light where the works train has been, and darkens where trains have worn it ----------
   const wear = [];
-  for (const [id, S] of Object.entries(segs)) for (let b = 0; b < Math.ceil(S.len / 2); b++) {
-    const s0 = b * 2, s1 = Math.min(S.len, s0 + 2);
+  for (const [id, S] of Object.entries(segs)) for (let b = 0; b < Math.ceil(S.len / WEAR_BIN); b++) {
+    const s0 = b * WEAR_BIN, s1 = Math.min(S.len, s0 + WEAR_BIN);
     wear.push({k: id + ':' + b, u: (s0 + s1) / 2 / S.len, l: s1 - s0, S});
   }
-  const wearGeo = new THREE.PlaneGeometry(.8, 1); wearGeo.rotateX(-Math.PI / 2);
-  const wearMesh = new THREE.InstancedMesh(wearGeo, new THREE.MeshBasicMaterial({transparent: true, opacity: .3, depthWrite: false}), wear.length);
-  { const dm = new THREE.Object3D();
-    wear.forEach((w, i) => { const p = w.S.curve.getPointAt(w.u), tg = w.S.curve.getTangentAt(w.u);
-      dm.position.copy(p).setY(.078); dm.rotation.set(0, Math.atan2(tg.x, tg.z) + Math.PI / 2, 0); dm.scale.set(1, 1, w.l * 1.02); dm.updateMatrix(); wearMesh.setMatrixAt(i, dm.matrix); }); }
-  const dirty = new THREE.Color(0x2e2a26), clean = new THREE.Color(0xe6dcc4), wc = new THREE.Color();
+  const dirty = new THREE.Color(0x3b352f), clean = new THREE.Color(0x92897a), wc = new THREE.Color();   // worn ballast goes dark; serviced ballast is light
   function paintWear() {
-    wear.forEach((w, i) => { const f = 1 - wearOf(w.k);
-      wearMesh.setColorAt(i, wc.copy(dirty).lerp(clean, f)); });
-    wearMesh.instanceColor.needsUpdate = true;
+    for (const b of beds) {
+      const col = b.geo.attributes.color, per = col.count / b.rings.length;
+      b.rings.forEach((keys, i) => { let w = 0; for (const [a, b, t] of keys) w = Math.max(w, wearOf(a) * (1 - t) + wearOf(b) * t); wc.copy(clean).lerp(dirty, w);
+        for (let j = 0; j < per; j++) col.setXYZ(i * per + j, wc.r, wc.g, wc.b); });
+      col.needsUpdate = true;
+    }
   }
-  paintWear(); scene.add(wearMesh);
+  paintWear();
   let wearT = 0;
 
   // ---------- smoke puffs ----------
@@ -1091,7 +1105,7 @@ function start(saved) {
     }
     // describer rows: what each train is doing, and the bridge block
 
-    const duty = tr => tr.parked ? (tr.resting ? 'resting in the depot · track in good shape' : 'parked in the depot') : state.park ? 'heading for the depot' : tr.service ? (JOB_MSG[tr.job] || 'starting work') + (tr.job && tr.job !== 'rest' ? ' · next: ' + ({outer: 'outer loop', inner: 'inner loop', east: 'depot table', lake: 'lake line'})[JOBS.filter(j => j !== tr.job).sort((a, b) => jobScore(b) - jobScore(a))[0]] : '') : tr.electric ? 'inner loop' + (inEast(tr) ? ' (back from the depot)' : '') : inEast(tr) ? 'out to East End' : inBlock(tr, lakeLink) ? 'out to Lakeside' : 'outer loop';
+    const duty = tr => tr.parked ? (tr.resting ? 'resting in the depot · track in good shape' : 'parked in the depot') : state.park ? 'heading for the depot' : tr.service ? (JOB_MSG[tr.job] || 'starting work') + (tr.next ? ' · next: ' + ({outer: 'outer loop', inner: 'inner loop', east: 'depot table', lake: 'lake line'})[tr.next] : '') : tr.electric ? 'inner loop' + (inEast(tr) ? ' (back from the depot)' : '') : inEast(tr) ? 'out to East End' : inBlock(tr, lakeLink) ? 'out to Lakeside' : 'outer loop';
     const rows = trains.map(tr => [TAG[tr.name][0], tr.name, duty(tr)]);
     for (const l of branches) {   // one row per single-track block
       const busy = trains.find(o => !o.parked && inBlock(o, l)), waiting = trains.find(o => o !== busy && /waiting for/.test(o.status || '') && o.T.seg === l.from && (l.manual ? l.cross : wantsBranch(o, l)));
@@ -1157,7 +1171,7 @@ function start(saved) {
     } else if (Math.abs(spin) > .0004 && !pts.size) { V().az += spin; spin *= .92; }
     gateK += Math.max(-dt * 1.2, Math.min(dt * 1.2, (state.park ? 1 : 0) - gateK));
     gateLeaves.forEach(g => g.rotation.y = g.userData.open * (1 - gateK));
-    if ((wearT -= dt) < 0) { wearT = .5; paintWear(); }
+    if ((wearT -= dt) < 0) { wearT = .2; paintWear(); }
     { const tt = performance.now() / 1000; for (const d of ducks) { const u = d.userData.duck, a = tt * .25 + u.ph; d.position.x = u.x + Math.sin(a) * .5; d.position.z = u.z + Math.sin(a * 2) * .22; d.rotation.y = Math.atan2(-Math.sin(a * 2) * .44, Math.cos(a) * .5); d.position.y = .02 + Math.sin(tt * 2 + u.ph) * .01; } }
     if (diag.classList.contains('open') && (diagT -= dt) < 0) { diagT = .1; drawDiagram(); }
     for (const tr of trains) placeTrain(tr, dt);
