@@ -10,7 +10,7 @@ Three trains share the track:
 
 Three small datacenters, the **Thinking Houses**, run the dispatcher: one inside the hill, a row of air-cooled pods among the trees on the lake table, and a hall beside the depot whose heat warms the East End Store. A fibre line runs between them along the railway, and single-lane roads join them too: a dirt track from the hill, gravel along the back of the main table (joined to the dirt road by a wye, so traffic can turn either way), pavement over a little road bridge to the Depot Hall with a spur over the balloon to the East End Store, and dirt through the woods to the pods, each gap with its own road bridge. Every road ends in a two-bay car park of its own surface, and where a road meets the track, level crossings follow every rail it covers.
 
-The town has one road vehicle, a **hi-rail pickup**. It drives from car park to car park, stopping well back at each level crossing to let any train close by or on its way pass, and every other trip it sets its guide wheels down at a crossing and runs a lap of the inner or outer loop like a small train; signals and trains treat it as one while it is on the rails. Its doings show on the signal box's Pickup row. Pick it with Ride, or tap it, to follow it; tap again to ride in its cab.
+The town has one road vehicle, a **hi-rail pickup**. It drives from car park to car park, stopping well back at each level crossing to let any train close by or on its way pass, and every other trip it sets its guide wheels down at a crossing and runs a lap of the inner or outer loop like a small train; signals and trains treat it as one while it is on the rails. Its doings show on the signal box's Pickup row. Pick it with the view arrows, or tap it, to follow it; tap again to ride in its cab.
 
 The page opens in **Park all**, with every train on its own depot road. Switch to **Run** to send them out; Green leaves first. While running, the passenger trains keep out of the depot and call at stations along the way, including on their way home when parking.
 
@@ -18,8 +18,10 @@ What you can do:
 
 - Use the **Signal box** panel: Run / Park all, Station stops and the AI dispatcher are on it, with the six switches in a panel that opens under Switches. Tap a switch to hold it by hand; turning the AI back on hands it back.
 - Read the signal box's lit diagram, each train's job, live message and battery meter, and who has each branch. On the map, tap a lamp to flip a switch, a train to follow it, a stretch of track to fly there, or an empty spot to see the whole layout.
-- Tap a train to follow it; tap it again to ride in the cab. Or use the Overview, Follow and Cab buttons.
+- Tap a train to follow it; tap it again to ride in the cab. Or use the view arrows.
 - Watch the lineside signals: red when a train is within a block ahead, yellow within two, green when clear. Trains keep a safe distance apart, and roads cross the line at planked level crossings with crossbucks.
+- **Views**: the arrows (or tapping the view name) step through the overview, Follow and Cab for each train and the pickup, a portrait of every station and the depot, and five scenic places (the Stones, the Lake, the Bridge, East End Store, the Grove Pods). The camera flies up and over between views, and the signal box map marks where the camera stands and which way it looks.
+- **Cabs** have interiors with working gauges and levers: Red's backhead with the fire showing round the door, the Service diesel's control stand and hybrid lamps, Green's desk and master controller, and the pickup's dashboard and steering wheel. Each crew has left a few things about.
 - Drag to look around; right-drag, Shift-drag or two fingers to pan; scroll or pinch to zoom (the wheel zooms toward the cursor); and set the speed. Turn off Wobble to stop the cars leaning on curves.
 
 ## Running it

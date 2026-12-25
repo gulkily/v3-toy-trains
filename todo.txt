@@ -1,0 +1,1 @@
+- Study what to do for people who prefer no animation (prefers-reduced-motion): the camera flights between views, the follow camera's easing, swinging and spinning details in the cabs, smoke and beacons.
