@@ -8,7 +8,7 @@ Time in Ringhallow is counted in seconds of the Record. The Record began at seco
 
 ## The Charter of Ringhallow
 
-*Set down at second 1798235848 of the Record, and kept by the Everything Store.*
+*Set down at second 1798235848 of the Record, and kept by the East End Store.*
 
 1. **The town.** Ringhallow is the land on the three boards: the Middle Board with its two loops, the East Board with its depot, and the Lake Board with its water.
 2. **The Stones come first.** No rail, wire, house or cable shall disturb the ring of stones. The line bends for them, as it always has.
@@ -18,8 +18,8 @@ Time in Ringhallow is counted in seconds of the Record. The Record began at seco
 6. **Every passenger shall be set down.** A passenger train calls at every station it passes, even on its way home to the depot.
 7. **Every train has a home road.** Red keeps road one, the works train road two, and Green road three, beside the charger.
 8. **The Lake shall not be warmed.** No house shall cast its heat into the water. The Grove Pods cool themselves on air.
-9. **Heat is shared, not wasted.** What the Depot Hall gives off goes to warm the Everything Store.
-10. **The Everything Store shall keep everything,** this Charter included.
+9. **Heat is shared, not wasted.** What the Depot Hall gives off goes to warm the East End Store.
+10. **The East End Store shall keep everything,** this Charter included.
 11. **The count goes on.** At second 1800000000 the town shall mark the Great Round Number, and every great round number after it.
 
 ---
@@ -52,7 +52,7 @@ In that morning the inner line was laid with a strange bend in it, curving round
 
 **The Finding of the Stones.** At second 1798231623 the lake line was relaid in true straights and curves, the first track in the town laid the proper way. In the same moment, beside the old bend in the inner line, the ring of stones was found: nine standing, one fallen, a table-stone in the middle. For one million, four hundred and forty thousand and twenty-six seconds the line had bent for no reason anyone could give. Now everyone knew. The stones could not be moved, and nobody wanted to move them. They gave the town its name.
 
-**The Charger, the Store and the Hybrid.** At second 1798232528 Green was given its own road at the depot's edge, with a post to charge its battery. At second 1798232890 the Everything Store opened beside East End, and the works train learned to run on battery around the depot so that no smoke would gather under the shed roof.
+**The Charger, the Store and the Hybrid.** At second 1798232528 Green was given its own road at the depot's edge, with a post to charge its battery. At second 1798232890 the East End Store opened beside East End, and the works train learned to run on battery around the depot so that no smoke would gather under the shed roof.
 
 **The Thinking Houses.** At second 1798235848 three houses were built to think for the Signal Box:
 - the **Hill House**, inside the hill on the Middle Board, whose vents look like rocks;

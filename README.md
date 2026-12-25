@@ -1,6 +1,6 @@
 # Model Train Set
 
-A 3D model railway for the town of **Ringhallow**, laid across three tabletop baseboards: two loops on the main table, a balloon with a three-track depot over a single-track girder bridge, and a line round a lake on a third table over a second bridge. The inner loop bends round an ancient stone circle; the lake loop is laid like sectional track, from straights and fixed-radius curves. The town's charter and folk history are in [TOWN.md](TOWN.md), and on two plaques beside the Everything Store (tap one to read it). The stone circle has its own plaque.
+A 3D model railway for the town of **Ringhallow**, laid across three tabletop baseboards: two loops on the main table, a balloon with a three-track depot over a single-track girder bridge, and a line round a lake on a third table over a second bridge. The inner loop bends round an ancient stone circle; the lake loop is laid like sectional track, from straights and fixed-radius curves. The town's charter and folk history are in [TOWN.md](TOWN.md), and on two plaques beside the East End Store (tap one to read it). The stone circle has its own plaque.
 
 Three trains share the track:
 
@@ -8,7 +8,7 @@ Three trains share the track:
 - **Green**, an electric passenger train on the wired inner loop. Its battery runs down off the wire and charges at a post beside its depot road; with too little charge it waits there before leaving.
 - **Service**, a hybrid works train: electric under the wire, battery around the depot and while standing, diesel elsewhere. It cleans the track it runs over, one job at a time (outer loop, inner loop, lake line or depot table, picked by wear and time since its last visit), calls at East End, and rests in the depot when the town is in good repair. Every train wears the track it runs over, and the ballast shows it.
 
-Three small datacenters, the **Thinking Houses**, run the dispatcher: one inside the hill, a row of air-cooled pods among the trees on the lake table, and a hall beside the depot whose heat warms the Everything Store. A fibre line runs between them along the railway.
+Three small datacenters, the **Thinking Houses**, run the dispatcher: one inside the hill, a row of air-cooled pods among the trees on the lake table, and a hall beside the depot whose heat warms the East End Store. A fibre line runs between them along the railway, and roads join them too: a dirt track from the hill, gravel along the back of the main table, pavement over a little road bridge to the Depot Hall, and dirt through the woods to the pods, each gap with its own road bridge.
 
 The page opens in **Park all**, with every train on its own depot road. Switch to **Run** to send them out; Green leaves first. While running, the passenger trains keep out of the depot and call at stations along the way, including on their way home when parking.
 
