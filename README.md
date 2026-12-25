@@ -1,6 +1,6 @@
 # Model Train Set
 
-A 3D model railway for the town of **Ringhallow**, laid across three tabletop baseboards: two loops on the main table, a balloon with a three-track depot over a single-track girder bridge, and a line round a lake on a third table over a second bridge. The inner loop bends round an ancient stone circle; the lake loop is laid like sectional track, from straights and fixed-radius curves. The town's charter and folk history are in [TOWN.md](TOWN.md), and on two plaques beside the Everything Store (tap one to read it).
+A 3D model railway for the town of **Ringhallow**, laid across three tabletop baseboards: two loops on the main table, a balloon with a three-track depot over a single-track girder bridge, and a line round a lake on a third table over a second bridge. The inner loop bends round an ancient stone circle; the lake loop is laid like sectional track, from straights and fixed-radius curves. The town's charter and folk history are in [TOWN.md](TOWN.md), and on two plaques beside the Everything Store (tap one to read it). The stone circle has its own plaque.
 
 Three trains share the track:
 
@@ -15,7 +15,8 @@ The page opens in **Park all**, with every train on its own depot road. Switch t
 What you can do:
 
 - Leave **AI dispatcher** on and the switches are set ahead of each train, one train at a time onto each single-track branch. Tap a switch to hold it by hand; turning the dispatcher back on hands it back.
-- Open the **Signal box** for a lit track diagram, each train's job and live messages, and who has each branch. Tap a lamp there to flip that switch.
+- Open the **Ringhallow Signal Box**, a fixed-size panel styled like a piece of hardware: a lit track diagram with every signal, each train's job, live message and battery meter, and who has each branch. Tap a lamp there to flip that switch.
+- Watch the lineside signals: red when a train is within a block ahead, yellow within two, green when clear. Trains keep a safe distance apart.
 - Ride a train in Follow or Cab view: tap a train, or use the Ride button.
 - Drag to look around; right-drag, Shift-drag or two fingers to pan; scroll or pinch to zoom (the wheel zooms toward the cursor); and set the speed. Turn off Wobble to stop the cars leaning on curves.
 

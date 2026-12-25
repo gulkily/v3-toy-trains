@@ -49,28 +49,35 @@ output{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;min
 [hidden]{display:none!important}
 #msg{position:fixed;inset:0;display:grid;place-items:center;color:var(--dim)}
 .sw .short{display:none}
-.diag{position:fixed;top:calc(env(safe-area-inset-top,0px) + 18px);right:max(4vw,16px,env(safe-area-inset-right,0px));width:clamp(290px,31vw,420px);background:var(--panel);border:1px solid var(--edge);border-radius:14px;backdrop-filter:blur(6px);overflow:hidden}
-.diag:not(.open){width:auto}
+.diag{position:fixed;top:calc(env(safe-area-inset-top,0px) + 18px);right:max(4vw,16px,env(safe-area-inset-right,0px));width:clamp(330px,32vw,440px);padding:12px 14px 14px;border:1px solid #0d1014;border-radius:12px;color:#d8f7e0;
+  background:radial-gradient(circle at 9px 9px,#a7adb5 0 2.4px,#22272d 3px,transparent 3.5px),radial-gradient(circle at calc(100% - 9px) 9px,#a7adb5 0 2.4px,#22272d 3px,transparent 3.5px),radial-gradient(circle at 9px calc(100% - 9px),#a7adb5 0 2.4px,#22272d 3px,transparent 3.5px),radial-gradient(circle at calc(100% - 9px) calc(100% - 9px),#a7adb5 0 2.4px,#22272d 3px,transparent 3.5px),linear-gradient(180deg,#434a53,#2a3037 55%,#23282e);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -2px 0 rgba(0,0,0,.45),0 12px 30px rgba(0,0,0,.45)}
+.diag:not(.open){width:auto;padding:8px 10px}
 .diag:not(.open) .diag-body{display:none}
-.diag-head{width:100%;min-height:40px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:transparent;color:var(--ink);border-radius:0;padding:0 14px;font-weight:800;font-size:14px}
-.diag-head::after{content:'';width:8px;height:8px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+.diag-head{width:100%;min-height:34px;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 14px;border-radius:4px;color:#2a2310;font:800 13px Archivo,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 1px 0 rgba(255,255,255,.45);background:linear-gradient(180deg,#e0cf96,#ad9a5d);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(0,0,0,.3),0 1px 0 rgba(0,0,0,.5)}
+.diag-head::after{content:'';width:7px;height:7px;border-right:2px solid #2a2310;border-bottom:2px solid #2a2310;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
 .diag:not(.open) .diag-head::after{transform:rotate(-45deg)}
-.diag canvas{display:block;width:100%;cursor:pointer;touch-action:manipulation;background:#0b121b;border-block:1px solid var(--edge)}
-.diag ul{list-style:none;margin:0;padding:8px 14px 10px;display:grid;gap:5px;font-size:13px}
-.diag li{display:grid;grid-template-columns:14px 5.2em minmax(0,1fr);gap:8px;align-items:baseline}
-.diag li i{width:12px;height:12px;border-radius:3px;align-self:center}
-.diag li b{font-weight:800}
-.diag li span{color:var(--dim)}
-@media(max-width:600px){.diag{right:16px}.diag.open{left:16px;width:auto}}
-.diag li em{display:block;font-style:normal;color:var(--accent);min-height:0}
-.diag li em:empty{display:none}
+.diag-body{display:grid;gap:10px;margin-top:10px}
+.diag canvas{display:block;width:100%;cursor:pointer;touch-action:manipulation;background:#08110c;border:2px solid #0a0d10;border-radius:6px;box-shadow:0 0 0 1px rgba(255,255,255,.08)}
+.diag ul{list-style:none;margin:0;padding:8px 10px;display:grid;gap:6px;background:#08110c;border:2px solid #0a0d10;border-radius:6px;box-shadow:0 0 0 1px rgba(255,255,255,.08);font:13px/1.35 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#9fe3b0}
+.diag li{display:grid;grid-template-columns:10px 5.4em minmax(0,1fr) 40px;gap:8px;align-items:start}
+.diag li i{width:10px;height:10px;border-radius:50%;margin-top:3px}
+.diag li b{font-weight:700;color:#d8f7e0;white-space:nowrap;overflow:hidden}
+.diag li .d,.diag li .m{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.diag li .m{color:#f0c060;min-height:1.35em}
+.diag li.blk .m{display:none}
+.diag li .meter{height:8px;margin-top:4px;border:1px solid #2f4a38;border-radius:2px;overflow:hidden}
+.diag li .meter s{display:block;height:100%;background:#46c46a;text-decoration:none}
+.diag li .meter.low s{background:#f0a030}
+.diag li .meter.off{visibility:hidden}
+@media(max-width:600px){.diag{right:16px}.diag.open{left:16px;width:auto}.diag li{grid-template-columns:10px 4.8em minmax(0,1fr) 32px}}
 @media(max-width:600px){.bar{width:auto;max-width:none;justify-content:space-between;gap:8px;padding:8px 10px}.bar .group{gap:6px}input[type=range]{width:100px}.title p{font-size:13px}.sw .long,.sw b{display:none}.sw .short{display:inline}.sw{padding:0 10px}.title p:not(.status){display:none}}
 </style>
 </head>
 <body>
 <div id="stage"></div>
 <div id="msg">Laying track…</div>
-<section class="diag" id="diag" aria-label="Signal box diagram"><button class="diag-head" id="diagHead" type="button" aria-expanded="false">Signal box</button><div class="diag-body"><canvas id="diagCv" aria-label="Track diagram: lit track shows where each train is, lamps show how each switch is set; tap a lamp to flip it"></canvas><ul id="diagRows"></ul></div></section>
+<section class="diag" id="diag" aria-label="Signal box diagram"><button class="diag-head" id="diagHead" type="button" aria-expanded="false">Ringhallow Signal Box</button><div class="diag-body"><canvas id="diagCv" aria-label="Track diagram: lit track shows where each train is, lamps show how each switch is set; tap a lamp to flip it"></canvas><ul id="diagRows"></ul></div></section>
 <div class="bar">
   <div class="group">
     <button id="play" type="button" aria-pressed="true">Pause</button>
@@ -161,6 +168,8 @@ const CAR_LEN = 1.15, GAP = .18, ACC = 1.1, DEC = 1.3, DWELL = 3.5, STOP_AHEAD =
 // track wear, 0 = just serviced, 1 = filthy: every train running over a stretch wears it a little, and all track wears slowly
 // with time; the works train cleans whatever it passes and goes looking for the dirtiest track
 const WEAR_BIN = .5;   // track wear is kept per half-unit stretch
+const WORK_AT = .5, WORK_STAY = .3;   // track this worn needs the works train's immediate attention; it keeps working while the track ahead is worse than WORK_STAY
+const SAFE_GAP = 4;   // trains keep at least this far apart (a car is about 1.3)
 const TRAIN_WEAR = .05, TIME_WEAR = 1 / 1500, START_WEAR = .5, WORN = .4, NEED = .35, LOOKAHEAD = 24, MARGIN = .05;
 
 const stage = document.getElementById('stage');
@@ -429,6 +438,7 @@ function start(saved) {
   const pond = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshStandardMaterial({color:0x3d7fa6, roughness:.15, metalness:.2}));
   pond.rotation.x = -Math.PI/2; pond.scale.set(2, 1.3, 1); pond.position.set(6.5, .015, 0); pond.receiveShadow = true; scene.add(pond);
   keepOut.push([6.5, 0, 2.6]);
+  const STONE_TEXT = ['Found at second 1798231623, beside the bend the inner line had kept since the First Morning.', 'Nine stand. One fell long ago and lies where it fell.', 'The line bends for them. It always will.', 'Charter of Ringhallow, Article 2'];
   // the stone circle: grey standing stones round a dolmen, a rope on short posts, and a heritage plaque facing the front
   { const {x, z} = LAYOUT.monument, stoneM = mat(0x8d8f8a, {roughness:.95, flatShading:true}), dark = mat(0x6f716c, {roughness:1, flatShading:true});
     const g = new THREE.Group(); g.position.set(x, 0, z);
@@ -444,8 +454,12 @@ function start(saved) {
     for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, p = cyl(.025, .22, postM, 6); p.position.set(Math.cos(a) * R, .11, Math.sin(a) * R); g.add(p);
       const a2 = (i + 1) / 12 * Math.PI * 2, len = 2 * R * Math.sin(Math.PI / 12), rope = box(len, .015, .015, ropeM);
       rope.position.set(Math.cos((a + a2) / 2) * R * Math.cos(Math.PI / 12), .19, Math.sin((a + a2) / 2) * R * Math.cos(Math.PI / 12)); rope.rotation.y = -(a + a2) / 2 + Math.PI / 2; g.add(rope); }
-    const sp = cyl(.025, .32, postM, 6); sp.position.set(-.7, .16, 1.0); g.add(sp);
-    const plaque = box(.34, .2, .03, mat(0x2f4a3a)); plaque.position.set(-.7, .36, 1.0); plaque.rotation.x = -.35; g.add(plaque);
+    // a lectern with the heritage plaque, angled up toward the front of the board; tap it to read
+    const sp = cyl(.03, .4, postM, 6); sp.position.set(-.7, .2, 1.2); g.add(sp);
+    const lect = box(.74, .04, .52, mat(0x3a3f45)); lect.position.set(-.7, .42, 1.2); lect.rotation.x = .55; g.add(lect);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(.7, .48), new THREE.MeshBasicMaterial({map: plaqueTexture(['The Ring of Stones', 'older than the felt', STONE_TEXT], 640, 440), color: 0xe8e8e8}));
+    face.position.set(-.7, .445, 1.21); face.rotation.x = -Math.PI / 2 + .55; g.add(face);
+    face.userData.plaque = {x: x - .7, z: z + 1.25, az: 0, pol: .95, py: .42, r: 1.5}; hitTargets.push(face);
     scene.add(g); keepOut.push([x, z, 1.6]);
   }
   // the lake on the lake table: a pale shore, deep water, reeds round the edge, a jetty with a rowboat, and a pair of ducks
@@ -536,8 +550,8 @@ function start(saved) {
   }
   // two heritage plaques beside the Store's front: the Charter and the short history. Tap one to come close and read it.
   const PLAQUES = [['The Charter of Ringhallow', 'set down at second 1798235848', ["1  The town is the land on the three boards.", "2  The Stones come first. The line bends for them, as it always has.", "3  The lines are common. Each bridge, and all beyond it, holds one train at a time.", "4  The Signal Box keeps the switches; the Thinking Houses may set them. Any hand may hold one, and the Box yields.", "5  The works train tends the track where it is worst, and may rest when the town is in good repair.", "6  Every passenger is set down at every station passed, even on the way home.", "7  Every train has a home road. Green's has the charger.", "8  The Lake shall not be warmed.", "9  The Depot Hall's heat goes to warm the Store.", "10  The Everything Store keeps everything, this Charter too.", "11  At second 1800000000 the town marks the Great Round Number."]], ['How Ringhallow Was Made', 'as the old ones tell it', ["1796791597  The first rail. The Record begins.", "+12241 s  The First Morning: two loops, the stations, the red bridge, a second train. The inner line bends round bare felt, and no one knows why.", "1387362 s  The Long Stillness. The trains run; nothing changes.", "1798194155  The depot, where the trains sleep.", "1798206182  Red and Green meet at Hillside. Green takes the wire.", "1798219874  The Signal Box is raised.", "1798230146  The Lake Board, and Lakeside. Ducks arrive.", "1798231623  The stones are found. The bend was for them all along.", "1798232890  The Everything Store opens.", "1798235848  The Thinking Houses. This Charter.", "1800000000  The Great Round Number."]]];
-  function plaqueTexture([title, sub, lines]) {
-    const W = 640, H = 880, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  function plaqueTexture([title, sub, lines], W = 640, H = 880) {
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
     x.fillStyle = '#23402f'; x.fillRect(0, 0, W, H); x.strokeStyle = '#c9b77a'; x.lineWidth = 10; x.strokeRect(14, 14, W - 28, H - 28); x.lineWidth = 2; x.strokeRect(30, 30, W - 60, H - 60);
     x.fillStyle = '#efe6c8'; x.textAlign = 'center'; x.font = '800 34px Archivo, system-ui, sans-serif'; x.fillText(title, W / 2, 92);
     x.font = 'italic 500 20px Archivo, system-ui, sans-serif'; x.fillStyle = '#c9b77a'; x.fillText(sub, W / 2, 126);
@@ -763,7 +777,8 @@ function start(saved) {
   // In Run only the works train uses the depot roads; the passenger trains call at East End.
   const eastIds = () => ['east', 'loop', ...depotRoads.map(r => r.id)];
   const JOBS = ['outer', 'inner', 'east', 'lake'], SERVICE_AGE = 300;   // 300 s without a visit weighs as much as fully worn track
-  const JOB_MSG = {outer: 'working the outer loop', inner: 'working the inner loop', east: 'working the depot table', lake: 'working the lake line', rest: 'heading to the depot to rest'};
+  const JOB_SHORT = {outer: 'outer', inner: 'inner', east: 'depot', lake: 'lake'};
+  const JOB_MSG = {outer: 'working outer loop', inner: 'working inner loop', east: 'working depot table', lake: 'working lake line', rest: 'off to the depot to rest'};
   // when all the track is in good shape the works train rests on its depot road, and heads out again once wear builds up
   const REST = {mean: .3, bin: .55}, WAKE = {mean: .5, bin: .85}, MIN_REST = 120;   // seconds
   function needsWork(lim) {
@@ -882,7 +897,7 @@ function start(saved) {
   // no exhaust), diesel elsewhere; the wire, the running diesel and its own braking charge the battery
   function stepHybrid(tr, dt) {
     const want = tr.T.seg !== 'inner' && tr.batt > .05 && (inEast(tr) || tr.dwell > 0 || tr.parked);
-    if (want !== tr.hyb) { tr.hyb = want; tr.modeMsg = want ? 'diesel off, on battery' : 'diesel on'; tr.modeT = 3; }
+    if (want !== tr.hyb) { tr.hyb = want; tr.modeMsg = want ? 'diesel off, battery' : 'diesel on'; tr.modeT = 3; }
     if (tr.T.seg === 'inner') tr.batt += dt / WIRE_TOPUP;
     else if (tr.hyb) tr.batt -= tr.vel * dt / BATT_RANGE;
     else if (tr.vel > 0) tr.batt += dt / 900;
@@ -1053,12 +1068,21 @@ function start(saved) {
       return; }
     // the works train keeps a steady, slower pace over worn track it is servicing, and runs at full speed over clean track
     // while Park all is on it stops maintaining and heads straight for the depot; off-duty it runs a quarter faster than the passenger trains
-    const working = tr.service && !state.park, done = working && wearOf(binOf(tr.T.seg, tr.T.s + 1)) < WORN && wearOf(binOf(tr.T.seg, tr.T.s + 2.5)) < WORN;
-    const cruise = (!tr.service ? state.speed : working && !done ? Math.min(30, state.speed * .7) : state.speed * 1.25) * KMH;
+    // the works train runs either at full speed or at working speed, nothing in between: it drops to working speed only for
+    // track that needs immediate work (seen far enough ahead to brake for it), and stays there until the track ahead no longer does
+    if (tr.service) {
+      const on = !state.park, full = state.speed * 1.25 * KMH, slow = Math.min(25, state.speed * .6) * KMH;
+      const worst = (a, b) => { let w = 0; for (let x = a; x <= b; x += WEAR_BIN) w = Math.max(w, wearOf(binOf(tr.T.seg, tr.T.s + x))); return w; };
+      if (!on) tr.working = false;
+      else if (tr.working) { if (worst(.5, 4) < WORK_STAY) tr.working = false; }
+      else if (worst(.5, Math.max(1, (tr.vel * tr.vel - slow * slow) / (2 * DEC)) + 1.5) >= WORK_AT) tr.working = true;
+      tr.cruiseNow = tr.working ? slow : full;
+    }
+    const cruise = tr.service ? tr.cruiseNow : state.speed * KMH;
     let want = cruise, msg = '';
     if (tr.electric && tr.batt <= .02 && tr.T.seg !== 'inner') { want = Math.min(want, 6 * KMH); msg = 'battery flat, creeping on reserve'; }
-    const blk = blockAhead(tr, Math.max(5, tr.vel * tr.vel / (2 * DEC) + 4));
-    const room = blk ? blk.d - 1.4 : Infinity;   // stop with a little gap behind whatever is in the way
+    const blk = blockAhead(tr, Math.max(SAFE_GAP + 4, tr.vel * tr.vel / (2 * DEC) + SAFE_GAP + 3));
+    const room = blk ? blk.d - (blk.o.parked || blk.o.T.seg.startsWith('depot') ? 1.4 : SAFE_GAP) : Infinity;   // keep a safe distance behind the train ahead (closer in the depot)
     if (blk) { want = Math.min(want, Math.sqrt(2 * DEC * Math.max(0, room))); if (want < cruise * .7) msg = 'waiting for the ' + blk.o.name + ' train'; }
     const nx = (state.stops || state.park || (tr.service && tr.job === 'rest')) ? nextStop(tr) : null;
     if (nx && nx.d < room) {
@@ -1092,6 +1116,43 @@ function start(saved) {
   paintWear();
   let wearT = 0;
 
+  // ---------- signals: a lamp post every so often along the running lines, and one before every switch. Each shows red when
+  // a train is within one block ahead of it along the route its switches are set for, yellow within two, green when clear ----------
+  const BLOCK = SAFE_GAP + 3, signals = [];
+  { const postM = mat(0x2a2e33), headM = mat(0x15181c), sigGeo = new THREE.SphereGeometry(.09, 10, 8);
+    const place = (segId, s) => {
+      const S = segs[segId], u = S.loop ? wrap(s / S.len) : Math.min(1, Math.max(0, s / S.len)), p = S.curve.getPointAt(u), tg = S.curve.getTangentAt(u);
+      const side = new THREE.Vector3().crossVectors(tg, up).normalize(), base = p.clone().addScaledVector(side, .62);   // on the train's right
+      if (!onTable(base.x, base.z, .3) || signals.some(g => Math.hypot(g.x - base.x, g.z - base.z) < 2.2)) return;
+      const pole = cyl(.03, .95, postM, 6); pole.position.set(base.x, .47, base.z); scene.add(pole);
+      const head = box(.14, .26, .12, headM); head.position.set(base.x, .98, base.z); head.rotation.y = Math.atan2(tg.x, tg.z); scene.add(head);
+      const m = new THREE.MeshBasicMaterial({color: 0x46c46a}), lamp = new THREE.Mesh(sigGeo, m); lamp.position.set(base.x, 1.02, base.z).addScaledVector(tg, -.07); scene.add(lamp);
+      signals.push({seg: segId, s, x: base.x, z: base.z, m, aspect: 0});
+    };
+    for (const l of links) if (!l.road || l.road === 1) place(l.from, l.sFrom - 2.2);   // ahead of every switch
+    for (const id of ['outer', 'inner', ...links.filter(l => l.J).map(l => l.id)]) { const S = segs[id]; for (let s = 3; s < S.len - 2; s += 9) place(id, s); }
+  }
+  // distance from a point along the track, following the switches as set, to the first train in the way (or Infinity)
+  function trainAhead(segId, s0, dist) {
+    let seg = segs[segId], s = s0;
+    for (let d = .5; d <= dist; d += .5) {
+      let ns = s + .5;
+      for (const l of links) {
+        if (l.from !== seg.id || l.road > 1) continue;
+        let j = l.sFrom; if (seg.loop && j < s) j += seg.len;
+        if (j >= s && j < ns && (l.sw || l).cross) { seg = segs[l.road ? l.id : l.id]; ns -= j; break; }
+      }
+      if (seg.loop) ns %= seg.len; else if (ns >= seg.len) { const to = segs[seg.to]; ns = (seg.sTo + ns - seg.len) % to.len; seg = to; }
+      s = ns;
+      const p = seg.curve.getPointAt(seg.loop ? wrap(s / seg.len) : Math.min(1, s / seg.len));
+      for (const o of trains) for (const c of o.cars) if (Math.hypot(c.position.x - p.x, c.position.z - p.z) < 1.05) return d;
+    }
+    return Infinity;
+  }
+  const ASPECT = [0x46c46a, 0xf0c040, 0xff3b30];
+  function updateSignals() { for (const g of signals) { const d = trainAhead(g.seg, g.s, BLOCK * 2), a = d <= BLOCK ? 2 : d <= BLOCK * 2 ? 1 : 0; if (a !== g.aspect) { g.aspect = a; g.m.color.setHex(ASPECT[a]); } } }
+  let sigT = 0;
+
   // ---------- smoke puffs ----------
   const puffs = [], puffM = new THREE.MeshStandardMaterial({color:0xeeeeee, transparent:true, opacity:.6, roughness:1});
   const stackWorld = new THREE.Vector3();
@@ -1106,7 +1167,7 @@ function start(saved) {
   const clampView = v => {
     if (state.mode === 'cab') { v.pol = Math.max(-.6, Math.min(.5, v.pol)); v.az = Math.max(-2.4, Math.min(2.4, v.az)); return; }
     v.pol = Math.max(.12, Math.min(1.42, v.pol));
-    v.zoom = Math.max(state.mode === 'follow' ? .4 : .02, Math.min(state.mode === 'follow' ? 3 : 2, v.zoom));
+    v.zoom = Math.max(state.mode === 'follow' ? .4 : .01, Math.min(state.mode === 'follow' ? 3 : 2, v.zoom));
   };
   const desP = new THREE.Vector3(), desL = new THREE.Vector3(), curLook = target.clone(), cabEye = new THREE.Vector3(), h1 = new THREE.Vector3(), h2 = new THREE.Vector3();
   const fol = {h: 0, t: new THREE.Vector3()};
@@ -1177,7 +1238,7 @@ function start(saved) {
   function readPlaque(p) {
     if (state.mode !== 'overview') setMode('overview');
     const v = V(); spin = 0;
-    glide = {v, from: {...v}, to: {az: Math.PI / 2 + Math.round((v.az - Math.PI / 2) / (2 * Math.PI)) * 2 * Math.PI, pol: 1.4, zoom: 3.1 / baseR, px: p.x - target.x, pz: p.z - target.z, py: 1.05}, t: 0};
+    const az = p.az ?? Math.PI / 2; glide = {v, from: {...v}, to: {az: az + Math.round((v.az - az) / (2 * Math.PI)) * 2 * Math.PI, pol: p.pol ?? 1.4, zoom: (p.r ?? 3.1) / baseR, px: p.x - target.x, pz: p.z - target.z, py: p.py ?? 1.05}, t: 0};
   }
   function rideOn(tr) { state.ride = tr.idx; syncRide(); setMode(state.mode === 'overview' ? 'follow' : state.mode); }
   let pinch0 = 0, zoom0 = 1, cen = null;
@@ -1289,6 +1350,7 @@ function start(saved) {
     dLines.forEach(pts => stroke(pts, 3, '#4a5869'));
     for (const st of stops) { const p = segs[st.seg].curve.getPointAt(segs[st.seg].loop ? wrap(st.s / segs[st.seg].len) : Math.min(1, st.s / segs[st.seg].len)); dctx.fillStyle = '#8a96a3'; dctx.fillRect(dX(p.x) - 3, dY(p.z) - 3, 6, 6); }
     for (const sw of switches) stroke(routeLeg(sw), 3, '#f3efe4');
+    for (const g of signals) { dctx.fillStyle = '#' + ASPECT[g.aspect].toString(16).padStart(6, '0'); dctx.beginPath(); dctx.arc(dX(g.x), dY(g.z), 2.2, 0, 7); dctx.fill(); }
     for (const tr of trains) {   // occupied track
       const pts = []; for (let x = tr.T.odo; x >= tr.T.odo - tr.LEN; x -= .4) { posAt(tr, x, pq); pts.push([pq.x, pq.z]); }
       dctx.shadowColor = '#ff4d3d'; dctx.shadowBlur = 8; stroke(pts, 5, '#ff4d3d'); dctx.shadowBlur = 0;
@@ -1307,19 +1369,25 @@ function start(saved) {
     }
     // describer rows: what each train is doing, and the bridge block
 
-    const duty = tr => tr.parked ? (onCharger(tr) && tr.batt < 1 ? 'charging in the depot · ' + pct(tr) : tr.resting ? 'resting in the depot · track in good shape' : 'parked in the depot') : state.park ? 'heading for the depot' : tr.service ? (tr.hyb ? 'battery ' + pct(tr) + ' · ' : '') + (JOB_MSG[tr.job] || 'starting work') + (tr.next ? ' · next: ' + ({outer: 'outer loop', inner: 'inner loop', east: 'depot table', lake: 'lake line'})[tr.next] : '') : tr.electric ? (inEast(tr) ? 'to or from the depot' : 'inner loop') + ' · battery ' + pct(tr) : inEast(tr) ? 'out to East End' : inBlock(tr, lakeLink) ? 'out to Lakeside' : 'outer loop';
+    const duty = tr => tr.parked ? (onCharger(tr) && tr.batt < 1 ? 'charging in the depot' : tr.resting ? 'resting · track in good shape' : 'parked in the depot') : state.park ? 'heading for the depot' : tr.service ? (tr.job === 'rest' ? 'off to rest' : 'works ' + (JOB_SHORT[tr.job] || '…')) + (tr.next ? ' · then ' + JOB_SHORT[tr.next] : '') : tr.electric ? (inEast(tr) ? 'to or from the depot' : 'inner loop') : inEast(tr) ? 'out to East End' : inBlock(tr, lakeLink) ? 'out to Lakeside' : 'outer loop';
     // a train's live message shows under its line only when it says something the line doesn't already
-    const extra = tr => { const m = tr.status || (tr.modeT > 0 ? tr.modeMsg : ''), d = duty(tr); return !m || tr.parked || d.includes(m.split(',')[0]) ? '' : m; };
-    const rows = trains.map(tr => [TAG[tr.name][0], tr.name, duty(tr), extra(tr)]);
+    const extra = tr => { const m = (tr.status || (tr.modeT > 0 ? tr.modeMsg : '')).replace(/(?:for )?the (\w+) train/, 'for $1').replace('for for', 'for'), d = duty(tr); return !m || tr.parked || d.includes(m.split(',')[0]) ? '' : m; };
+    const rows = trains.map(tr => [TAG[tr.name][0], tr.name, duty(tr), extra(tr), tr.batt]);
     { const held = switches.filter(l => l.manual).length;   // the dispatcher: the Thinking Houses set the switches
-      rows.push(['#9fd8ff', 'Dispatch', held === switches.length ? 'by hand · the AI is standing by' : 'AI · Hill House, Grove Pods, Depot Hall' + (held ? ' · ' + held + ' held by hand' : ''), '']); }
+      rows.push(['#9fd8ff', 'Dispatch', held === switches.length ? 'by hand · AI standing by' : 'AI · Hill, Pods, Hall' + (held ? ' · ' + held + ' held' : ''), '']); }
     for (const l of branches) {   // one row per single-track block
       const busy = trains.find(o => !o.parked && inBlock(o, l)), waiting = trains.find(o => o !== busy && /waiting for/.test(o.status || '') && o.T.seg === l.from && (l.manual ? l.cross : wantsBranch(o, l)));
-      rows.push([busy ? '#ff4d3d' : '#46c46a', l === eastLink ? 'Bridge' : 'Lake line', busy ? busy.name + (l === eastLink ? ' train on the far side' : ' train out at the lake') + (waiting ? ' · ' + waiting.name + ' waiting' : '') : 'free']);
+      rows.push([busy ? '#ff4d3d' : '#46c46a', l === eastLink ? 'Bridge' : 'Lake line', busy ? busy.name + ' on it' + (waiting ? ' · ' + waiting.name + ' waits' : '') : 'free']);
     }
-    const html = rows.map(r => '<li><i style="background:' + r[0] + '"></i><b></b><span><span></span><em></em></span></li>').join('');
+    // every row keeps a fixed height (trains get a second line for their live message, held empty when there is none),
+    // so the panel never changes size; the battery trains get a little meter
+    const html = rows.map((r, i) => '<li class="' + (i < trains.length ? 'tr' : 'blk') + '"><i></i><b></b><span><span class="d"></span><span class="m"></span></span><span class="meter"><s></s></span></li>').join('');
     if (dRows.childElementCount !== rows.length) { dRows.innerHTML = html; dW = 0; }   // re-fit once the rows have their height
-    rows.forEach((r, i) => { const li = dRows.children[i], c = li.children[2]; li.firstChild.style.background = r[0]; li.children[1].textContent = r[1]; if (c.firstChild.textContent !== r[2]) c.firstChild.textContent = r[2]; const m = r[3] || ''; if (c.lastChild.textContent !== m) c.lastChild.textContent = m; });
+    rows.forEach((r, i) => { const li = dRows.children[i], c = li.children[2], led = li.firstChild, mt = li.children[3];
+      if (led.dataset.c !== r[0]) { led.dataset.c = r[0]; led.style.background = r[0]; led.style.boxShadow = '0 0 6px ' + r[0]; }
+      li.children[1].textContent = r[1]; if (c.firstChild.textContent !== r[2]) c.firstChild.textContent = r[2];
+      const m = r[3] || ''; if (c.lastChild.textContent !== m) c.lastChild.textContent = m;
+      const b = r[4]; mt.className = 'meter' + (b == null ? ' off' : b < .25 ? ' low' : ''); if (b != null) { mt.firstChild.style.width = Math.round(b * 100) + '%'; mt.title = 'battery ' + Math.round(b * 100) + '%'; } });
   }
   const setDiag = open => { diag.classList.toggle('open', open); document.body.classList.toggle('diag-open', open); diagHead.setAttribute('aria-expanded', open); if (open) { dW = 0; drawDiagram(); } if (typeof frame === 'function') frame(); try { localStorage.setItem('trainDiag', open ? '1' : '0'); } catch (e) {} };
   diagHead.onclick = () => setDiag(!diag.classList.contains('open'));
@@ -1341,7 +1409,7 @@ function start(saved) {
       for (const tr of trains) {
         if (tr.panto) {   // electric under the wire on the inner loop, diesel everywhere else
           const want = tr.T.seg === 'inner' ? 1 : 0;
-          if (want !== tr.elec) { tr.elec = want; tr.modeMsg = tr.electric ? (want ? 'pantograph up' : 'pantograph down, running on batteries') : want ? 'raising pantograph, now electric' : 'pantograph down, back on diesel'; tr.modeT = 3; }
+          if (want !== tr.elec) { tr.elec = want; tr.modeMsg = tr.electric ? (want ? 'pantograph up' : 'pantograph down, battery') : want ? 'pantograph up, electric' : 'pantograph down, diesel'; tr.modeT = 3; }
           tr.pk += Math.max(-dt * .8, Math.min(dt * .8, want - tr.pk)); setPanto(tr.panto, tr.pk);
           tr.modeT -= dt;
         }
@@ -1377,6 +1445,7 @@ function start(saved) {
     gateK += Math.max(-dt * 1.2, Math.min(dt * 1.2, (state.park ? 1 : 0) - gateK));
     gateLeaves.forEach(g => g.rotation.y = g.userData.open * (1 - gateK));
     if ((wearT -= dt) < 0) { wearT = .2; paintWear(); }
+    if ((sigT -= dt) < 0) { sigT = .15; updateSignals(); }
     { const L = fibre.getLength(); for (const f of fibreLights) { f.u = ((f.u + f.dir * dt * 7 / L) % 1 + 1) % 1; fibre.getPointAt(f.u, f.m.position); f.m.position.y = .14; } }
     dispatchFlash = Math.max(0, dispatchFlash - dt * 1.5);
     for (const m of thinkLamps) m.color.setRGB(.27 + .73 * dispatchFlash, .77 + .23 * dispatchFlash, .42 + .58 * dispatchFlash);   // green, flashing white when a switch is set
