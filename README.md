@@ -1,21 +1,21 @@
 # Model Train Set
 
-A 3D model railway on two tabletop baseboards joined by a single-track girder bridge. Three trains share the track:
+A 3D model railway on three tabletop baseboards: two loops on the main table, a balloon with a three-track depot over a single-track girder bridge, and a line round a lake on a third table over a second bridge. Three trains share the track:
 
-- **Red**, a steam goods train that keeps to the outer loop.
+- **Red**, a steam goods train that keeps to the outer loop, taking the branches to East End and Lakeside every other time round.
 - **Green**, an electric passenger train that keeps to the wired inner loop. It runs on batteries only when it goes to the depot.
-- **Service**, a yellow diesel works train. It cleans the track it runs over, one job at a time: a lap of the outer loop, a lap of the inner loop, or a visit to the second table, where it works every depot road that needs it (turning back through the Loop switch) before it leaves. It picks each job by wear plus time since its last visit. Every train wears the track it runs over, and all track wears slowly with time; the ballast shows which stretches are clean and which are grimy.
+- **Service**, a yellow diesel works train. It cleans the track it runs over, one job at a time: a lap of the outer loop, a lap of the inner loop, a run round the lake line, or a visit to the depot table, where it works every depot road that needs it (turning back through the Loop switch) before it leaves. It picks each job by wear plus time since its last visit, calls at East End when it passes, and rests in the depot when all the track is in good shape. Every train wears the track it runs over, and all track wears slowly with time; the ballast shows which stretches are clean and which are grimy.
 
-The page opens in **Park all**, with every train parked on its own road in the three-track depot on the second table and the gate shut. Switch to **Run** to send them out; Green leaves first. While running, the passenger trains keep out of the depot and only call at East End on the second table.
+The page opens in **Park all**, with every train parked on its own road in the three-track depot on the second table and the gate shut. Switch to **Run** to send them out; Green leaves first. While running, the passenger trains keep out of the depot and call at East End on the depot table.
 
 What you can do:
 
-- Leave Auto switching on and a central switcher sets every switch ahead of each train, letting one train at a time over the bridge. Tap a switch to hold it by hand; turning Auto back on hands it back.
-- Open the **Signal box** panel for a lit track diagram: where each train is, how each switch is set, what each train is doing, and who has the bridge. Tap a lamp there to flip that switch.
-- Watch trains stop at Central, Hillside Halt, Pondside and East End. Hillside Halt has a platform on each side, one for each loop, and Red and Green wait there for each other so passengers can change. The Service train runs through stations.
+- Leave Auto switching on and a central switcher sets every switch ahead of each train, letting one train at a time onto each single-track branch. Tap a switch to hold it by hand; turning Auto back on hands it back.
+- Open the **Signal box** panel for a lit track diagram: where each train is, how each switch is set, what each train is doing, and who has each branch. Tap a lamp there to flip that switch.
+- Watch trains stop at Central, Hillside Halt, Pondside, East End and Lakeside. Hillside Halt has a platform on each side, one for each loop, and Red and Green wait there for each other so passengers can change. The Service train runs through stations.
 - Watch trains wait for each other. Only one train at a time uses the bridge route, unless the others are parked.
 - Ride a train in Follow or Cab view: tap a train, or use the Ride button.
-- Drag to look around, scroll or pinch to zoom, and set the speed. Above 55 km/h the cars wobble on curves, unless you turn Wobble off.
+- Drag to look around; right-drag, Shift-drag or two fingers to pan; scroll or pinch to zoom; and set the speed. Above 55 km/h the cars wobble on curves, unless you turn Wobble off.
 
 ## Running it
 
