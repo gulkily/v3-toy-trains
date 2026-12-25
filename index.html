@@ -157,8 +157,9 @@ const LAYOUT = {
   trains: [
     {name:'Red', outer:true, home:1, start:['outer', .55], cars:[{kind:'loco',color:0xc8312b},{kind:'tender',color:0x23272d},{kind:'box',color:0x2f6fb3},{kind:'tank',color:0xe8b23a},{kind:'box',color:0x3f8a4a},{kind:'caboose',color:0xb5462a}]},
     {name:'Green', electric:true, home:3, start:['inner', .15], cars:[{kind:'electric',color:0x2f7a52},{kind:'coach',color:0x8c2f39},{kind:'coach',color:0x8c2f39},{kind:'coach',color:0x8c2f39}]},
-    // a works train: yellow diesel, track-panel flat, crane and tool van; it carries no passengers, so it runs through stations
-    {name:'Service', service:true, home:2, start:['outer', .3], cars:[{kind:'diesel',color:0xe8b23a},{kind:'flat',color:0x5a5f66},{kind:'crane',color:0xe8b23a},{kind:'caboose',color:0x6b6f75}]}
+    // a works train: a track repair and clearing car pushed ahead (plough for the snow, rotary broom, repair cabin), then the yellow
+    // diesel, track-panel flat, crane and tool van; it carries no passengers, so it runs through stations
+    {name:'Service', service:true, home:2, loco:1, start:['outer', .3], cars:[{kind:'plow',color:0xe8b23a},{kind:'diesel',color:0xe8b23a},{kind:'flat',color:0x5a5f66},{kind:'crane',color:0xe8b23a},{kind:'caboose',color:0x6b6f75}]}
   ],
   stations: [
     {name:'Central', loop:'outer', at:[-8,8], outward:true, roof:0x7c2f24, len:5},
@@ -848,6 +849,21 @@ function start(saved) {
       const lamp = new THREE.Mesh(new THREE.SphereGeometry(.06,10,8), new THREE.MeshBasicMaterial({color:0xfff2b0})); lamp.position.set(.55,.6,0); g.add(lamp);
       addPanto(g);
       wheels(g, [-.42,-.17,.17,.42]);
+    } else if (kind === 'plow') {   // track repair and clearing car: a V plough at the front, a rotary broom under it, a repair cabin with a beacon
+      const deck = box(CAR_LEN*.95, .08, .52, mat(0x5a5f66)); deck.position.y = .45; g.add(deck);
+      const cab = box(.55, .42, .48, c); cab.position.set(-.2, .7, 0); g.add(cab);
+      const win = box(.57, .12, .5, mat(0x26323d, {roughness:.3})); win.position.set(-.2, .78, 0); g.add(win);
+      const roofP = box(.62, .05, .54, black); roofP.position.set(-.2, .93, 0); g.add(roofP);
+      const beacon = new THREE.Mesh(new THREE.BoxGeometry(.08, .07, .14), new THREE.MeshBasicMaterial({color: 0x6b4a1c})); beacon.position.set(-.2, .99, 0); g.add(beacon);
+      const bladeM = mat(0x2a2e33, {metalness:.4, roughness:.5}), edgeM = mat(0xe8762a);
+      [1, -1].forEach(sg => { const b = box(.42, .32, .04, bladeM); b.position.set(.52, .33, sg * .135); b.rotation.y = sg * .73; g.add(b);
+        const e = box(.42, .04, .05, edgeM); e.position.set(.52, .5, sg * .135); e.rotation.y = sg * .73; g.add(e); });
+      const broom = cyl(.11, .5, mat(0x8a6a3a, {roughness:1}), 10); broom.rotation.x = Math.PI / 2; const bp = new THREE.Group(); bp.position.set(.2, .24, 0); bp.add(broom); g.add(bp);
+      for (let k = 0; k < 6; k++) { const st = box(.025, .23, .5, mat(0x5a4426)); st.rotation.z = k * Math.PI / 6; bp.add(st); }   // bristle tufts, so it reads as turning
+      const tool = box(.3, .1, .3, mat(0xb8bcc2, {metalness:.6, roughness:.4})); tool.position.set(.18, .54, 0); g.add(tool);   // rail grinder head
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(.05,10,8), new THREE.MeshBasicMaterial({color:0xfff2b0})); lamp.position.set(.1,.6,.2); g.add(lamp);
+      g.userData.broom = bp; g.userData.beacon = beacon;
+      wheels(g, [-.35,.35]);
     } else if (kind === 'flat') {
       const deck = box(CAR_LEN*.95, .08, .52, c); deck.position.y = .45; g.add(deck);
       const load = box(CAR_LEN*.75, .18, .42, mat(0x5a3e2b)); load.position.y = .58; g.add(load);
@@ -891,7 +907,7 @@ function start(saved) {
     const cars = def.cars.map(makeCar), S0 = segs[def.start[0]], s0 = def.start[1] * S0.len;
     return {idx, name: def.name, service: !!def.service, electric: !!def.electric, outer: !!def.outer, home: def.home || idx + 1, batt: def.electric ? .55 : def.service ? .8 : null, hyb: false, vPrev: 0, cars, LEN: cars.length * (CAR_LEN + GAP), vel: 0, dwell: 0, lastBin: null, skips: {}, skip: null, skipOdo: 0, atStop: null, puffClock: 0, status: '',
       T: {seg: S0.id, s: s0, odo: 0, hist: [{seg: S0.id, odo: -1e5, s: s0 - 1e5}]},
-      panto: cars[0].userData.panto || null, elec: def.start[0] === 'inner' ? 1 : 0, pk: def.start[0] === 'inner' ? 1 : 0, modeMsg: '', modeT: 0,
+      loco: def.loco || 0, panto: cars[def.loco || 0].userData.panto || null, elec: def.start[0] === 'inner' ? 1 : 0, pk: def.start[0] === 'inner' ? 1 : 0, modeMsg: '', modeT: 0,
       lean: cars.map(() => ({a: 0, v: 0, ph: Math.random() * 6}))};
   }
   const trains = LAYOUT.trains.map(makeTrain);
@@ -1134,7 +1150,8 @@ function start(saved) {
       const roll = s.a + (wob ? Math.sin(s.ph) * .025 * fast : 0);
       g.position.copy(pa).add(pb).multiplyScalar(.5).setY(Math.abs(roll) * .32 + (wob ? Math.abs(Math.sin(s.ph * .5)) * .03 * fast : 0));
       g.rotation.set(roll, Math.atan2(pa.x - pb.x, pa.z - pb.z) - Math.PI/2, 0, 'YXZ');
-      if (i === 0 && tr.panto) {   // keep a raised pantograph upright and at wire height while the body leans and lifts; a lowered one rides with the body
+      if (g.userData.broom) { g.userData.broom.rotation.z -= dt * (tr.working && !state.park ? 14 : tr.vel * 2); g.userData.beacon.material.color.setHex(tr.working && !state.park && Math.floor(clock * 3) % 2 ? 0xffb020 : 0x6b4a1c); }
+      if (i === tr.loco && tr.panto) {   // keep a raised pantograph upright and at wire height while the body leans and lifts; a lowered one rides with the body
         const Y = .88 - g.position.y, k = tr.pk;
         tr.panto.pg.position.set(.12, .88 + (Y * Math.cos(roll) - .88) * k, -Y * Math.sin(roll) * k); tr.panto.pg.rotation.x = -roll * k;
       }
@@ -1513,7 +1530,8 @@ function start(saved) {
   const truckRider = {name: 'Pickup', idx: trains.length, cars: [truck.g], isTruck: true};
   { const h = new THREE.Mesh(new THREE.BoxGeometry(1.1, .7, .7), new THREE.MeshBasicMaterial({visible: false})); h.position.y = .3; h.userData.train = truckRider; truck.g.add(h); trainHits.push(h); }
   const rider = () => { const i = state.ride % (trains.length + 1); return i < trains.length ? trains[i] : truckRider; };
-  const locoHeading = () => { const r = rider(); if (r.isTruck) { const t = -truck.g.rotation.y; return Math.atan2(Math.cos(t), Math.sin(t)); } posAt(r, r.T.odo + .6, h1); posAt(r, r.T.odo - .6, h2); return Math.atan2(h1.x - h2.x, h1.z - h2.z); };
+  const locoCar = r => r.cars[r.loco || 0];
+  const locoHeading = () => { const r = rider(); if (r.isTruck) { const t = -truck.g.rotation.y; return Math.atan2(Math.cos(t), Math.sin(t)); } const o = r.T.odo - (r.loco || 0) * (CAR_LEN + GAP); posAt(r, o + .6, h1); posAt(r, o - .6, h2); return Math.atan2(h1.x - h2.x, h1.z - h2.z); };
   const lerpAngle = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
   function placeCamera(dt = 0) {
     const v = V(); clampView(v);
@@ -1525,12 +1543,12 @@ function start(saved) {
     } else {
       fol.h = lerpAngle(fol.h, locoHeading(), 1 - Math.exp(-dt * (state.mode === 'cab' ? 8 : 3)));
       if (state.mode === 'follow') {
-        fol.t.lerp(rider().cars[0].position, 1 - Math.exp(-dt * 6)); fol.t.y = .6;
+        fol.t.lerp(locoCar(rider()).position, 1 - Math.exp(-dt * 6)); fol.t.y = .6;
         const r = 13 * v.zoom, sp = Math.sin(v.pol), az = fol.h + Math.PI + v.az;
         desP.set(fol.t.x + r * sp * Math.sin(az), fol.t.y + r * Math.cos(v.pol), fol.t.z + r * sp * Math.cos(az));
         desL.copy(fol.t);
       } else {
-        rider().cars[0].localToWorld(rider().isTruck ? cabEye.set(.33, .42, 0) : cabEye.set(-.25, 1.42, 0)); desP.copy(cabEye);
+        locoCar(rider()).localToWorld(rider().isTruck ? cabEye.set(.33, .42, 0) : cabEye.set(-.25, 1.42, 0)); desP.copy(cabEye);
         const a = fol.h + v.az, c = Math.cos(v.pol);
         desL.set(cabEye.x + Math.sin(a) * c * 6, cabEye.y + Math.sin(v.pol) * 6, cabEye.z + Math.cos(a) * c * 6);
       }
@@ -1546,7 +1564,7 @@ function start(saved) {
   }
   const modeBtns = [...document.querySelectorAll('.seg button[data-mode]')];
   function setMode(m, instant) {
-    if (m !== 'overview') { fol.h = locoHeading(); fol.t.copy(rider().cars[0].position); }
+    if (m !== 'overview') { fol.h = locoHeading(); fol.t.copy(locoCar(rider()).position); }
     blend = instant ? null : {t: 0, p: camera.position.clone(), l: curLook.clone()};
     state.mode = m; spin = 0; glide = null;
     puffs.forEach(p => p.visible = m !== 'cab');   // new puffs from the other train still show
@@ -1769,7 +1787,7 @@ function start(saved) {
         if (tr.puffClock > .25) {
           tr.puffClock = 0;
           if (tr.pk > .5 || tr.electric || tr.hyb) continue;   // no exhaust while running electric or on battery
-          tr.cars[0].children[4].getWorldPosition(stackWorld);
+          tr.cars[tr.loco].children[4].getWorldPosition(stackWorld);
           const p = new THREE.Mesh(new THREE.SphereGeometry(.1, 8, 6), puffM.clone());
           p.position.copy(stackWorld).setY(stackWorld.y + .2); p.userData.age = 0;
           p.visible = !(state.mode === 'cab' && tr === rider()); scene.add(p); puffs.push(p);
