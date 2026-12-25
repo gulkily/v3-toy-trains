@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Model Train Set</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, a toy
+   IDEA a model railway on a felt-and-plywood baseboard, seen from a stool beside it
+   PICTURE the whole layout in 3D, two loops and their crossovers, train running, filling the screen
+   COLOUR deep night-blue room, felt green board, birch frame, signal red loco, brass accents; switch lamps green/amber
+   TYPE Archivo 800 for the name, Archivo 500 for controls
+   LAYOUT scene full-bleed; title top-left corner; control bar bottom, wrapping to full width on phone */
+:root{color-scheme:dark;--bg:#14202e;--ink:#f3efe4;--dim:#b9c2cc;--panel:rgba(14,22,32,.84);--edge:rgba(255,255,255,.16);--accent:#e8b23a;--through:#46c46a;--cross:#f0a030}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Archivo,system-ui,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#stage canvas.drag{cursor:grabbing}
+#stage canvas.over{cursor:pointer}
+.title{position:fixed;top:calc(env(safe-area-inset-top,0px) + 18px);left:max(4vw,16px,env(safe-area-inset-left,0px));right:max(4vw,16px,env(safe-area-inset-right,0px));pointer-events:none}
+.title h1{margin:0;font-weight:800;font-size:clamp(28px,4vw,44px);line-height:1.05;letter-spacing:-.02em}
+.title p{margin:6px 0 0;color:var(--dim);font-size:14px;max-width:46em}
+.title .status{color:var(--accent);font-weight:500;font-size:15px;min-height:1.4em}
+.bar{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);left:max(4vw,16px,env(safe-area-inset-left,0px));right:max(4vw,16px,env(safe-area-inset-right,0px));width:fit-content;max-width:calc(100% - 2*max(4vw,16px));display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;padding:10px 14px;background:var(--panel);border:1px solid var(--edge);border-radius:14px;backdrop-filter:blur(6px)}
+.group{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:500 15px Archivo,system-ui,sans-serif;color:#1a1408;background:var(--accent);border:0;border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer;white-space:nowrap}
+button:hover{filter:brightness(1.08)}
+button:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.ghost{background:transparent;color:var(--ink);border:1px solid var(--edge)}
+.sw{background:transparent;color:var(--ink);border:1px solid var(--edge);display:inline-flex;align-items:center;gap:8px;padding:0 12px}
+.sw i{width:12px;height:12px;border-radius:50%;background:var(--through);box-shadow:0 0 8px var(--through)}
+.sw[aria-pressed=true] i{background:var(--cross);box-shadow:0 0 8px var(--cross)}
+.sw b{font-weight:500;color:var(--dim)}
+label{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--dim)}
+input[type=range]{width:140px;accent-color:var(--accent);height:44px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
+.auto{min-height:44px;padding-right:4px}
+.seg{display:inline-flex;border:1px solid var(--edge);border-radius:10px;overflow:hidden}
+.seg button{background:transparent;color:var(--dim);border-radius:0;padding:0 12px}
+.seg button+button{border-left:1px solid var(--edge)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#14202e}
+#ride b{font-weight:800}
+output{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;min-width:5.5em}
+[hidden]{display:none!important}
+#msg{position:fixed;inset:0;display:grid;place-items:center;color:var(--dim)}
+.sw .short{display:none}
+@media(max-width:600px){.bar{width:auto;max-width:none;justify-content:space-between;gap:8px;padding:8px 10px}.bar .group{gap:6px}input[type=range]{width:100px}.title p{font-size:13px}.sw .long,.sw b{display:none}.sw .short{display:inline}.sw{padding:0 10px}.title p:not(.status){display:none}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="msg">Laying track…</div>
+<div class="title"><h1>Model Train Set</h1><p>Two trains and a service train share two tables joined by a single-track bridge: three stations, two loops and a balloon on the far side. Tap a switch lamp to flip it, or tap a train to ride along. Drag to look around, scroll or pinch to zoom, or ride along with Follow and Cab.</p><p id="status" class="status" aria-live="polite"></p></div>
+<div class="bar">
+  <div class="group">
+    <button id="play" type="button" aria-pressed="true">Pause</button>
+    <label for="speed">Speed <input id="speed" type="range" min="0" max="100" value="45"><output id="spdOut">45 km/h</output></label>
+  </div>
+  <div class="group" id="switches"></div>
+  <div class="group">
+    <label class="auto" for="auto"><input id="auto" type="checkbox" checked> Auto switching</label>
+    <label class="auto" for="stops"><input id="stops" type="checkbox" checked> Station stops</label>
+    <div class="seg" role="group" aria-label="Camera">
+      <button type="button" data-mode="overview" aria-pressed="true">Overview</button>
+      <button type="button" data-mode="follow" aria-pressed="false">Follow</button>
+      <button type="button" data-mode="cab" aria-pressed="false">Cab</button>
+    </div>
+    <button id="ride" class="ghost" type="button">Ride: <b>Red</b></button>
+    <button id="reset" class="ghost" type="button">Reset view</button>
+  </div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script>
+{
+// ---------- Layout data (later: editable + saved) ----------
+// Loops run the same way round (back straight heads +x). Links are one-way crossovers:
+// they leave `from` at `at` and join `to` at `join`.
+const LAYOUT = {
+  loops: {
+    outer: [[-12,-8],[-4,-8],[4,-8],[12,-8],[15.5,-4.5],[15.5,4.5],[12,8],[4,8],[-4,8],[-12,8],[-15.5,4.5],[-15.5,-4.5]],
+    inner: [[-8,-4],[0,-4],[8,-4],[11,-1.5],[11,1.5],[8,4],[3.5,4],[0,1.5],[-3.5,4],[-8,4],[-11,1.5],[-11,-1.5]]
+  },
+  links: [
+    {id:'back',  name:'Back switch', short:'Back',  from:'outer', at:[-7,-8], to:'inner', join:[2,-4], sets:{front:false}},   // coming in this way sets the front switch to Through, so the train runs round to Hillside Halt
+    {id:'front', name:'Front switch', short:'Front', from:'inner', at:[7,4],   to:'outer', join:[-1,8]},
+    // the long way round, over a single-track bridge: off the outer loop's back, join the bridge line at J,
+    // cross to K, run round the balloon on the east table, come back over the same track, and split off at J
+    // toward the outer loop's front
+    {id:'east', name:'Bridge switch', short:'Bridge', from:'outer', at:[6,-8], to:'outer', join:[4,8],
+      J:[22,0], K:[32.5,0],
+      out:[[10,-9.4],[13,-10],[16,-10],[18.3,-9.3],[19.2,-7.2],[19.2,-3.6],[19.8,-1.5],[21,-.25]],
+      balloon:[[33.7,-.12],[35.5,-1.6],[38,-4.8],[40.8,-8.2],[44,-7],[45.5,-3],[45.5,3],[44,7],[40.8,8.2],[38,4.8],[35.5,1.6],[33.7,.12]],
+      back:[[21,.25],[19.8,1.5],[19.2,3.6],[19.2,7.2],[18.3,9.3],[16,10],[13,10],[9,9.5]]}
+  ],
+  trains: [
+    {name:'Red', start:['outer', .55], cars:[{kind:'loco',color:0xc8312b},{kind:'tender',color:0x23272d},{kind:'box',color:0x2f6fb3},{kind:'tank',color:0xe8b23a},{kind:'box',color:0x3f8a4a},{kind:'caboose',color:0xb5462a}]},
+    {name:'Green', start:['inner', .15], cars:[{kind:'loco',color:0x2f7a52},{kind:'tender',color:0x23272d},{kind:'coach',color:0x8c2f39},{kind:'coach',color:0x8c2f39},{kind:'coach',color:0x8c2f39}]},
+    // a works train: yellow diesel, track-panel flat, crane and tool van; it carries no passengers, so it runs through stations
+    {name:'Service', service:true, start:['outer', .3], cars:[{kind:'diesel',color:0xe8b23a},{kind:'flat',color:0x5a5f66},{kind:'crane',color:0xe8b23a},{kind:'caboose',color:0x6b6f75}]}
+  ],
+  stations: [
+    {name:'Central', loop:'outer', at:[-8,8], outward:true, roof:0x7c2f24, len:5},
+    {name:'Hillside Halt', loop:'inner', at:[-6.5,-4], outward:true, roof:0x35577a, len:4, sets:{front:true}},   // leaving here sets the front switch to lead back out to the outer loop
+    {name:'East End', loop:'east', at:[45.5,0], outward:false, roof:0x5b4a86, len:4}
+  ],
+  tables: [{cx:2, w:42, d:24}, {cx:38, w:20, d:24}],   // two baseboards with a gap between x=23 and x=28
+  bridge: {x1:22.6, x2:28.4, halfW:.95},
+  trees: 85, seed: 7
+};
+const CAR_LEN = 1.15, GAP = .18, CROSS_CHANCE = .45, ACC = 1.1, DEC = 1.3, DWELL = 3.5, STOP_AHEAD = 2;
+
+const stage = document.getElementById('stage');
+if (!window.THREE) { document.getElementById('msg').textContent = 'Could not load the 3D library.'; }
+else start(window.claude?.hot?.data ?? {});
+
+function start(saved) {
+  document.getElementById('msg').hidden = true;
+  const state = {ride: saved.ride || 0, mode: saved.mode || 'overview', running: saved.running ?? true, speed: saved.speed ?? 45, auto: saved.auto ?? true, stops: saved.stops ?? true, switches: saved.switches || {}};
+  window.claude?.hot?.snapshot?.(() => state);
+
+  const renderer = new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  stage.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x14202e);
+  scene.fog = new THREE.Fog(0x14202e, 55, 105);
+  const camera = new THREE.PerspectiveCamera(38, 1, .05, 500);
+  const target = new THREE.Vector3(14.5, 0, .5);
+
+  scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x2a3a22, .55));
+  const sun = new THREE.DirectionalLight(0xfff1d6, 1.05);
+  sun.position.set(2.5, 22, 14); sun.target.position.set(14.5, 0, 0); sun.castShadow = true;
+  sun.shadow.mapSize.set(4096, 4096);
+  Object.assign(sun.shadow.camera, {left:-36, right:36, top:17, bottom:-17, near:1, far:80});
+  scene.add(sun, sun.target);
+
+  const mat = (c, o={}) => new THREE.MeshStandardMaterial({color:c, roughness:.75, metalness:0, ...o});
+  const box = (w,h,d,m) => { const g = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), m); g.castShadow = g.receiveShadow = true; return g; };
+  const cyl = (r,h,m,seg=20) => { const g = new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg), m); g.castShadow = true; return g; };
+  const v3 = ([x,z]) => new THREE.Vector3(x, 0, z);
+  const up = new THREE.Vector3(0,1,0);
+  const wrap = x => ((x % 1) + 1) % 1;
+
+  // ---------- baseboards ----------
+  const felt = mat(0x4f7d3a, {roughness:1}), birch = mat(0xd7b98a, {roughness:.6}), legM = mat(0x8a6a44);
+  for (const {cx, w, d} of LAYOUT.tables) {
+    const top = box(w, .5, d, felt); top.position.set(cx, -.25, 0); scene.add(top);
+    [-1,1].forEach(sg => { const a = box(w+.4,.8,.2,birch); a.position.set(cx,-.3,sg*(d/2+.1)); scene.add(a);
+      const b = box(.2,.8,d+.4,birch); b.position.set(cx+sg*(w/2+.1),-.3,0); scene.add(b); });
+    [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b]) => { const l = box(.7,7,.7,legM); l.position.set(cx+a*(w/2-1.2),-4,b*(d/2-1.2)); scene.add(l); });
+  }
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(320,320), mat(0x1b2735, {roughness:1}));
+  floor.rotation.x = -Math.PI/2; floor.position.y = -7.5; floor.receiveShadow = true; scene.add(floor);
+  const onTable = (x, z, m = .8) => LAYOUT.tables.some(t => Math.abs(x - t.cx) < t.w/2 - m && Math.abs(z) < t.d/2 - m);
+
+  // girder bridge across the gap: deck, two side trusses with diagonals, cross bracing overhead
+  { const {x1, x2, halfW} = LAYOUT.bridge, L_ = x2 - x1, cx = (x1 + x2) / 2, iron = mat(0x7a3326, {roughness:.55, metalness:.3});
+    const deck = box(L_, .3, halfW*2 + .2, mat(0x3a3f45)); deck.position.set(cx, -.16, 0); scene.add(deck);
+    const H = 1.5, bays = 4, bw = L_ / bays;
+    [-1, 1].forEach(sg => {
+      const z = sg * halfW;
+      const bot = box(L_, .16, .16, iron); bot.position.set(cx, .05, z); scene.add(bot);
+      const topc = box(L_ - bw, .16, .16, iron); topc.position.set(cx, H, z); scene.add(topc);
+      for (let i = 0; i <= bays; i++) {
+        const x = x1 + i * bw;
+        if (i > 0 && i < bays) { const v = box(.12, H, .12, iron); v.position.set(x, H/2 + .05, z); scene.add(v); }
+        if (i < bays) {   // diagonals lean toward the middle, end posts slope up to the top chord
+          const xa = x, xb = x + bw, ya = (i === 0) ? .05 : (i < bays/2 ? .05 : H), yb = (i === bays - 1) ? .05 : (i < bays/2 ? H : .05);
+          const dx = xb - xa, dy = yb - ya, len = Math.hypot(dx, dy);
+          const dg = box(len, .12, .12, iron); dg.position.set((xa+xb)/2, (ya+yb)/2, z); dg.rotation.z = Math.atan2(dy, dx); scene.add(dg);
+        }
+      }
+    });
+    for (let i = 1; i < bays; i++) { const cb = box(.1, .1, halfW*2, iron); cb.position.set(x1 + i*bw, H, 0); scene.add(cb); }
+  }
+
+  // ---------- track graph ----------
+  const segs = {}, drawList = [];
+  for (const [id, pts] of Object.entries(LAYOUT.loops)) {
+    const curve = new THREE.CatmullRomCurve3(pts.map(v3), true, 'centripetal');
+    segs[id] = {id, curve, len: curve.getLength(), loop: true};
+    drawList.push(segs[id]);
+  }
+  const piece = (curve, trimS, trimE) => ({curve, len: curve.getLength(), loop: false, trimS, trimE});
+  const cat = pts => new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+  const nearestU = (curve, [x, z]) => { let u = 0, best = 1e9; for (let i = 0; i < 1200; i++) { const p = curve.getPointAt(i/1200); const d = Math.hypot(p.x-x, p.z-z); if (d < best) { best = d; u = i/1200; } } return u; };
+  const links = LAYOUT.links.map(l => {
+    const F = segs[l.from], To = segs[l.to];
+    const uF = nearestU(F.curve, l.at), uT = nearestU(To.curve, l.join);
+    const p0 = F.curve.getPointAt(uF), t0 = F.curve.getTangentAt(uF), p1 = To.curve.getPointAt(uT), t1 = To.curve.getTangentAt(uT);
+    const k = p0.distanceTo(p1) * .4;
+    let curve;
+    if (l.J) {
+      // one route for the train, built from pieces; the shared bridge line appears twice in the route but is drawn once
+      const J = v3(l.J), K = v3(l.K);
+      const out = cat([p0, p0.clone().addScaledVector(t0, 1.5), ...l.out.map(v3), J]);
+      const line = new THREE.LineCurve3(J, K), lineBack = new THREE.LineCurve3(K.clone(), J.clone());
+      const loopB = cat([K, ...l.balloon.map(v3), K.clone()]);
+      const back = cat([J.clone(), ...l.back.map(v3), p1.clone().addScaledVector(t1, -1.5), p1]);
+      curve = new THREE.CurvePath(); [out, line, loopB, lineBack, back].forEach(c => curve.add(c));
+      curve.arcLengthDivisions = 3000;
+      drawList.push(piece(out, true, false), piece(line, false, false), piece(loopB, false, false), piece(back, false, true));
+    } else {
+      curve = new THREE.CubicBezierCurve3(p0, p0.clone().addScaledVector(t0, k), p1.clone().addScaledVector(t1, -k), p1);
+      drawList.push(piece(curve, true, true));
+    }
+    segs[l.id] = {id: l.id, curve, len: curve.getLength(), loop: false, to: l.to, sTo: uT * To.len};
+    return {...l, sFrom: uF * F.len, p0, t0, p1, cross: state.switches[l.id] ?? false};
+  });
+
+  // ---------- track visuals ----------
+  const ballast = mat(0x8c8378, {roughness:1, flatShading:true}), steel = mat(0xb8bcc2, {metalness:.8, roughness:.35}), tieM = mat(0x5a3e2b);
+  const trackPts = [];
+  for (const seg of drawList) {
+    const N = Math.max(8, Math.round(seg.len * 12));
+    const offsetCurve = (off, y) => {
+      const arr = [];
+      for (let i = 0; i < (seg.loop ? N : N + 1); i++) {
+        const u = i / N, p = seg.curve.getPointAt(u), tg = seg.curve.getTangentAt(u);
+        arr.push(p.addScaledVector(new THREE.Vector3().crossVectors(up, tg).normalize(), off).setY(y));
+      }
+      return new THREE.CatmullRomCurve3(arr, seg.loop);
+    };
+    const bed = new THREE.Mesh(new THREE.TubeGeometry(offsetCurve(0, seg.loop ? .02 : .0), N, .42, 4, seg.loop), ballast);
+    bed.scale.y = .12; bed.receiveShadow = true; scene.add(bed);
+    [-.22, .22].forEach(off => { const r = new THREE.Mesh(new THREE.TubeGeometry(offsetCurve(off, .13), N, .028, 6, seg.loop), steel); r.castShadow = true; scene.add(r); });
+    const count = Math.round(seg.len / .3), keep = [];
+    for (let i = 0; i < count; i++) {
+      const s = i * seg.len / count;
+      if ((seg.trimS && s < .9) || (seg.trimE && s > seg.len - .9)) continue;   // let the main line's ties carry the turnout
+      keep.push(i / count);
+    }
+    const ties = new THREE.InstancedMesh(new THREE.BoxGeometry(.72,.06,.12), tieM, keep.length), dummy = new THREE.Object3D();
+    keep.forEach((u, i) => { const p = seg.curve.getPointAt(u), tg = seg.curve.getTangentAt(u);
+      dummy.position.copy(p).setY(.07); dummy.rotation.set(0, Math.atan2(tg.x, tg.z) + Math.PI/2, 0); dummy.updateMatrix(); ties.setMatrixAt(i, dummy.matrix); });
+    ties.receiveShadow = true; scene.add(ties);
+    for (let s = 0; s < seg.len; s += .5) trackPts.push(seg.curve.getPointAt(s / seg.len));
+  }
+
+  // switch stands: a post with a lamp on the side away from the crossover; green = through, amber = cross
+  const hitTargets = [];
+  links.forEach(l => {
+    const n = new THREE.Vector3().crossVectors(up, l.t0).normalize();
+    const S = segs[l.id], ahead = S.curve.getPointAt(Math.min(1, 2.5 / S.len));
+    if (n.dot(ahead.sub(l.p0)) > 0) n.negate();   // stand on the side the branch doesn't take
+    const g = new THREE.Group();
+    const post = cyl(.05, .9, mat(0x2a2a2a), 8); post.position.y = .45; g.add(post);
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(.34,.34,.34), new THREE.MeshBasicMaterial({color:0x46c46a}));
+    lamp.position.y = 1.0; g.add(lamp);
+    const lever = box(.5,.08,.08, mat(0xc8312b)); lever.position.set(0,.12,.2); g.add(lever);
+    const hit = new THREE.Mesh(new THREE.SphereGeometry(.75, 8, 6), new THREE.MeshBasicMaterial({visible:false}));
+    hit.position.y = .7; hit.userData.link = l; g.add(hit); hitTargets.push(hit);
+    g.position.copy(l.p0).addScaledVector(n, .95);
+    g.rotation.y = Math.atan2(l.t0.x, l.t0.z);
+    l.lamp = lamp; l.lever = lever; scene.add(g);
+  });
+
+  // ---------- scenery ----------
+  let sd = LAYOUT.seed;
+  const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+  const clearOf = (x, z, r) => trackPts.every(p => Math.hypot(p.x-x, p.z-z) > r);
+  const keepOut = [];
+  // hill inside the inner loop, pond beside it
+  const hill = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 14), mat(0x5c8c43, {flatShading:true, roughness:1}));
+  hill.scale.set(3, 1.1, 2.3); hill.position.set(-6, -.25, 0); hill.castShadow = hill.receiveShadow = true; scene.add(hill);
+  keepOut.push([-6, 0, 3.3]);
+  const pond = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshStandardMaterial({color:0x3d7fa6, roughness:.15, metalness:.2}));
+  pond.rotation.x = -Math.PI/2; pond.scale.set(2, 1.3, 1); pond.position.set(6.5, .015, 0); pond.receiveShadow = true; scene.add(pond);
+  keepOut.push([6.5, 0, 2.6]);
+  // stations: a platform and building beside a loop, on the side away from (or toward) the loop's middle
+  function sign(text) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 96;
+    const g = c.getContext('2d'); g.fillStyle = '#f3efe4'; g.fillRect(0, 0, 512, 96);
+    g.strokeStyle = '#1d1f22'; g.lineWidth = 8; g.strokeRect(4, 4, 504, 88);
+    g.fillStyle = '#1d1f22'; g.font = '800 54px Archivo, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 52);
+    const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
+  }
+  function makeStation({loop, at, outward, name, roof: roofC, len, sets}) {
+    const st = new THREE.Group();
+    const plat = box(len, .25, 1, mat(0xa59c8f)); plat.position.set(0,.12,0); st.add(plat);
+    const hall = box(len * .52, 1.1, .9, mat(0xe9dcc0)); hall.position.set(0,.8,.6); st.add(hall);
+    const roof = box(len * .62, .12, 1.4, mat(roofC)); roof.position.set(0,1.41,.45); st.add(roof);
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(len * .5, len * .094), new THREE.MeshBasicMaterial({map: sign(name)}));
+    board.position.set(0, 1.12, .14); board.rotation.y = Math.PI; st.add(board);   // face the track
+    [-len*.4, len*.4].forEach(x => { const lp = cyl(.03,.9,mat(0x222222),6); lp.position.set(x,.7,-.25); st.add(lp);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(.07,10,8), new THREE.MeshBasicMaterial({color:0xffd27a})); bulb.position.set(x,1.17,-.25); st.add(bulb); });
+    const S = segs[loop], u = nearestU(S.curve, at), p = S.curve.getPointAt(u), tg = S.curve.getTangentAt(u);
+    const n = new THREE.Vector3().crossVectors(up, tg).normalize();
+    const mp = S.curve.getSpacedPoints(80), mid = mp.reduce((m, q) => m.add(q), new THREE.Vector3()).divideScalar(mp.length);
+    if ((n.dot(p.clone().sub(mid)) > 0) !== outward) n.negate();
+    st.position.copy(p).addScaledVector(n, 1.1); st.rotation.y = Math.atan2(n.x, n.z);
+    keepOut.push([st.position.x, st.position.z, len * .65]);
+    scene.add(st);
+    const sc = u * S.len + STOP_AHEAD;   // loco halts a little past the middle so the cars line the platform
+    return {name, sets, seg: loop, s: S.loop ? sc % S.len : Math.min(sc, S.len - .5)};
+  }
+  const stops = LAYOUT.stations.map(makeStation);
+  // overhead line over the inner loop: masts on the inside of the loop, arms reaching over, a zigzag contact wire
+  { const S = segs.inner, mp = S.curve.getSpacedPoints(80), mid = mp.reduce((m, q) => m.add(q), new THREE.Vector3()).divideScalar(mp.length);
+    const mastM = mat(0x6d7178, {metalness:.5, roughness:.5}), WH = 1.75, n = Math.round(S.len / 2.6), wire = [];
+    for (let i = 0; i < n; i++) {
+      const u = i / n, p = S.curve.getPointAt(u), tg = S.curve.getTangentAt(u);
+      const side = new THREE.Vector3().crossVectors(up, tg).normalize();
+      if (side.dot(mid.clone().sub(p)) < 0) side.negate();
+      const base = p.clone().addScaledVector(side, .78);
+      const pole = cyl(.045, WH + .2, mastM, 8); pole.position.set(base.x, (WH + .2) / 2, base.z); scene.add(pole);
+      const arm = box(.85, .05, .05, mastM); arm.position.copy(p).addScaledVector(side, .36).setY(WH + .08); arm.rotation.y = Math.atan2(-side.z, side.x); scene.add(arm);
+      const drop = box(.03, .1, .03, mastM); drop.position.copy(p).addScaledVector(side, (i % 2 ? .09 : -.09)).setY(WH + .03); scene.add(drop);
+      keepOut.push([base.x, base.z, .5]);
+    }
+    // the wire follows the track closely (stagger eases from mast to mast), so a pantograph head never runs off it on the curves
+    const SUB = 8;
+    for (let j = 0; j < n * SUB; j++) {
+      const u = j / (n * SUB), i = Math.floor(j / SUB), f = (j % SUB) / SUB;
+      const sA = i % 2 ? .09 : -.09, sB = ((i + 1) % n) % 2 ? .09 : -.09;
+      const p = S.curve.getPointAt(u), tg = S.curve.getTangentAt(u);
+      const side = new THREE.Vector3().crossVectors(up, tg).normalize();
+      if (side.dot(mid.clone().sub(p)) < 0) side.negate();
+      wire.push(p.addScaledVector(side, sA + (sB - sA) * f).setY(WH));
+    }
+    const cw = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wire, true), n * SUB * 2, .018, 4, true), new THREE.MeshBasicMaterial({color:0x2a2c30}));
+    scene.add(cw);
+  }
+  const leaf = [0x2f5e2c, 0x3c7334, 0x25502a].map(c => mat(c, {flatShading:true})), trunk = mat(0x6b4a2f);
+  for (let n = 0, tries = 0; n < LAYOUT.trees && tries < 1500; tries++) {
+    const tb = LAYOUT.tables[rnd() < .68 ? 0 : 1], x = tb.cx + (rnd() - .5) * (tb.w - 1.6), z = (rnd() - .5) * (tb.d - 1.6);
+    if (!onTable(x, z) || !clearOf(x, z, 1.35) || keepOut.some(([a,b,r]) => Math.hypot(x-a, z-b) < r)) continue;
+    const h = .7 + rnd()*1.1, g = new THREE.Group();
+    const tr = cyl(.07, h*.4, trunk, 6); tr.position.y = h*.2; g.add(tr);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(h*.38, h, 7), leaf[n % 3]); cone.position.y = h*.9; cone.castShadow = true; g.add(cone);
+    g.position.set(x, 0, z); scene.add(g); n++;
+  }
+
+  // ---------- train ----------
+  const black = mat(0x1d1f22, {roughness:.5}), brass = mat(0xd4a548, {metalness:.7, roughness:.3});
+  const wheels = (g, xs) => xs.forEach(x => [-.24,.24].forEach(z => {
+    const w = cyl(.13, .06, black, 14); w.rotation.x = Math.PI/2; w.position.set(x,.25,z); g.add(w); }));
+  function makeCar({kind, color}) {
+    const g = new THREE.Group(), c = mat(color);
+    const base = box(CAR_LEN, .1, .5, black); base.position.y = .36; g.add(base);
+    if (kind === 'loco') {
+      const boiler = cyl(.24, .75, c); boiler.rotation.z = Math.PI/2; boiler.position.set(.15,.66,0); g.add(boiler);
+      const cab = box(.4, .62, .52, c); cab.position.set(-.35,.72,0); g.add(cab);
+      const cabRoof = box(.5,.06,.6, black); cabRoof.position.set(-.35,1.06,0); g.add(cabRoof);
+      const stack = cyl(.08,.3,black,10); stack.position.set(.38,1,0); g.add(stack);
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(.1,12,8), brass); dome.position.set(.08,.9,0); g.add(dome);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(.06,10,8), new THREE.MeshBasicMaterial({color:0xfff2b0})); lamp.position.set(.54,.72,0); g.add(lamp);
+      wheels(g, [-.35,0,.3]);
+    } else if (kind === 'diesel') {   // child 4 is the exhaust, like the steam loco's stack
+      const hood = box(.75, .5, .4, c); hood.position.set(.15,.62,0); g.add(hood);
+      const cab = box(.4, .66, .52, c); cab.position.set(-.35,.74,0); g.add(cab);
+      const cabRoof = box(.5,.06,.6, black); cabRoof.position.set(-.35,1.1,0); g.add(cabRoof);
+      const stack = cyl(.05,.16,black,8); stack.position.set(.3,.95,0); g.add(stack);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(.06,10,8), new THREE.MeshBasicMaterial({color:0xfff2b0})); lamp.position.set(.54,.7,0); g.add(lamp);
+      const stripe = box(.06, .08, .42, black); stripe.position.set(.53,.5,0); g.add(stripe);
+      // single-arm pantograph on the hood: folded flat on diesel, raised to the wire on electric
+      const pg = new THREE.Group(); pg.position.set(.12,.88,0); g.add(pg);
+      const pm = mat(0x9aa0a8, {metalness:.6, roughness:.4});
+      const ins = box(.14,.05,.14, mat(0x8c2f39)); ins.position.y = -.01; pg.add(ins);
+      const lo = box(.5,.035,.035, pm), hi = box(.5,.035,.035, pm), head = box(.08,.03,.44, pm);
+      pg.add(lo, hi, head); g.userData.panto = {lo, hi, head, pg}; setPanto(g.userData.panto, 0);
+      wheels(g, [-.35,.35]);
+    } else if (kind === 'flat') {
+      const deck = box(CAR_LEN*.95, .08, .52, c); deck.position.y = .45; g.add(deck);
+      const load = box(CAR_LEN*.75, .18, .42, mat(0x5a3e2b)); load.position.y = .58; g.add(load);
+      [-.13,.13].forEach(z => { const r = box(CAR_LEN*.8, .05, .05, mat(0xb8bcc2, {metalness:.8, roughness:.35})); r.position.set(0,.7,z); g.add(r); });
+      wheels(g, [-.35,.35]);
+    } else if (kind === 'crane') {
+      const deck = box(CAR_LEN*.95, .08, .52, mat(0x5a5f66)); deck.position.y = .45; g.add(deck);
+      const house = box(.5, .42, .46, c); house.position.set(-.2,.7,0); g.add(house);
+      const boom = box(.95, .08, .08, black); boom.position.set(.3,.98,0); boom.rotation.z = .4; g.add(boom);
+      const hook = box(.03, .4, .03, black); hook.position.set(.72,.96,0); g.add(hook);
+      wheels(g, [-.35,.35]);
+    } else if (kind === 'coach') {
+      const b = box(CAR_LEN*.95, .56, .52, c); b.position.y = .69; g.add(b);
+      const win = box(CAR_LEN*.8, .16, .54, mat(0xf4e7c4, {roughness:.4})); win.position.y = .78; g.add(win);
+      const roofC = cyl(.27, CAR_LEN*.97, mat(0x4a4d52), 12); roofC.rotation.z = Math.PI/2; roofC.scale.set(.42, 1, 1.02); roofC.position.y = .97; g.add(roofC);   // after the z-rotation, local x is vertical: a low curved roof
+      wheels(g, [-.35,.35]);
+    } else if (kind === 'tank') {
+      const t = cyl(.24, CAR_LEN*.85, c); t.rotation.z = Math.PI/2; t.position.y = .66; g.add(t);
+      wheels(g, [-.35,.35]);
+    } else {
+      const h = kind === 'tender' ? .42 : .56;
+      const b = box(CAR_LEN*.95, h, .52, c); b.position.y = .41 + h/2; g.add(b);
+      if (kind === 'caboose') { const cu = box(.35,.25,.4,c); cu.position.set(0,1.1,0); g.add(cu); }
+      const r = box(CAR_LEN*.98, .05, .58, black); r.position.y = .43 + h; g.add(r);
+      wheels(g, [-.35,.35]);
+    }
+    g.traverse(m => { if (m.isMesh) m.castShadow = true; });
+    scene.add(g); return g;
+  }
+  const KMH = .045;
+  function setPanto({lo, hi, head}, k) {
+    const a = .5, th = .12 + k * .896, c = a * Math.cos(th), s = a * Math.sin(th);
+    lo.position.set(-c/2, s/2, 0); lo.rotation.z = Math.PI - th;
+    hi.position.set(-c/2, 1.5*s, 0); hi.rotation.z = th;
+    head.position.set(0, 2*s, 0);
+  }
+
+  // Each train's loco drives an odometer; `hist` records which segment it entered at which odometer reading,
+  // so every car simply looks up "where was the loco N units ago" and follows the same route.
+  function makeTrain(def, idx) {
+    const cars = def.cars.map(makeCar), S0 = segs[def.start[0]], s0 = def.start[1] * S0.len;
+    return {idx, name: def.name, service: !!def.service, cars, LEN: cars.length * (CAR_LEN + GAP), vel: 0, dwell: 0, skip: null, skipOdo: 0, atStop: null, puffClock: 0, status: '',
+      T: {seg: S0.id, s: s0, odo: 0, hist: [{seg: S0.id, odo: -1e5, s: s0 - 1e5}]},
+      panto: cars[0].userData.panto || null, elec: def.start[0] === 'inner' ? 1 : 0, pk: def.start[0] === 'inner' ? 1 : 0, modeMsg: '', modeT: 0,
+      lean: cars.map(() => ({a: 0, v: 0, ph: Math.random() * 6}))};
+  }
+  const trains = LAYOUT.trains.map(makeTrain);
+  // generous invisible boxes around each car so a train is easy to tap even from the overview
+  const trainHits = [];
+  trains.forEach(tr => tr.cars.forEach(g => {
+    const h = new THREE.Mesh(new THREE.BoxGeometry(CAR_LEN + .3, 1.6, 1.3), new THREE.MeshBasicMaterial({visible: false}));
+    h.position.y = .7; h.userData.train = tr; g.add(h); trainHits.push(h);
+  }));
+
+  function posAt(tr, x, out) {
+    const h = tr.T.hist; let e = h[0];
+    for (let i = h.length - 1; i >= 0; i--) if (h[i].odo <= x) { e = h[i]; break; }
+    const seg = segs[e.seg], ls = e.s + (x - e.odo);
+    const u = seg.loop ? wrap(ls / seg.len) : Math.max(0, Math.min(1, ls / seg.len));
+    const r = seg.curve.getPointAt(u, out);   // CurvePath ignores the target vector and returns a new one
+    if (out && r !== out) out.copy(r);
+    return out || r;
+  }
+  // is any part of this train on segment `id`?
+  function occupies(tr, id) {
+    const h = tr.T.hist, tail = tr.T.odo - tr.LEN - 1;
+    for (let i = 0; i < h.length; i++) { const end = i + 1 < h.length ? h[i+1].odo : tr.T.odo; if (h[i].seg === id && end > tail) return true; }
+    return false;
+  }
+  // a train takes a crossover only if it's set to cross, and never onto the single-track bridge route while another train is on it
+  const takes = (tr, l) => l.cross && !(l.J && trains.some(o => o !== tr && occupies(o, l.id)));
+  function enter(tr, seg, s, over) { const T = tr.T; T.seg = seg; T.s = s + over; T.hist.push({seg, odo: T.odo - over, s}); }
+  function advance(tr, ds) {
+    const T = tr.T, seg = segs[T.seg];
+    T.odo += ds;
+    const s = T.s + ds;
+    if (seg.loop) {
+      // a station can set switches as a train leaves it (or runs through without stopping)
+      for (const st of stops) {
+        if (!st.sets || st.seg !== seg.id) continue;
+        let j = st.s; if (j < T.s) j += seg.len;
+        if (j >= T.s && j < s) setSwitches(st.sets);
+      }
+      for (const l of links) {
+        if (l.from !== seg.id) continue;
+        let j = l.sFrom; if (j < T.s) j += seg.len;
+        if (j >= T.s && j < s) {
+          const go = takes(tr, l);
+          if (state.auto) { l.cross = rnd() < CROSS_CHANCE; syncSwitch(l); }
+          if (go) { if (l.sets) setSwitches(l.sets); enter(tr, l.id, 0, s - j); return prune(tr); }
+        }
+      }
+      T.s = s % seg.len;
+    } else if (s >= seg.len) {
+      enter(tr, seg.to, seg.sTo, s - seg.len);
+      T.s %= segs[seg.to].len;
+    } else T.s = s;
+    prune(tr);
+  }
+  function prune(tr) { const h = tr.T.hist; while (h.length > 2 && h[1].odo < tr.T.odo - tr.LEN - 3) h.shift(); }
+
+  // walk this train's coming route (as the switches are set now) and report the first spot another train's car is on
+  function blockAhead(tr, dist) {
+    let seg = segs[tr.T.seg], s = tr.T.s;
+    for (let d = .5; d <= dist; d += .5) {
+      let ns = s + .5;
+      if (seg.loop) {
+        for (const l of links) {
+          if (l.from !== seg.id) continue;
+          let j = l.sFrom; if (j < s) j += seg.len;
+          if (j >= s && j < ns && takes(tr, l)) { seg = segs[l.id]; ns -= j; break; }
+        }
+        if (seg.loop) ns %= seg.len;
+      } else if (ns >= seg.len) { const to = segs[seg.to]; ns = (seg.sTo + ns - seg.len) % to.len; seg = to; }
+      s = ns;
+      const p = seg.curve.getPointAt(seg.loop ? wrap(s / seg.len) : Math.min(1, s / seg.len));
+      for (const o of trains) {
+        if (o === tr) continue;
+        for (const c of o.cars) if (Math.hypot(c.position.x - p.x, c.position.z - p.z) < 1.05) return {d, o};
+      }
+    }
+    return null;
+  }
+
+  const pa = new THREE.Vector3(), pb = new THREE.Vector3(), q1 = new THREE.Vector3(), q2 = new THREE.Vector3();
+  const headingAt = (tr, x) => { posAt(tr, x + .05, q1); posAt(tr, x - .05, q2); return Math.atan2(q1.x - q2.x, q1.z - q2.z); };
+  // cartoon lean: each car is a little spring that tips outward on curves.
+  // Only bends sharper than `thr` count; thr falls to 0 as the train gets really fast,
+  // so at normal speeds only the tight dip wobbles and the wide curves stay planted.
+  function placeTrain(tr, dt = 0) {
+    const kmh = tr.vel / KMH;
+    const fast = Math.max(0, Math.min(1, (kmh - 55) / 45));
+    const gain = state.running ? Math.max(0, (kmh - 20) / 80) * .7 : 0;
+    const thr = .7 * (1 - fast);
+    tr.cars.forEach((g, i) => {
+      const x = tr.T.odo - i * (CAR_LEN + GAP), half = CAR_LEN * .45;
+      posAt(tr, x + half, pa); posAt(tr, x - half, pb);
+      let dh = headingAt(tr, x + .7) - headingAt(tr, x - .7);
+      dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+      const s = tr.lean[i];
+      const sharp = Math.sign(dh) * Math.max(0, Math.abs(dh) - thr);
+      const tgt = Math.max(-.42, Math.min(.42, sharp * gain));
+      if (dt) { s.v += ((tgt - s.a) * 90 - s.v * 7) * dt; s.a += s.v * dt; s.ph += dt * (14 + i); }
+      const wob = gain && fast;
+      const roll = s.a + (wob ? Math.sin(s.ph) * .025 * fast : 0);
+      g.position.copy(pa).add(pb).multiplyScalar(.5).setY(Math.abs(roll) * .32 + (wob ? Math.abs(Math.sin(s.ph * .5)) * .03 * fast : 0));
+      g.rotation.set(roll, Math.atan2(pa.x - pb.x, pa.z - pb.z) - Math.PI/2, 0, 'YXZ');
+      if (i === 0 && tr.panto) {   // keep the pantograph upright and at wire height while the body leans and lifts
+        const Y = .88 - g.position.y;
+        tr.panto.pg.position.set(.12, Y * Math.cos(roll), -Y * Math.sin(roll)); tr.panto.pg.rotation.x = -roll;
+      }
+    });
+  }
+
+  // ---------- switches UI ----------
+  const swBox = document.getElementById('switches');
+  links.forEach(l => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'sw'; b.id = 'sw-' + l.id;
+    b.innerHTML = '<i></i><span class="long"></span><span class="short"></span><b></b>';
+    b.querySelector('.long').textContent = l.name; b.querySelector('.short').textContent = l.short;
+    b.setAttribute('aria-label', l.name);
+    b.onclick = () => flip(l);
+    l.btn = b; swBox.appendChild(b); syncSwitch(l);
+  });
+  function syncSwitch(l) {
+    state.switches[l.id] = l.cross;
+    l.lamp.material.color.set(l.cross ? 0xf0a030 : 0x46c46a);
+    l.lever.rotation.y = l.cross ? -.6 : .6;
+    if (l.btn) { l.btn.setAttribute('aria-pressed', l.cross); l.btn.querySelector('b').textContent = l.cross ? 'Cross over' : 'Through'; }
+  }
+  const autoBox = document.getElementById('auto');
+  autoBox.checked = state.auto;
+  autoBox.onchange = () => { state.auto = autoBox.checked; };
+  function flip(l) { l.cross = !l.cross; state.auto = autoBox.checked = false; syncSwitch(l); }
+  // route-setting from the layout itself (stations and crossovers); leaves auto switching as it is
+  function setSwitches(map) { for (const [id, cross] of Object.entries(map)) { const l = links.find(k => k.id === id); if (l && l.cross !== cross) { l.cross = cross; syncSwitch(l); } } }
+
+  // ---------- station stops and spacing ----------
+  const statusEl = document.getElementById('status'), stopsBox = document.getElementById('stops');
+  stopsBox.checked = state.stops;
+  stopsBox.onchange = () => { state.stops = stopsBox.checked; if (!state.stops) trains.forEach(t => { if (t.dwell > 0) depart(t); }); };
+  function nextStop(tr) {
+    const T = tr.T, seg = segs[T.seg]; let best = null;
+    for (const st of stops) {
+      if (st.seg !== T.seg || st === tr.skip) continue;
+      const d = seg.loop ? ((st.s - T.s) % seg.len + seg.len) % seg.len : st.s - T.s;
+      if (d >= 0 && d < 40 && (!best || d < best.d)) best = {st, d};
+    }
+    return best;
+  }
+  function depart(tr) { tr.dwell = 0; tr.skip = tr.atStop; tr.skipOdo = tr.T.odo; tr.atStop = null; tr.status = ''; }
+  function drive(tr, dt) {
+    if (tr.skip && tr.T.odo - tr.skipOdo > 3) tr.skip = null;
+    if (tr.dwell > 0) { tr.vel = 0; tr.dwell -= dt; if (tr.dwell <= 0) depart(tr); return; }
+    const cruise = state.speed * KMH;
+    let want = cruise, msg = '';
+    const blk = blockAhead(tr, Math.max(5, tr.vel * tr.vel / (2 * DEC) + 4));
+    const room = blk ? blk.d - 1.4 : Infinity;   // stop with a little gap behind whatever is in the way
+    if (blk) { want = Math.min(want, Math.sqrt(2 * DEC * Math.max(0, room))); if (want < cruise * .7) msg = 'waiting for the ' + blk.o.name + ' train'; }
+    const nx = state.stops && !tr.service ? nextStop(tr) : null;
+    if (nx && nx.d < room) {
+      want = Math.min(want, Math.sqrt(2 * DEC * nx.d));
+      if (!msg && (tr.vel < cruise * .95 || nx.d < 6)) msg = 'arriving at ' + nx.st.name;
+      if (nx.d <= Math.max(tr.vel * dt, .004) && cruise > 0) {
+        advance(tr, nx.d); tr.vel = 0; tr.dwell = DWELL; tr.atStop = nx.st; tr.status = 'stopped at ' + nx.st.name; return;
+      }
+    }
+    tr.status = msg;
+    tr.vel = want > tr.vel ? Math.min(want, tr.vel + ACC * dt) : want;
+    advance(tr, tr.vel * dt);
+  }
+  const setStatus = t => { if (statusEl.textContent !== t) statusEl.textContent = t; };
+
+  // ---------- smoke puffs ----------
+  const puffs = [], puffM = new THREE.MeshStandardMaterial({color:0xeeeeee, transparent:true, opacity:.6, roughness:1});
+  const stackWorld = new THREE.Vector3();
+
+  // ---------- views: overview orbits the board, follow chases the loco, cab rides on it ----------
+  const portrait = stage.clientWidth / stage.clientHeight < .9;
+  const HOMES = {overview: {az: portrait ? Math.PI / 2 : 0, pol: Math.atan2(.78, .72), zoom: 1}, follow: {az: .45, pol: 1.0, zoom: 1}, cab: {az: 0, pol: -.12, zoom: 1}};
+  const views = {overview: {...HOMES.overview, ...(saved.views?.overview || {})}, follow: {...HOMES.follow, ...(saved.views?.follow || {})}, cab: {...HOMES.cab}};
+  state.views = views;
+  const V = () => views[state.mode];
+  let baseR = 40, glide = null, spin = 0;
+  const clampView = v => {
+    if (state.mode === 'cab') { v.pol = Math.max(-.6, Math.min(.5, v.pol)); v.az = Math.max(-2.4, Math.min(2.4, v.az)); return; }
+    v.pol = Math.max(.12, Math.min(1.42, v.pol));
+    v.zoom = Math.max(state.mode === 'follow' ? .4 : .22, Math.min(state.mode === 'follow' ? 3 : 2, v.zoom));
+  };
+  const desP = new THREE.Vector3(), desL = new THREE.Vector3(), curLook = target.clone(), cabEye = new THREE.Vector3(), h1 = new THREE.Vector3(), h2 = new THREE.Vector3();
+  const fol = {h: 0, t: new THREE.Vector3()};
+  let blend = null;
+  const rider = () => trains[state.ride % trains.length];
+  const locoHeading = () => { const r = rider(); posAt(r, r.T.odo + .6, h1); posAt(r, r.T.odo - .6, h2); return Math.atan2(h1.x - h2.x, h1.z - h2.z); };
+  const lerpAngle = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
+  function placeCamera(dt = 0) {
+    const v = V(); clampView(v);
+    if (state.mode === 'overview') {
+      const r = baseR * v.zoom, sp = Math.sin(v.pol);
+      desP.set(target.x + r * sp * Math.sin(v.az), target.y + r * Math.cos(v.pol), target.z + r * sp * Math.cos(v.az));
+      desL.copy(target);
+      scene.fog.near = r * 1.4; scene.fog.far = r * 2.8;
+    } else {
+      fol.h = lerpAngle(fol.h, locoHeading(), 1 - Math.exp(-dt * (state.mode === 'cab' ? 8 : 3)));
+      if (state.mode === 'follow') {
+        fol.t.lerp(rider().cars[0].position, 1 - Math.exp(-dt * 6)); fol.t.y = .6;
+        const r = 13 * v.zoom, sp = Math.sin(v.pol), az = fol.h + Math.PI + v.az;
+        desP.set(fol.t.x + r * sp * Math.sin(az), fol.t.y + r * Math.cos(v.pol), fol.t.z + r * sp * Math.cos(az));
+        desL.copy(fol.t);
+      } else {
+        rider().cars[0].localToWorld(cabEye.set(-.25, 1.42, 0)); desP.copy(cabEye);
+        const a = fol.h + v.az, c = Math.cos(v.pol);
+        desL.set(cabEye.x + Math.sin(a) * c * 6, cabEye.y + Math.sin(v.pol) * 6, cabEye.z + Math.cos(a) * c * 6);
+      }
+      scene.fog.near = 30; scene.fog.far = 85;
+    }
+    if (blend) {
+      blend.t = Math.min(1, blend.t + dt * 1.5);
+      const k = 1 - (1 - blend.t) ** 3;
+      camera.position.lerpVectors(blend.p, desP, k); curLook.lerpVectors(blend.l, desL, k);
+      if (blend.t >= 1) blend = null;
+    } else { camera.position.copy(desP); curLook.copy(desL); }
+    camera.lookAt(curLook);
+  }
+  const modeBtns = [...document.querySelectorAll('.seg button')];
+  function setMode(m, instant) {
+    if (m !== 'overview') { fol.h = locoHeading(); fol.t.copy(rider().cars[0].position); }
+    blend = instant ? null : {t: 0, p: camera.position.clone(), l: curLook.clone()};
+    state.mode = m; spin = 0; glide = null;
+    puffs.forEach(p => p.visible = m !== 'cab');   // new puffs from the other train still show
+    if (m === 'cab') Object.assign(views.cab, HOMES.cab);
+    modeBtns.forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
+  }
+  modeBtns.forEach(b => b.onclick = () => setMode(b.dataset.mode));
+  const rideBtn = document.getElementById('ride');
+  const syncRide = () => { rideBtn.querySelector('b').textContent = rider().name; rideBtn.setAttribute('aria-label', 'Camera rides the ' + rider().name + ' train; tap to switch'); };
+  rideBtn.onclick = () => { state.ride = (state.ride + 1) % trains.length; syncRide(); if (state.mode !== 'overview') setMode(state.mode); };
+  syncRide();
+  setMode(state.mode, true);
+  function frame() {
+    const W = stage.clientWidth, H = stage.clientHeight, a = W / H;
+    renderer.setSize(W, H, false);
+    camera.aspect = a;
+    const tB = document.querySelector('.title').getBoundingClientRect().bottom, bT = document.querySelector('.bar').getBoundingClientRect().top;
+    const shift = Math.round((H - bT - tB) / 2);   // positive when the bar is taller than the title
+    if (shift) camera.setViewOffset(W, H, 0, shift, W, H); else camera.clearViewOffset();
+    baseR = a < .9 ? Math.max(70, 60 / a) : Math.max(52, 104 / a);   // keep both tables in frame
+    camera.updateProjectionMatrix(); placeCamera();
+  }
+  const ro = new ResizeObserver(frame); ro.observe(stage); frame();
+
+  const cvs = renderer.domElement, pts = new Map(), ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const pick = e => { const r = cvs.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+    ray.setFromCamera(ndc, camera); const h = ray.intersectObjects([...hitTargets, ...trainHits])[0]; return h && h.object.userData; };
+  function rideOn(tr) { state.ride = tr.idx; syncRide(); setMode(state.mode === 'overview' ? 'follow' : state.mode); }
+  let pinch0 = 0, zoom0 = 1;
+  const pinchDist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  cvs.addEventListener('pointerdown', e => {
+    cvs.setPointerCapture(e.pointerId); pts.set(e.pointerId, {x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY});
+    cvs.classList.add('drag'); spin = 0;
+    if (pts.size === 2) { pinch0 = pinchDist(); zoom0 = V().zoom; }
+  });
+  cvs.addEventListener('pointermove', e => {
+    const p = pts.get(e.pointerId);
+    if (!p) { if (e.pointerType === 'mouse') cvs.classList.toggle('over', !!pick(e)); return; }
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    p.x = e.clientX; p.y = e.clientY;
+    const v = V(), cab = state.mode === 'cab';
+    if (pts.size === 1) { v.az -= dx * (cab ? .004 : .006); v.pol += dy * (cab ? .003 : -.005); spin = cab ? 0 : -dx * .006; }
+    else if (pts.size === 2 && pinch0 && !cab) v.zoom = zoom0 * pinch0 / pinchDist();
+    placeCamera();
+  });
+  const release = e => {
+    const p = pts.get(e.pointerId);
+    if (p && e.type === 'pointerup' && pts.size === 1 && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 6) { spin = 0; const h = pick(e); if (h?.link) flip(h.link); else if (h?.train) rideOn(h.train); }
+    pts.delete(e.pointerId); if (!pts.size) cvs.classList.remove('drag'); if (pts.size < 2) pinch0 = 0;
+  };
+  cvs.addEventListener('pointerup', release); cvs.addEventListener('pointercancel', release);
+  cvs.addEventListener('wheel', e => { e.preventDefault(); spin = 0; V().zoom *= Math.exp(e.deltaY * .0012); placeCamera(); }, {passive: false});
+  cvs.tabIndex = 0;
+  cvs.setAttribute('aria-label', 'Train layout. Arrow keys rotate, plus and minus zoom.');
+  cvs.addEventListener('keydown', e => {
+    const v = V(), sg = state.mode === 'cab' ? -1 : 1;
+    const k = {ArrowLeft: () => v.az += .1, ArrowRight: () => v.az -= .1, ArrowUp: () => v.pol -= .08 * sg, ArrowDown: () => v.pol += .08 * sg, '+': () => v.zoom *= .9, '=': () => v.zoom *= .9, '-': () => v.zoom *= 1.1}[e.key];
+    if (k) { e.preventDefault(); k(); placeCamera(); }
+  });
+  document.getElementById('reset').onclick = () => {
+    spin = 0;
+    const v = V(), home = HOMES[state.mode];
+    const turns = state.mode === 'cab' ? 0 : Math.round((v.az - home.az) / (2 * Math.PI)) * 2 * Math.PI;
+    glide = {v, from: {...v}, to: {...home, az: home.az + turns}, t: 0};
+  };
+
+  // ---------- controls ----------
+  const playBtn = document.getElementById('play'), speed = document.getElementById('speed'), out = document.getElementById('spdOut');
+  const syncUI = () => { playBtn.textContent = state.running ? 'Pause' : 'Play'; playBtn.setAttribute('aria-pressed', state.running);
+    speed.value = state.speed; out.textContent = state.speed + ' km/h'; };
+  playBtn.onclick = () => { state.running = !state.running; syncUI(); };
+  speed.oninput = () => { state.speed = +speed.value; syncUI(); };
+  syncUI();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches && saved.running === undefined) { state.running = false; syncUI(); }
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (state.running) {
+      for (const tr of trains) {
+        drive(tr, dt);
+        if (tr.panto) {   // electric under the wire on the inner loop, diesel everywhere else
+          const want = tr.T.seg === 'inner' ? 1 : 0;
+          if (want !== tr.elec) { tr.elec = want; tr.modeMsg = want ? 'raising pantograph, now electric' : 'pantograph down, back on diesel'; tr.modeT = 3; }
+          tr.pk += Math.max(-dt * .8, Math.min(dt * .8, want - tr.pk)); setPanto(tr.panto, tr.pk);
+          tr.modeT -= dt;
+        }
+        tr.puffClock += dt * (tr.vel / KMH + (tr.dwell > 0 ? 6 : 0)) / 40;   // a lazy puff or two while standing
+        if (tr.puffClock > .25) {
+          tr.puffClock = 0;
+          if (tr.pk > .5) continue;   // no exhaust while running electric
+          tr.cars[0].children[4].getWorldPosition(stackWorld);
+          const p = new THREE.Mesh(new THREE.SphereGeometry(.1, 8, 6), puffM.clone());
+          p.position.copy(stackWorld).setY(stackWorld.y + .2); p.userData.age = 0;
+          p.visible = !(state.mode === 'cab' && tr === rider()); scene.add(p); puffs.push(p);
+        }
+      }
+      setStatus(trains.map(t => { const m = t.status || (t.modeT > 0 ? t.modeMsg : ''); return m && t.name + ' train ' + m; }).filter(Boolean).join('  ·  '));
+    }
+    for (let i = puffs.length - 1; i >= 0; i--) {
+      const p = puffs[i]; p.userData.age += dt;
+      const a = p.userData.age; p.position.y += dt * .6; p.scale.setScalar(1 + a * 2.2); p.material.opacity = Math.max(0, .55 - a * .35);
+      if (a > 1.6) { scene.remove(p); p.material.dispose(); p.geometry.dispose(); puffs.splice(i, 1); }
+    }
+    if (glide) {
+      glide.t = Math.min(1, glide.t + dt * 1.6);
+      const k = 1 - (1 - glide.t) ** 3;
+      for (const key of ['az', 'pol', 'zoom']) glide.v[key] = glide.from[key] + (glide.to[key] - glide.from[key]) * k;
+      if (glide.t >= 1) glide = null;
+    } else if (Math.abs(spin) > .0004 && !pts.size) { V().az += spin; spin *= .92; }
+    for (const tr of trains) placeTrain(tr, dt);
+    placeCamera(dt);
+    renderer.render(scene, camera);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+}
+}
+</script>
+</body>
+</html>
