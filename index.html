@@ -97,8 +97,7 @@ output{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;min
 @media(max-width:600px){.diag{right:16px}.diag.open{left:16px;width:auto}.diag li{grid-template-columns:10px 4.8em minmax(0,1fr) 32px}}
 @media(max-width:600px){.bar{width:auto;max-width:none;justify-content:space-between;gap:8px;padding:8px 10px}.bar .group{gap:6px}input[type=range]{width:100px}.title p{font-size:13px}.sw .long,.sw b{display:none}.sw .short{display:inline}.sw{padding:0 10px}.title p:not(.status){display:none}}
 </style>
-</head>
-<body>
+
 <div id="stage"></div>
 <div id="msg">Laying track…</div>
 <section class="diag" id="diag" aria-label="Signal box diagram"><button class="diag-head" id="diagHead" type="button" aria-expanded="false">Signal box</button><div class="diag-body"><canvas id="diagCv" aria-label="Track diagram: tap a lamp to flip a switch, a train to follow it, the track to fly there, or an empty spot for the full view"></canvas><ul id="diagRows"></ul></div><div class="diag-ctrls"><div class="hw-seg" role="group" aria-label="Trains"><button type="button" data-park="0" aria-pressed="true">Run</button><button type="button" data-park="1" aria-pressed="false">Park all</button></div><label class="hw-tog" for="stops"><input id="stops" type="checkbox" checked><span></span>Stops</label><label class="hw-tog" for="auto"><input id="auto" type="checkbox" checked><span></span>AI</label><button type="button" class="hw-btn" id="swMore" aria-expanded="false" aria-controls="switches">Switches</button></div><div class="sw-panel" id="switches" hidden></div></section>
@@ -442,32 +441,65 @@ function start(saved) {
     for (let t = .12; t < .9; t += .13) { const p = pts[1].clone().lerp(pts[2], t); if (!clearOf(p.x, p.z, .75)) continue; const st = cyl(.04, 1.9, mat(0x6d7178), 6); st.position.set(p.x, .95, p.z); g.add(st); obstacles.push([p.x, p.z]); }
     scene.add(g); keepOut.push([hx, hz, 2.4], [hx - 2.3, hz + .2, .8]); houses.hall = [hx - .5, hz + 1.2];
   }
-  // roads between the Thinking Houses: a dirt track from the Hill House out across both loops, gravel along the back of the
-  // Middle Board, pavement over a little road bridge to the Depot Hall's apron, and dirt again through the woods to the Grove Pods.
+  // roads, one vehicle wide: dirt from the Hill House car park (across the inner line from its door) out over both loops and
+  // down over a timber bridge to the Grove Pods; gravel along the back of the Middle Board, joined to the dirt road by a wye so
+  // traffic can turn either way; pavement over a little road bridge to the Depot Hall, with a spur over the balloon to the
+  // East End Store. Each road ends in a small car park of its own surface, with room for two vehicles and a turn.
   // The railway crosses them at level crossings; each gap between boards has its own road bridge beside the rail bridge.
-  const ROADS = [
-    {kind: 'dirt', pts: [[-6, 2.75], [-7.4, 2.45], [-9, 1.8], [-10.4, .7], [-12.2, -.4], [-14.6, -1.4], [-16.6, -3.2], [-17.3, -5.5], [-17.3, -10.2]]},
-    {kind: 'gravel', pts: [[-17.3, -10.2], [-15.5, -11.15], [-8, -11.2], [2, -11.2], [12, -11.2], [19.5, -11.1], [21.6, -9.9], [22.6, -9.2]]},
-    {kind: 'paved', pts: [[22.6, -9.2], [28.4, -9.2], [29.4, -8.4], [30.6, -7.75], [33.4, -7.75]]},
-    {kind: 'dirt', pts: [[-17.3, -10.2], [-17.3, -12.5], [-17.3, -17.5], [-17.2, -24], [-17, -31], [-16.6, -36.3], [-15.2, -37.6], [-12, -37.75], [-9.6, -37.7]]}
-  ];
-  const ROAD_STYLE = {dirt: [0x8b6b45, .62], gravel: [0xb3ad9c, .68], paved: [0x44484d, .74]};
-  function roadStrip(pts, w, y, m) {
-    const curve = new THREE.CatmullRomCurve3(pts.map(v3), false, 'centripetal'), n = Math.max(8, Math.round(curve.getLength() * 3)), pos = [], idx = [];
-    for (let i = 0; i <= n; i++) { const p = curve.getPointAt(i / n), t = curve.getTangentAt(i / n), sd = new THREE.Vector3(-t.z, 0, t.x).normalize().multiplyScalar(w / 2);
-      pos.push(p.x + sd.x, y, p.z + sd.z, p.x - sd.x, y, p.z - sd.z); if (i) { const a = 2 * i - 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+  const RW = .56, PAD_L = 1.85, PAD_W = 1.4;
+  const ROADS = {
+    hill: {kind: 'dirt', pts: [[-6, 5.45], [-6, 4.6], [-5.8, 3.6], [-5.85, 2.95], [-6.5, 2.65], [-7.4, 2.45], [-9, 1.8], [-10.4, .7], [-12.2, -.4], [-14.6, -1.4], [-16.6, -3.2], [-17.3, -5.5], [-17.3, -10.2], [-17.3, -12.5], [-17.3, -17.5], [-17.2, -24], [-17, -31], [-16.6, -36.3], [-15.2, -37.6], [-13.5, -37.7]]},
+    gravel: {kind: 'gravel', pts: [[-15.2, -10.55], [-14.2, -10.65], [-12.8, -11.05], [-8, -11.2], [2, -11.2], [12, -11.2], [18.5, -11.1], [20.6, -10], [21.6, -9.3], [22.6, -9.2]]},
+    wyeN: {kind: 'gravel', pts: [[-17.3, -8.4], [-17.25, -9.4], [-16.6, -10.3], [-15.2, -10.55]]},
+    wyeS: {kind: 'gravel', pts: [[-15.2, -10.55], [-16.2, -10.65], [-16.95, -11], [-17.3, -11.7]]},
+    paved: {kind: 'paved', pts: [[22.6, -9.2], [28.4, -9.2], [29.3, -8.5], [30, -7.75], [30.8, -7.3]]},
+    spur: {kind: 'paved', pts: [[29.85, -6.4], [30.05, -5.5], [30.8, -4.95], [32.4, -4.6], [34.5, -4.6], [36.5, -4.75], [38, -4.9], [39.3, -4.9], [40, -4.9]]},
+    spurA: {kind: 'paved', pts: [[29.85, -6.4], [29.9, -6.95], [30.25, -7.28], [30.8, -7.3]]},
+    spurB: {kind: 'paved', pts: [[29.85, -6.4], [29.75, -7.2], [29.4, -8], [28.85, -8.85]]}
+  };
+  const PADS = {
+    hill: {name: 'the Hill House', at: [-6, 5.45], ang: Math.PI / 2, kind: 'dirt'},
+    hall: {name: 'the Depot Hall', at: [30.8, -7.3], ang: Math.PI / 6, kind: 'paved'},
+    store: {name: 'the Store', at: [40, -4.9], ang: 0, kind: 'paved'},
+    pods: {name: 'the Grove Pods', at: [-13.5, -37.7], ang: 0, kind: 'dirt'}
+  };
+  // each surface sits a little above the one before it in the depth buffer, so where two meet one cleanly covers the other
+  const ROAD_COL = {gravel: 0xb3ad9c, dirt: 0x8b6b45, paved: 0x44484d}, LAYER = {gravel: 1, dirt: 2, paved: 3};
+  const layerMat = (c, lv) => mat(c, {roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -lv, polygonOffsetUnits: -lv * 4});
+  const roadM = {}; for (const k in ROAD_COL) roadM[k] = layerMat(ROAD_COL[k], LAYER[k]);
+  const crownM = layerMat(0x9c7c52, 2.5), lineM = layerMat(0xefe6c8, 4);
+  const curveOf = pts => new THREE.CatmullRomCurve3(pts.map(v3), false, 'centripetal');
+  // a flat strip from lateral offset a to b along a curve, optionally run a little past each end so joins overlap
+  function ribbon(curve, a, b, y, m, ext = 0) {
+    const L = curve.getLength(), n = Math.max(2, Math.round(L * 4)), pos = [], idx = [];
+    for (let i = 0; i <= n; i++) {
+      const u = i / n, p = curve.getPointAt(u), t = curve.getTangentAt(u), sd = new THREE.Vector3(-t.z, 0, t.x).normalize();
+      if (i === 0) p.addScaledVector(t, -ext); if (i === n) p.addScaledVector(t, ext);
+      pos.push(p.x + sd.x * a, y, p.z + sd.z * a, p.x + sd.x * b, y, p.z + sd.z * b);
+      if (i) { const k = 2 * i - 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+    }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-    const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; scene.add(mesh); return curve;
+    const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; scene.add(mesh); return mesh;
   }
-  { const stoneM = mat(0x8d8a80, {flatShading: true}), dashM = mat(0xefe6c8), q = new THREE.Vector3();
-    for (const r of ROADS) {
-      const [col, w] = ROAD_STYLE[r.kind], curve = roadStrip(r.pts, w, .014, mat(col, {roughness: 1, side: THREE.DoubleSide})), L = curve.getLength();
-      if (r.kind === 'dirt') roadStrip(r.pts, w * .38, .016, mat(0x9c7c52, {roughness: 1, side: THREE.DoubleSide}));   // a lighter crown between the wheel ruts
-      for (let d = .4; d < L; d += .5) {
-        curve.getPointAt(d / L, q); keepOut.push([q.x, q.z, w * .5 + .55]);
-        if (r.kind === 'gravel' && rnd() < .7) { const st = box(.05, .025, .05, stoneM); st.position.set(q.x + (rnd() - .5) * w * .9, .028, q.z + (rnd() - .5) * w * .9); st.rotation.y = rnd() * 3; scene.add(st); }   // loose stones
-        if (r.kind === 'paved' && Math.round(d * 2) % 3 === 0 && onTable(q.x, q.z, 0)) { const t = curve.getTangentAt(d / L), dash = box(.04, .006, .32, dashM); dash.position.set(q.x, .02, q.z); dash.rotation.y = Math.atan2(t.x, t.z); scene.add(dash); }   // centre line
+  { const stoneM = mat(0x8d8a80, {flatShading: true}), q = new THREE.Vector3();
+    for (const r of Object.values(ROADS)) {
+      r.curve = curveOf(r.pts); r.L = r.curve.getLength();
+      ribbon(r.curve, -RW / 2, RW / 2, .014, roadM[r.kind], .1);
+      if (r.kind === 'dirt') ribbon(r.curve, -RW * .19, RW * .19, .014, crownM);   // a lighter crown between the wheel ruts
+      for (let d = .4; d < r.L; d += .5) {
+        r.curve.getPointAt(d / r.L, q); keepOut.push([q.x, q.z, RW * .5 + .55]);
+        if (r.kind === 'gravel' && rnd() < .7) { const st = box(.05, .025, .05, stoneM); st.position.set(q.x + (rnd() - .5) * RW * .8, .028, q.z + (rnd() - .5) * RW * .8); st.rotation.y = rnd() * 3; scene.add(st); }   // loose stones
       }
+    }
+    // the car parks: the road's own surface, two bays at the back (painted on pavement, timber wheel stops on dirt), an apron to turn on
+    const stopM = mat(0x6b5034);
+    for (const P of Object.values(PADS)) {
+      const E = v3(P.at), f = new THREE.Vector3(Math.cos(P.ang), 0, Math.sin(P.ang)), l = new THREE.Vector3(-f.z, 0, f.x);
+      Object.assign(P, {E, f, l, w: (u, v) => E.clone().addScaledVector(f, u).addScaledVector(l, v)});
+      ribbon(new THREE.LineCurve3(P.w(0, 0), P.w(PAD_L, 0)), -PAD_W / 2, PAD_W / 2, .014, roadM[P.kind]);
+      if (P.kind === 'paved') for (const v of [-.66, 0, .66]) ribbon(new THREE.LineCurve3(P.w(.8, v), P.w(1.8, v)), -.018, .018, .014, lineM);
+      else for (const v of [-.33, .33]) { const ws = box(.07, .05, .42, stopM); ws.position.copy(P.w(1.74, v)).setY(.025); ws.rotation.y = -P.ang; scene.add(ws); }
+      const c = P.w(PAD_L / 2, 0); keepOut.push([c.x, c.z, 1.3]);
     }
     // road bridges over the gaps: a concrete one to the East Board (paved), a timber one to the Lake Board (dirt)
     const bridge = (x1, z1, x2, z2, w, deckM, railM) => {
@@ -477,37 +509,65 @@ function start(saved) {
         for (let i = 0; i <= 4; i++) { const p = box(.05, .3, .05, railM); p.position.set(-L / 2 + i * L / 4, .15, sg * (w / 2 + .1)); g.add(p); } });
       scene.add(g);
     };
-    bridge(22.6, -9.2, 28.4, -9.2, ROAD_STYLE.paved[1], mat(0x9a9890), mat(0x6d7178));
-    bridge(-17.3, -11.6, -17.3, -17.9, ROAD_STYLE.dirt[1], mat(0x7a5a3a), mat(0x5a3e2b));
+    bridge(22.6, -9.2, 28.4, -9.2, RW, mat(0x9a9890), mat(0x6d7178));
+    bridge(-17.3, -11.6, -17.3, -17.9, RW, mat(0x7a5a3a), mat(0x5a3e2b));
   }
-  // level crossings: wherever a road meets the track, crossing panels fill the gap between and beside the rails (timber on dirt
-  // and gravel roads, dark rubber on paved), and a crossbuck stands on each approach
-  { const tracks = []; for (const seg of drawList) for (let d = 0; d <= seg.len; d += .25) { const u = Math.min(1, d / seg.len); tracks.push([seg.curve.getPointAt(u), seg.curve.getTangentAt(u)]); }
-    const plankM = mat(0x6b5034, {roughness: .9}), rubberM = mat(0x2b2d30, {roughness: .95}), postM = mat(0xd9d2c3), xM = mat(0xf3efe4), redM = mat(0xb5302a);
-    const crossings = [];
-    for (const r of ROADS) {
-      const curve = new THREE.CatmullRomCurve3(r.pts.map(v3), false, 'centripetal'), L = curve.getLength();
-      let run = null;
-      for (let d = 0; d <= L; d += .1) {
-        const p = curve.getPointAt(d / L); let best = null, bd = .4;
-        for (const t of tracks) { const dd = Math.hypot(t[0].x - p.x, t[0].z - p.z); if (dd < bd) { bd = dd; best = t; } }
-        if (best) { if (!run || bd < run.bd) run = {bd, p, rt: curve.getTangentAt(d / L), tt: best[1], tp: best[0], r}; }
-        else if (run) { if (!crossings.some(c => Math.hypot(c.p.x - run.p.x, c.p.z - run.p.z) < 1.2)) crossings.push(run); run = null; }
-      }
+  // track samples on a coarse grid, for "how close is the nearest rail" questions (crossings, the pickup's ride height)
+  const trackGrid = new Map(), tKey = (x, z) => Math.floor(x) + ',' + Math.floor(z);
+  for (const seg of drawList) for (let d = 0; d <= seg.len; d += .1) { const p = seg.curve.getPointAt(Math.min(1, d / seg.len)), k = tKey(p.x, p.z); if (!trackGrid.has(k)) trackGrid.set(k, []); trackGrid.get(k).push(p); }
+  function trackDist(x, z) {
+    let best = 9; const cx = Math.floor(x), cz = Math.floor(z);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const p of trackGrid.get((cx + i) + ',' + (cz + j)) || []) { const d = Math.hypot(p.x - x, p.z - z); if (d < best) best = d; }
+    return best;
+  }
+  // level crossings: wherever a road meets the track, panels fill the gaps between and beside the rails along every track the
+  // road covers (so at a turnout they follow both ways), timber with plank seams on dirt and gravel, dark rubber on pavement;
+  // a crossbuck stands on the right of each approach
+  const crossRuns = [];
+  { const plankM = mat(0x6b5034, {roughness: .9, side: THREE.DoubleSide}), rubberM = mat(0x2b2d30, {roughness: .95, side: THREE.DoubleSide});
+    const postM = mat(0xd9d2c3), xM = mat(0xf3efe4), redM = mat(0xb5302a);
+    const roadPts = []; for (const r of Object.values(ROADS)) for (let d = 0; d <= r.L; d += .08) roadPts.push([r.curve.getPointAt(d / r.L), r]);
+    const roadAt = p => { let best = null, bd = RW / 2 + .12; for (const [q, r] of roadPts) { if (Math.abs(q.x - p.x) > bd || Math.abs(q.z - p.z) > bd) continue; const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd) { bd = d; best = r; } } return best; };
+    const STRIPS = [[-.44, -.27], [-.17, .17], [.27, .44]], seams = [];
+    function slab(S, a, b, y1, y0, m) {
+      const pos = [], P = (p, sd, o, y) => [p.x + sd.x * o, y, p.z + sd.z * o], quad = (A, B, C, D) => pos.push(...A, ...B, ...C, ...B, ...D, ...C);
+      const sds = S.map(({t}) => new THREE.Vector3(-t.z, 0, t.x).normalize());
+      for (let i = 1; i < S.length; i++) { const p0 = S[i - 1].p, p1 = S[i].p, s0 = sds[i - 1], s1 = sds[i];
+        quad(P(p0, s0, a, y1), P(p0, s0, b, y1), P(p1, s1, a, y1), P(p1, s1, b, y1));
+        quad(P(p0, s0, a, y0), P(p0, s0, a, y1), P(p1, s1, a, y0), P(p1, s1, a, y1));
+        quad(P(p0, s0, b, y1), P(p0, s0, b, y0), P(p1, s1, b, y1), P(p1, s1, b, y0)); }
+      for (const i of [0, S.length - 1]) { const {p} = S[i], sd = sds[i]; quad(P(p, sd, a, y0), P(p, sd, b, y0), P(p, sd, a, y1), P(p, sd, b, y1)); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+      const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; scene.add(mesh);
     }
-    for (const c of crossings) {
-      const [, w] = ROAD_STYLE[c.r.kind], paved = c.r.kind === 'paved', sinA = Math.max(.35, Math.abs(c.rt.x * c.tt.z - c.rt.z * c.tt.x));
-      const g = new THREE.Group(); g.position.set(c.tp.x, 0, c.tp.z); g.rotation.y = Math.atan2(c.tt.x, c.tt.z);   // local z runs along the track
-      const span = Math.min(2.2, (w + .25) / sinA);   // how much track the road covers
-      // three panels: inside the rails and one outside each rail, a little below the rail tops so the rails still show
-      [[0, .4], [-.33, .2], [.33, .2]].forEach(([dx, wd]) => { const pnl = box(wd, .05, span, paved ? rubberM : plankM); pnl.position.set(dx, .115, 0); g.add(pnl);
-        if (!paved) for (let k = -span / 2 + .12; k < span / 2; k += .16) { const gap = box(wd + .002, .052, .012, mat(0x3e2e1e)); gap.position.set(dx, .116, k); g.add(gap); } });   // plank seams
-      scene.add(g);
-      // crossbucks on the right of each approach
-      const rn = new THREE.Vector3(-c.rt.z, 0, c.rt.x);
-      [1, -1].forEach(sg => {
-        const at = c.p.clone().addScaledVector(c.rt, -sg * 1.05).addScaledVector(rn, sg * (w / 2 + .18));
-        const sgn = new THREE.Group(); sgn.position.set(at.x, 0, at.z); sgn.rotation.y = Math.atan2(c.rt.x, c.rt.z) + (sg > 0 ? 0 : Math.PI);
+    drawList.forEach((seg, si) => {
+      const n = Math.ceil(seg.len / .08), on = [];
+      for (let i = 0; i <= n; i++) { const u = Math.min(1, i / n); on.push({u, p: seg.curve.getPointAt(u), t: seg.curve.getTangentAt(u)}); on[i].r = roadAt(on[i].p); }
+      for (let i = 0; i <= n; i++) {
+        if (!on[i].r || (i && on[i - 1].r)) continue;
+        let j = i; while (j < n && on[j + 1].r) j++;
+        if (j - i < 3) { i = j; continue; }   // a graze, not a crossing
+        const S = on.slice(Math.max(0, i - 1), Math.min(n, j + 1) + 1), paved = on[i].r.kind === 'paved', y1 = .14 + (si % 2) * .003;   // overlapping legs at a turnout sit a hair apart
+        STRIPS.forEach(([a, b]) => slab(S, a, b, y1, .04, paved ? rubberM : plankM));
+        if (!paved) { const len = (S.length - 1) * seg.len / n; for (let k = .1; k < len; k += .16) { const u = S[0].u + k / seg.len, p = seg.curve.getPointAt(Math.min(1, u)), t = seg.curve.getTangentAt(Math.min(1, u)), sd = new THREE.Vector3(-t.z, 0, t.x).normalize();
+          STRIPS.forEach(([a, b]) => seams.push([p.clone().addScaledVector(sd, (a + b) / 2).setY(y1 - .02), b - a + .002, Math.atan2(t.x, t.z)])); } }
+        i = j;
+      }
+    });
+    if (seams.length) { const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, .052, .012), mat(0x3e2e1e), seams.length), dm = new THREE.Object3D();
+      seams.forEach(([p, w, a], i) => { dm.position.copy(p); dm.rotation.set(0, a, 0); dm.scale.set(w, 1, 1); dm.updateMatrix(); im.setMatrixAt(i, dm.matrix); }); scene.add(im); }
+    // crossbucks: along each road, every stretch that comes within reach of a train gets one on the right of each approach
+    const inPad = q => Object.values(PADS).some(P => { const d = q.clone().sub(P.E), u = d.dot(P.f), v = d.dot(P.l); return u > -.2 && u < PAD_L + .2 && Math.abs(v) < PAD_W / 2 + .2; });
+    for (const r of Object.values(ROADS)) {
+      let run = null; const runs = [];
+      for (let d = 0; d <= r.L + .05; d += .05) { const hot = d <= r.L && trackDist(...(p => [p.x, p.z])(r.curve.getPointAt(Math.min(1, d / r.L)))) < .5;
+        if (hot && !run) run = [d, d]; else if (hot) run[1] = d; else if (run) { runs.push(run); run = null; } }
+      for (const [d0, d1] of runs) [[d0 - .45, 1], [d1 + .45, -1]].forEach(([d, sg]) => {
+        if (d < 0 || d > r.L) return;
+        const p = r.curve.getPointAt(d / r.L), rt = r.curve.getTangentAt(d / r.L), rn = new THREE.Vector3(-rt.z, 0, rt.x);
+        const at = p.clone().addScaledVector(rn, sg * (RW / 2 + .15));
+        if (inPad(at) || trackDist(at.x, at.z) < .55) return;
+        const sgn = new THREE.Group(); sgn.position.set(at.x, 0, at.z); sgn.rotation.y = Math.atan2(rt.x, rt.z) + (sg > 0 ? 0 : Math.PI);
         const post = cyl(.022, .62, postM, 6); post.position.y = .31; sgn.add(post);
         [.7, -.7].forEach(a => { const bd = box(.36, .055, .012, xM); bd.position.set(0, .56, .015); bd.rotation.z = a; sgn.add(bd);
           const edge = box(.37, .02, .01, redM); edge.position.set(0, .56, .009); edge.rotation.z = a; sgn.add(edge); });
@@ -648,9 +708,6 @@ function start(saved) {
     const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.4, .45), new THREE.MeshBasicMaterial({map: storeSign()})); sg.position.set(1.73, 1.32, 0); sg.rotation.y = Math.PI / 2; g.add(sg);
     const sgBack = box(.05, .5, 2.5, mat(0x23272d)); sgBack.position.set(1.7, 1.32, 0); g.add(sgBack);
     const dock = box(.6, .35, 1.2, mat(0x8a8378)); dock.position.set(-1.95, .17, -.3); g.add(dock);
-    const van = new THREE.Group(), vb = box(1, .55, .5, mat(0xf3efe4)); vb.position.y = .33; van.add(vb);
-    const vc = box(.35, .4, .48, mat(0x2f6fb3)); vc.position.set(-.65, .26, 0); van.add(vc);
-    van.position.set(-2.7, 0, .55); g.add(van);
     scene.add(g); keepOut.push([x, z, 2.6]);
   }
   // two heritage plaques beside the East End Store's front: the Charter and the short history. Tap one to come close and read it.
@@ -742,20 +799,6 @@ function start(saved) {
     scene.add(cw);
   }
   const leaf = [0x2f5e2c, 0x3c7334, 0x25502a].map(c => mat(c, {flatShading:true})), trunk = mat(0x6b4a2f);
-  // a small two-bay car park beside each Thinking House, with one car in it, on the first spot clear of masts, stands and track
-  { const lineM = mat(0xefe6c8), carCols = [0x2f6fb3, 0xb5462a, 0x3f8a4a];
-    const clearPad = (x, z) => clearOf(x, z, 1.05) && obstacles.every(([a, b]) => Math.abs(a - x) > .9 || Math.abs(b - z) > .75);
-    [[[[-4.7, 2.7], [-4.95, 2.8], [-4.45, 2.85], [-5.1, 2.95], [-4.2, 2.9]], 0x55595f], [[[-8.8, -38.6], [-8.2, -38.8]], 0x8b6b45], [[[34.7, -8.9], [35.1, -9.5], [35.3, -8.7], [34.6, -10]], 0x44484d]].forEach(([cands, col], i) => {
-      const [x, z] = cands.find(([a, b]) => clearPad(a, b)) || cands[0];
-      const pad = box(1.36, .02, 1.05, mat(col, {roughness: 1})); pad.position.set(x, .012, z); pad.castShadow = false; scene.add(pad);
-      [-.65, 0, .65].forEach(dx => { const ln = box(.035, .006, .9, lineM); ln.position.set(x + dx, .025, z); scene.add(ln); });
-      const car = new THREE.Group(), body = box(.3, .16, .56, mat(carCols[i])); body.position.y = .13; car.add(body);
-      const cab = box(.27, .13, .3, mat(0x23272d)); cab.position.set(0, .27, -.03); car.add(cab);
-      for (const [wx, wz] of [[-.15, -.18], [.15, -.18], [-.15, .18], [.15, .18]]) { const w = cyl(.055, .04, mat(0x1d1f22), 10); w.rotation.z = Math.PI / 2; w.position.set(wx, .055, wz); car.add(w); }
-      car.position.set(x + (i % 2 ? .33 : -.33), .02, z); scene.add(car);
-      keepOut.push([x, z, 1.1]);
-    });
-  }
   for (let n = 0, tries = 0; n < LAYOUT.trees && tries < 1500; tries++) {
     const r0 = rnd(), tb = LAYOUT.tables[r0 < .45 ? 0 : r0 < .65 ? 1 : 2], x = tb.cx + (rnd() - .5) * (tb.w - 1.6), z = tb.cz + (rnd() - .5) * (tb.d - 1.6);
     if (!onTable(x, z) || !clearOf(x, z, 1.35) || keepOut.some(([a,b,r]) => Math.hypot(x-a, z-b) < r)) continue;
@@ -1037,6 +1080,8 @@ function start(saved) {
   function prune(tr) { const h = tr.T.hist; while (h.length > 2 && h[1].odo < tr.T.odo - tr.LEN - 3) h.shift(); }
 
   // walk this train's coming route (as the switches are set now) and report the first spot another train's car is on
+  // the hi-rail pickup joins the trains' view of the railway while it is on the rails or on a crossing
+  const railTruck = {on: false, proxy: null, both: null}, railUsers = () => railTruck.on ? railTruck.both : trains;
   function blockAhead(tr, dist) {
     let seg = segs[tr.T.seg], s = tr.T.s;
     for (let d = .5; d <= dist; d += .5) {
@@ -1056,7 +1101,7 @@ function start(saved) {
       else if (ns >= seg.len) { const to = segs[seg.to]; ns = (seg.sTo + ns - seg.len) % to.len; seg = to; }
       s = ns;
       const p = seg.curve.getPointAt(seg.loop ? wrap(s / seg.len) : Math.min(1, s / seg.len));
-      for (const o of trains) {
+      for (const o of railUsers()) {
         if (o === tr) continue;
         // a train standing on another depot road is beside this one, not in its way
         if (o.vel === 0 && seg.id.startsWith('depot') && !occupies(o, seg.id) && depotRoads.some(r => occupies(o, r.id))) continue;
@@ -1204,7 +1249,7 @@ function start(saved) {
     if (tr.electric && tr.batt <= .02 && tr.T.seg !== 'inner') { want = Math.min(want, 6 * KMH); msg = 'battery flat, creeping on reserve'; }
     const blk = blockAhead(tr, Math.max(SAFE_GAP + 4, tr.vel * tr.vel / (2 * DEC) + SAFE_GAP + 3));
     const room = blk ? blk.d - (blk.o.parked || blk.o.T.seg.startsWith('depot') ? 1.4 : SAFE_GAP) : Infinity;   // keep a safe distance behind the train ahead (closer in the depot)
-    if (blk) { want = Math.min(want, Math.sqrt(2 * DEC * Math.max(0, room))); if (want < cruise * .7) msg = 'waiting for the ' + blk.o.name + ' train'; }
+    if (blk) { want = Math.min(want, Math.sqrt(2 * DEC * Math.max(0, room))); if (want < cruise * .7) msg = blk.o.isTruck ? 'waiting for the pickup' : 'waiting for the ' + blk.o.name + ' train'; }
     const nx = (state.stops || state.park || (tr.service && tr.job === 'rest')) ? nextStop(tr) : null;
     if (nx && nx.d < room) {
       want = Math.min(want, Math.sqrt(2 * DEC * nx.d));
@@ -1267,7 +1312,7 @@ function start(saved) {
       if (seg.loop) ns %= seg.len; else if (ns >= seg.len) { const to = segs[seg.to]; ns = (seg.sTo + ns - seg.len) % to.len; seg = to; }
       s = ns;
       const p = seg.curve.getPointAt(seg.loop ? wrap(s / seg.len) : Math.min(1, s / seg.len));
-      for (const o of trains) for (const c of o.cars) if (Math.hypot(c.position.x - p.x, c.position.z - p.z) < 1.05) return d;
+      for (const o of railUsers()) for (const c of o.cars) if (Math.hypot(c.position.x - p.x, c.position.z - p.z) < 1.05) return d;
     }
     return Infinity;
   }
@@ -1275,6 +1320,173 @@ function start(saved) {
   function updateSignals() { for (const g of signals) { const d = trainAhead(g.seg, g.s, BLOCK * 2), a = d <= BLOCK ? 2 : d <= BLOCK * 2 ? 1 : 0; if (a !== g.aspect) { g.aspect = a; g.m.color.setHex(ASPECT[a]); } } }
   let sigT = 0;
 
+  // ---------- the hi-rail pickup: Ringhallow's one road vehicle. It drives the roads between the Thinking Houses and the Store
+  // and parks at each, giving way at every level crossing; every other trip it sets its guide wheels down at a crossing and
+  // runs a lap of a loop like a little train, signals and all, then lifts off and drives on ----------
+  const truck = (() => {
+    const g = new THREE.Group(), white = mat(0xf1efe8), orange = mat(0xe8762a), dark = mat(0x23272d), steelM = mat(0x9aa0a8, {metalness: .6, roughness: .4});
+    const add = (m, x, y, z) => { m.position.set(x, y, z); g.add(m); return m; };
+    add(box(.84, .06, .34, black), 0, .13, 0);
+    add(box(.34, .24, .4, white), .1, .3, 0);   // cab
+    add(box(.2, .13, .4, white), .36, .225, 0);   // hood
+    add(box(.02, .11, .36, dark), .27, .36, 0);   // windscreen
+    [-1, 1].forEach(sg => add(box(.22, .1, .02, dark), .1, .36, sg * .2));
+    [-1, 1].forEach(sg => add(box(.85, .035, .02, orange), 0, .2, sg * .205));   // works stripe
+    add(box(.42, .03, .38, white), -.22, .17, 0);   // bed
+    [-1, 1].forEach(sg => add(box(.42, .1, .03, white), -.22, .24, sg * .19));
+    add(box(.03, .1, .4, white), -.42, .24, 0);
+    add(box(.08, .08, .36, steelM), -.06, .24, 0);   // toolbox across the bed
+    const beaconM = new THREE.MeshBasicMaterial({color: 0x6b4a1c}); add(new THREE.Mesh(new THREE.BoxGeometry(.07, .05, .12), beaconM), .1, .445, 0);
+    const lampM = new THREE.MeshBasicMaterial({color: 0xfff2b0}); [-.13, .13].forEach(z => add(new THREE.Mesh(new THREE.SphereGeometry(.03, 8, 6), lampM), .465, .22, z));
+    const wheels = [[.27, -.19], [.27, .19], [-.27, -.19], [-.27, .19]].map(([x, z]) => { const pv = new THREE.Group(); pv.position.set(x, .09, z); const w = cyl(.09, .06, black, 14); w.rotation.x = Math.PI / 2; pv.add(w); g.add(pv); return pv; });
+    const guides = [.5, -.5].map(x => { const gw = new THREE.Group(); gw.position.set(x, .07, 0); const arm = box(.07, .04, .47, steelM); arm.position.y = .1; gw.add(arm);
+      [-.22, .22].forEach(z => { const w = cyl(.045, .03, steelM, 12); w.rotation.x = Math.PI / 2; w.position.set(0, .045, z); gw.add(w); }); g.add(gw); return gw; });
+    scene.add(g);
+    return {g, wheels, guides, beaconM, moves: [], mi: 0, d: 0, vel: 0, t: 0, trip: 0, at: 'hill', status: '', onRail: false, rail: null};
+  })();
+  railTruck.proxy = {name: 'pickup', isTruck: true, cars: [truck.g], parked: false, vel: 0, LEN: 1, T: {seg: 'truck', hist: []}};
+  railTruck.both = [...trains, railTruck.proxy];
+  { const T = truck, V = (x, z) => new THREE.Vector3(x, 0, z), groundY = (x, z) => { const d = trackDist(x, z); return d < .44 ? .14 : d > .58 ? .014 : .14 + (.014 - .14) * (d - .44) / .14; };
+    // a path: points every ~5 cm, with running length, ride height, and the stretches where a train could reach the pickup
+    const path = (pts, rev = false, speed = 'road') => {
+      const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
+      const ys = pts.map(p => groundY(p.x, p.z)), hot = pts.map(p => trackDist(p.x, p.z) < .8), zones = [];
+      for (let i = 0; i < pts.length; i++) if (hot[i] && (!i || !hot[i - 1])) { let j = i; while (j + 1 < pts.length && hot[j + 1]) j++; let c = i, cd = 9; for (let k = i; k <= j; k++) { const d = trackDist(pts[k].x, pts[k].z); if (d < cd) { cd = d; c = k; } } zones.push({d0: cum[i], d1: cum[j], p: pts[c]}); i = j; }
+      zones.forEach(z => { if (z.d0 < .02) z.go = true; });   // a path that starts on the rails is already committed
+      return {k: 'path', pts, cum, ys, L: cum[cum.length - 1], rev, speed, zones};
+    };
+    const at = (P, d, out) => { d = Math.max(0, Math.min(P.L, d)); let lo = 0, hi = P.cum.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P.cum[m] <= d) lo = m; else hi = m; }
+      const f = P.cum[hi] > P.cum[lo] ? (d - P.cum[lo]) / (P.cum[hi] - P.cum[lo]) : 0; out.copy(P.pts[lo]).lerp(P.pts[hi], f); out.y = P.ys[lo] + (P.ys[hi] - P.ys[lo]) * f; return out; };
+    const S = (k, from, to) => { const r = ROADS[k], n = Math.ceil(r.L / .05), a = []; for (let i = 0; i <= n; i++) a.push(r.curve.getPointAt(i / n));
+      const near = q => { let bi = 0, bd = 1e9; a.forEach((p, i) => { const d = (p.x - q[0]) ** 2 + (p.z - q[1]) ** 2; if (d < bd) { bd = d; bi = i; } }); return bi; };
+      const i = from ? near(from) : 0, j = to ? near(to) : a.length - 1; return i <= j ? a.slice(i, j + 1) : a.slice(j, i + 1).reverse(); };
+    const first = k => ROADS[k].pts[0], last = k => ROADS[k].pts[ROADS[k].pts.length - 1];
+    const smooth = pts => { const c = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), n = Math.max(2, Math.ceil(c.getLength() / .05)); return c.getSpacedPoints(n); };
+    const arc = (cu, cv, r, a0, a1, P) => { const o = [], n = 16; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; o.push(P.w(cu + r * Math.cos(a), cv + r * Math.sin(a))); } return o; };
+    // in at a car park: up the apron and nose-first into the left bay. Out: back out swinging round, then forward to the road
+    const BAY = [1.4, -.32];
+    const padIn = P => path(smooth([[0, 0], [.35, 0], [.7, -.12], [1, -.3], [1.2, -.32], [1.4, -.32]].map(([u, v]) => P.w(u, v))), false, 'pad');
+    const padOut = P => [path([P.w(1.4, -.32), ...arc(1.25, .13, .45, -Math.PI / 2, -Math.PI, P)], true, 'pad'),
+      path(smooth([...arc(.35, .13, .45, 0, -Math.PI / 2, P), P.w(.15, -.18), P.w(0, 0)]), false, 'pad')];
+    const ROUTE = [
+      ['hill', 'hall', () => [...S('hill', null, first('wyeN')), ...S('wyeN'), ...S('gravel'), ...S('paved')]],
+      ['hall', 'store', () => [...S('spurA', last('spurA'), first('spurA')), ...S('spur')]],
+      ['store', 'pods', () => [...S('spur', last('spur'), first('spur')), ...S('spurB'), ...S('paved', last('spurB'), first('paved')), ...S('gravel', last('gravel'), first('gravel')), ...S('wyeS'), ...S('hill', last('wyeS'), last('hill'))]],
+      ['pods', 'hill', () => S('hill', last('hill'), first('hill'))]
+    ];
+    const PARK = {hill: 14, hall: 10, store: 9, pods: 10};
+    // where a road crosses a loop: the index along the road nearest the rails, and the loop position there
+    function railSpot(pts, id) {
+      const seg = segs[id], n = Math.ceil(seg.len / .05), sp = []; for (let i = 0; i <= n; i++) sp.push(seg.curve.getPointAt(Math.min(1, i / n)));
+      for (let i = 0; i < pts.length; i++) { let bd = 9, bs = 0; for (let k = 0; k < sp.length; k++) { const p = sp[k]; if (Math.abs(p.x - pts[i].x) > .2 || Math.abs(p.z - pts[i].z) > .2) continue; const d = Math.hypot(p.x - pts[i].x, p.z - pts[i].z); if (d < bd) { bd = d; bs = k; } }
+        if (bd < .06) return {i, s: bs * seg.len / n}; }
+      return null;
+    }
+    function planTrip() {
+      const [from, to, roadFn] = ROUTE[T.trip % ROUTE.length], A = PADS[from], B = PADS[to];
+      const road = roadFn(), lapOn = T.trip % 8 === 0 ? 'inner' : T.trip % 8 === 7 ? 'outer' : null;   // a lap of the inner loop leaving the Hill House, the outer coming home
+      const out = padOut(A), moves = [{...out[0], msg: 'leaving ' + A.name}, {...out[1], msg: 'leaving ' + A.name}];
+      const spot = lapOn && railSpot(road, lapOn), to_ = {msg: 'to ' + B.name};
+      if (spot) {
+        moves.push({...path(road.slice(0, spot.i + 1)), ...to_, stopAtEnd: true});
+        moves.push({k: 'rail', seg: lapOn, s0: spot.s, ph: 'wait', t: 0});
+        moves.push({...path(road.slice(spot.i)), ...to_});
+      } else moves.push({...path(road), ...to_});
+      moves.push({...padIn(B), msg: 'parking at ' + B.name, stopAtEnd: true}, {k: 'park', t: PARK[to], at: to});
+      T.moves = moves; T.mi = 0; T.d = 0; T.trip++;
+    }
+    const CRUISE = {road: () => Math.min(30, state.speed * .65) * KMH, pad: () => 5 * KMH, rail: () => Math.min(40, state.speed * .8) * KMH};
+    const TACC = .8, TDEC = 1.1, pa = new THREE.Vector3(), pb = new THREE.Vector3(), pc = new THREE.Vector3();
+    const pose = (x, y, z, h) => { T.g.position.set(x, y, z); T.g.rotation.set(0, -h, 0); };
+    const spin = ds => T.wheels.forEach(w => w.rotation.z -= ds / .09);
+    const headOf = (P, d) => { at(P, d + .15, pa); at(P, d - .15, pb); return Math.atan2(pa.z - pb.z, pa.x - pb.x) + (P.rev ? Math.PI : 0); };
+    // a train that could reach this spot soon: any car close by, or a train heading for it within a few car lengths
+    const head = new THREE.Vector3(), tail = new THREE.Vector3();
+    function trainNear(p, r1 = 2.4, r2 = 8) {
+      for (const tr of trains) {
+        if (tr.cars.some(c => Math.hypot(c.position.x - p.x, c.position.z - p.z) < r1)) return tr;
+        if (tr.vel < .02) continue;
+        posAt(tr, tr.T.odo + .6, head); posAt(tr, tr.T.odo - .6, tail);
+        const dx = p.x - head.x, dz = p.z - head.z, dist = Math.hypot(dx, dz);
+        if (dist < r2 && dx * (head.x - tail.x) + dz * (head.z - tail.z) > 0) return tr;
+      }
+      return null;
+    }
+    // a lap: the pickup's spot on its loop, and the first train car within `dist` ahead of it along the loop
+    const railPos = (id, s, out) => { const sg = segs[id]; return out.copy(sg.curve.getPointAt(wrap(s / sg.len))); };
+    const railHead = (id, s) => { const sg = segs[id], t = sg.curve.getTangentAt(wrap(s / sg.len)); return Math.atan2(t.z, t.x); };
+    function railBlock(id, s, dist) {
+      for (let d = .5; d <= dist; d += .5) { railPos(id, s + d, pc); for (const tr of trains) for (const c of tr.cars) if (Math.hypot(c.position.x - pc.x, c.position.z - pc.z) < 1.05) return {d, tr}; }
+      return null;
+    }
+    const lerpAng = (a, b, f) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * f;
+    function step(dt) {
+      if (!T.moves.length || T.mi >= T.moves.length) planTrip();
+      const m = T.moves[T.mi], next = T.moves[T.mi + 1];
+      T.onTrack = false;
+      if (m.k === 'park') {
+        const P = PADS[m.at]; T.status = 'parked at ' + P.name; T.at = m.at;
+        const p = P.w(...BAY); pose(p.x, .014, p.z, P.ang); T.vel = 0;
+        if ((m.t -= dt) <= 0) { T.mi++; T.d = 0; }
+        return;
+      }
+      if (m.k === 'rail') return stepRail(m, dt);
+      // along a path: ease to the cruise, slow for what follows, and give way at level crossings
+      const cruise = CRUISE[m.speed](), vEnd = m.stopAtEnd || !next || next.k !== 'path' || next.rev !== m.rev ? 0 : CRUISE[next.speed]();
+      let stopAt = m.L, vStop = vEnd, msg = m.msg;
+      for (const z of m.zones) {
+        if (m.rev) break;   // reversing in a car park never meets the railway
+        if (T.d > z.d0 + .01 || z.go) continue;
+        const brake = T.vel * T.vel / (2 * TDEC) + .3;
+        if (z.d0 - T.d > brake + 1.5) break;
+        if (!trainNear(z.p)) { z.go = true; continue; }
+        stopAt = z.d0; vStop = 0; msg = 'waiting at the crossing'; break;
+      }
+      const room = Math.max(0, stopAt - T.d);
+      const want = Math.min(cruise, Math.sqrt(vStop * vStop + 2 * TDEC * room));
+      T.vel = want > T.vel ? Math.min(want, T.vel + TACC * dt) : want;
+      let ds = Math.min(T.vel * dt, room); if (room < .002 && vStop === 0) { ds = room; T.vel = 0; }
+      T.d += ds; spin(m.rev ? -ds : ds);
+      at(m, T.d, pa); pose(pa.x, pa.y, pa.z, headOf(m, T.d));
+      T.onTrack = m.zones.some(z => T.d > z.d0 + .01 && T.d < z.d1 + .3);
+      T.status = msg;
+      if (T.d >= m.L - .002) { T.mi++; T.d = 0; }
+    }
+    function stepRail(m, dt) {
+      const sg = segs[m.seg], name = m.seg === 'inner' ? 'the inner loop' : 'the outer loop', guide = y => T.guides.forEach(g => g.position.y = y);
+      T.onTrack = true;
+      if (m.ph === 'wait') {   // standing on the crossing; trains behind are held by its signal, so only wait for one right ahead to clear
+        T.status = 'onto ' + name; railPos(m.seg, m.s0, pa);
+        if (!railBlock(m.seg, m.s0, 3)) { m.ph = 'down'; m.t = 0; m.from = {p: T.g.position.clone(), h: -T.g.rotation.y}; }
+        return;
+      }
+      if (m.ph === 'down' || m.ph === 'up') {   // turn on the crossing, guide wheels down (or up again), 1.6 s
+        m.t += dt; const f = Math.min(1, m.t / 1.6), e = f * f * (3 - 2 * f);
+        const rp = railPos(m.seg, m.s0, pa), rh = railHead(m.seg, m.s0);
+        if (m.ph === 'down') { pose(m.from.p.x + (rp.x - m.from.p.x) * e, m.from.p.y + (.158 - m.from.p.y) * e, m.from.p.z + (rp.z - m.from.p.z) * e, lerpAng(m.from.h, rh, e)); guide(.07 * (1 - e)); T.status = 'onto ' + name; }
+        else { const nx = T.moves[T.mi + 1], q = at(nx, 0, pb), qh = headOf(nx, 0); pose(rp.x + (q.x - rp.x) * e, .158 + (q.y - .158) * e, rp.z + (q.z - rp.z) * e, lerpAng(rh, qh, e)); guide(.07 * e); T.status = 'off ' + name; }
+        if (f >= 1) { if (m.ph === 'down') { m.ph = 'run'; m.s = 0; T.vel = 0; } else { T.mi++; T.d = 0; T.onRail = false; } }
+        T.onRail = true; return;
+      }
+      // the lap itself: like a train, keep a safe gap behind whatever is ahead, and come to a stand back on the crossing
+      const cruise = CRUISE.rail(), blk = railBlock(m.seg, m.s0 + m.s, Math.max(SAFE_GAP + 4, T.vel * T.vel / (2 * TDEC) + SAFE_GAP + 3));
+      const room = Math.max(0, sg.len - m.s);
+      let want = Math.min(cruise, Math.sqrt(2 * TDEC * room)), msg = 'lap of ' + name;
+      if (blk) { want = Math.min(want, Math.sqrt(2 * TDEC * Math.max(0, blk.d - SAFE_GAP))); if (want < cruise * .7) msg = 'waiting for ' + blk.tr.name; }
+      T.vel = want > T.vel ? Math.min(want, T.vel + TACC * dt) : want;
+      const ds = Math.min(T.vel * dt, room); m.s += ds; spin(ds);
+      railPos(m.seg, m.s0 + m.s, pa); pose(pa.x, .158, pa.z, railHead(m.seg, m.s0 + m.s));
+      T.status = msg; T.onRail = true;
+      if (room - ds < .003) { m.ph = 'up'; m.t = 0; T.vel = 0; }
+    }
+    T.step = step; T.moves = [{k: 'park', t: 6, at: 'hill'}];
+  }
+  function stepTruck(dt) {
+    truck.step(dt);
+    railTruck.on = truck.onTrack; railTruck.proxy.vel = truck.vel;
+    truck.beaconM.color.setHex(truck.onRail && Math.floor(clock * 3) % 2 ? 0xffb020 : 0x6b4a1c);
+  }
+  stepTruck(0);
   // ---------- smoke puffs ----------
   const puffs = [], puffM = new THREE.MeshStandardMaterial({color:0xeeeeee, transparent:true, opacity:.6, roughness:1});
   const stackWorld = new THREE.Vector3();
@@ -1478,6 +1690,7 @@ function start(saved) {
       const pts = []; for (let x = tr.T.odo; x >= tr.T.odo - tr.LEN; x -= .4) { posAt(tr, x, pq); pts.push([pq.x, pq.z]); }
       dctx.shadowColor = '#ff4d3d'; dctx.shadowBlur = 8; stroke(pts, 5, '#ff4d3d'); dctx.shadowBlur = 0;
     }
+    if (railTruck.on) { const p = truck.g.position; dctx.beginPath(); dctx.arc(dX(p.x), dY(p.z), 4, 0, 7); dctx.fillStyle = '#ffb020'; dctx.shadowColor = '#ffb020'; dctx.shadowBlur = 8; dctx.fill(); dctx.shadowBlur = 0; }
     for (const sw of switches) {
       const x = dX(sw.p0.x), y = dY(sw.p0.z);
       dctx.beginPath(); dctx.arc(x, y, 5.5, 0, 7); dctx.fillStyle = sw.cross ? '#f0a030' : '#46c46a'; dctx.shadowColor = dctx.fillStyle; dctx.shadowBlur = 10; dctx.fill(); dctx.shadowBlur = 0;
@@ -1502,6 +1715,7 @@ function start(saved) {
       const busy = trains.find(o => !o.parked && inBlock(o, l)), waiting = trains.find(o => o !== busy && /waiting for/.test(o.status || '') && o.T.seg === l.from && (l.manual ? l.cross : wantsBranch(o, l)));
       rows.push([busy ? '#ff4d3d' : '#46c46a', l === eastLink ? 'Bridge' : 'Lake line', busy ? busy.name + ' on it' + (waiting ? ' · ' + waiting.name + ' waits' : '') : 'free']);
     }
+    rows.push([truck.onRail ? '#ffb020' : '#d9d2c3', 'Pickup', truck.status]);
     // every row keeps a fixed height (trains get a second line for their live message, held empty when there is none),
     // so the panel never changes size; the battery trains get a little meter
     const html = rows.map((r, i) => '<li class="' + (i < trains.length ? 'tr' : 'blk') + '"><i></i><b></b><span><span class="d"></span><span class="m"></span></span><span class="meter"><s></s></span></li>').join('');
@@ -1536,6 +1750,7 @@ function start(saved) {
     if (state.running) {
       for (const tr of trains) drive(tr, dt);
       afterDrive(dt);
+      stepTruck(dt);
       for (const tr of trains) {
         if (tr.panto) {   // electric under the wire on the inner loop, diesel everywhere else
           const want = tr.T.seg === 'inner' ? 1 : 0;
