@@ -1,0 +1,3 @@
+[submodule "docs/railspike"]
+	path = docs/railspike
+	url = https://github.com/rlspk/railspike.git
