@@ -4,7 +4,7 @@ Coordination record for bringing Ringhallow to life: plants, animals, the town's
 
 ## Resume here
 
-Next: item 2 `wildlife_meadows` (staged), [Step 2](./wildlife_meadows/wildlife_meadows_step2_feature_description.md), written 2026-12-26; waiting for "Approved Step 2". Step 1 is approved: Option D (sow on a working lap), with a list of places the train doesn't sow. PR #1 (item 1) is merged. PR #2 (this checklist, and item 2's Steps 1 and 2) is open; until it merges, work from `docs/town_life_epic`, then from `main`. Last session: 2026-12-26.
+Next: item 2 `wildlife_meadows` (staged), [Step 3](./wildlife_meadows/wildlife_meadows_step3_development_plan.md), written 2026-12-26; waiting for "Approved Step 3". Steps 1 and 2 are approved: Option D (sow on a working lap), with a list of places the train doesn't sow. PR #1 (item 1) is merged. PR #2 (this checklist, and item 2's Steps 1 to 3) is open; until it merges, work from `docs/town_life_epic`, then from `main`. Last session: 2026-12-26.
 
 ## Reuse inventory
 
@@ -26,7 +26,7 @@ Read at `06e2a43` (main) and `cc4c20b` (`feat/pollinator_plants`). Each item re-
 - [x] **1. `pollinator_plants`** (one-shot) — static wildflower meadows round the Stones, in the road wye, on the hill, by the lake at Lakeside, and between the Grove Pods. [Record](./pollinator_plants/pollinator_plants_one_shot.md)
   - Status: built 2026-12-26 · PR [#1](https://github.com/gulkily/v3-toy-trains/pull/1) · merged 2026-12-26 · live page updated 2026-12-26 · checked — · accepted —
 - [ ] **2. `wildlife_meadows`** (staged) — the Service train sometimes sows the lineside verges, which then grow and flower; homes for the animals agreed on 2026-12-26. [Step 1](./wildlife_meadows/wildlife_meadows_step1_solution_assessment.md)
-  - Status: Step 1 approved 2026-12-26 · Step 2 written 2026-12-26; awaiting approval
+  - Status: Step 1 approved 2026-12-26 · Step 2 approved 2026-12-26 · Step 3 written 2026-12-26; awaiting approval
 - [ ] **3. `day_night`** (staged) — day and night on the layout, so the station lamps, cab lamps and night animals have a time to shine.
 - [ ] **4. `moving_animals`** (staged) — bats round the bridges, swallows over the stations, a hedgehog through a culvert, the owl hunting the verges, ducks and moorhens at their house. Waits on items 2 and 3.
 - [ ] **5. `weekly_standup`** (staged) — once a town "week", at lunchtime, the dispatcher calls Park all. The pickup parks at the Depot Hall, and the crews meet over lunch at the East End Store. Build the space only: a long table and benches against the Store's warm wall. No figures.
