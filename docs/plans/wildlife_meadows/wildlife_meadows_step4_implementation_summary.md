@@ -24,3 +24,14 @@ The scripts stay outside the repo. They open a copy of the page in a test browse
 - Notes: the crossing code keeps its own, slightly wider car-park check, as before.
 
 *— Claude · 2026-12-26 UTC · Model: claude-opus-5-6*
+
+## Stage 2 - Lineside verges
+
+- Changes: verges on both sides of the outer loop, inner loop, lake line and depot table line, in 1-unit stretches. Nine short runs are in flower when the page opens. The home positions are listed, so the verges leave room for them.
+- Verification:
+  - Every plant was checked against Step 1's "doesn't sow" list with a separate script. None breaks a rule. Passed.
+  - Object list: nothing existing moved; three new grouped objects hold all the verges. Passed.
+  - Frame time with every verge in full flower was 15% over the baseline at first, above the 10% limit. Removing hidden end caps from stems and tufts, and trimming each patch from 20 plants to 17, brought it under. Passed; see Stage 8 for the final figure.
+- Notes: verges are placed after the trees and signals, with their own random numbers. The end caps were also removed from item 1's meadow stems; they look the same.
+
+*— Claude · 2026-12-26 UTC · Model: claude-opus-5-6*

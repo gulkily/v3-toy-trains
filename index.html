@@ -817,8 +817,8 @@ function start(saved) {
   // a plant is {x, y, z, h, s, col, rx, ry, rz}; each kind draws as one instanced mesh. `up` is how far it has grown (0 to 1), `open` how far its flower has opened
   const plantPose = new THREE.Object3D(), plantCol = new THREE.Color();
   const PLANTS = {
-    stem: {geo: new THREE.CylinderGeometry(.006, .008, 1, 4), m: mat(0x4f7a32), pose: (p, up) => { plantPose.position.set(p.x, p.y + p.h * up / 2, p.z); plantPose.scale.set(1, p.h * up, 1); }},
-    tuft: {geo: new THREE.ConeGeometry(.045, .08, 5), m: mat(0x4a7a34, {flatShading: true}), pose: (p, up) => { plantPose.position.set(p.x, p.y + .03 * p.s * up, p.z); plantPose.scale.setScalar(p.s * up); }},
+    stem: {geo: new THREE.CylinderGeometry(.006, .008, 1, 3, 1, true), m: mat(0x4f7a32), pose: (p, up) => { plantPose.position.set(p.x, p.y + p.h * up / 2, p.z); plantPose.scale.set(1, p.h * up, 1); }},
+    tuft: {geo: new THREE.ConeGeometry(.045, .08, 5, 1, true), m: mat(0x4a7a34, {flatShading: true}), pose: (p, up) => { plantPose.position.set(p.x, p.y + .03 * p.s * up, p.z); plantPose.scale.setScalar(p.s * up); }},
     head: {geo: new THREE.IcosahedronGeometry(.032, 0), m: mat(0xffffff, {roughness: .8}), pose: (p, up, open) => { plantPose.position.set(p.x, p.y + p.h * up, p.z); plantPose.scale.set(p.s * open, p.s * .8 * open, p.s * open); }}
   };
   function posePlant(im, kind, p, i, up, open) { plantPose.rotation.set(p.rx, p.ry, p.rz); PLANTS[kind].pose(p, up, open); plantPose.updateMatrix(); im.setMatrixAt(i, plantPose.matrix); }
@@ -1382,6 +1382,64 @@ function start(saved) {
     for (const l of links) if (!l.road || l.road === 1) place(l.from, l.sFrom - 2.2);   // ahead of every switch
     for (const id of ['outer', 'inner', ...links.filter(l => l.J).map(l => l.id)]) { const S = segs[id]; for (let s = 3; s < S.len - 2; s += 9) place(id, s); }
   }
+  // ---------- lineside verges: wildflowers beside the running lines, kept in 1-unit stretches the Service train sows ----------
+  // they come after the trees and signals, with their own random numbers, so nothing else on the layout moves
+  let vsd = 20261226;
+  const vrnd = () => (vsd = vsd * 16807 % 2147483647) / 2147483647;
+  // where the animals' homes stand; the verges leave room for the ones beside the line
+  const HOMES_AT = {
+    owl: [8.5, 5.9], owlStrip: {x: [4.5, 12.6], z: [5, 7.6]},   // rough grass kept plain in front of the owl box, to hunt over
+    culverts: [['outer', [-3.2, 8]], ['inner', [5, -4]], ['lake', [-3.85, -29]], ['east', [30, 0]]],
+    bees: [[-2.9, 5.9], [-1.9, -34.9], [-9, -38.4]],
+    fox: [-7.9, -26.7], duck: [3, -32.3], logs: [9.6, -27.05]
+  };
+  const VERGE = 1, verges = {};   // stretches by 'line:number', each {plants, right, left}
+  { const yard = []; for (const r of depotRoads) { const S = segs[r.id]; for (let s = 4; s < S.len - 4; s += .3) yard.push(S.curve.getPointAt(s / S.len)); }
+    const culverts = HOMES_AT.culverts.map(([id, at]) => segs[id].curve.getPointAt(nearestU(segs[id].curve, at)));
+    const M = LAYOUT.monument, K = LAYOUT.lake, W = HOMES_AT.owlStrip, near = (list, x, z, r) => list.some(p => Math.hypot(p.x - x, p.z - z) < r);
+    const stands = switches.map(l => l.lamp.parent.position);
+    const onPlatform = (x, z) => stationViews.some(s => { const L = LAYOUT.stations.find(q => q.name === s.name); if (!L) return false;
+      const dx = x - s.x, dz = z - s.z, a = dx * s.tx + dz * s.tz, v = dx * s.nx + dz * s.nz; return Math.abs(a) < L.len / 2 + .3 && v > -.9 && v < (L.island ? 3.2 : 1.5); });
+    // the places the train doesn't sow
+    const sowable = (x, z, q) => onTable(x, z, .3) && trackDist(x, z) > .62 && !onPlatform(x, z) && !onPad(x, z)
+      && !nearRoad(x, z, RW / 2 + .6)   // roads, and a gap each side of a crossing so the pickup can see trains
+      && !near(yard, x, z, 1.3) && Math.hypot(x - D.shed.x, z - D.shed.z) > 4   // the depot yard
+      && ((x - K.x) / (K.rx + .65)) ** 2 + ((z - K.z) / (K.rz + .65)) ** 2 > 1   // the lake and its shore
+      && !near(culverts, x, z, .95) && !(x > W.x[0] && x < W.x[1] && z > W.z[0] && z < W.z[1])
+      && !(Math.hypot(q.x - M.x, q.z - M.z) < 3.8 && Math.hypot(x - M.x, z - M.z) < Math.hypot(q.x - M.x, q.z - M.z))   // the Stones' side of the bend
+      && patches.every(([a, b, r]) => Math.hypot(a - x, b - z) > r + .1) && HOMES_AT.bees.every(([a, b]) => Math.hypot(a - x, b - z) > .9)
+      && obstacles.every(([a, b]) => Math.hypot(a - x, b - z) > .16) && !near(stands, x, z, .3) && !near(signals, x, z, .14)
+      && Math.hypot(x - 32, z + 9.5) > 2.3 && Math.hypot(x - LAYOUT.store.x, z - LAYOUT.store.z) > 2.2 && ((x + 6) / 3.1) ** 2 + (z / 2.4) ** 2 > 1;
+    const centres = [], clamp = (S, s) => S.loop ? wrap(s / S.len) : Math.max(0, Math.min(1, s / S.len));
+    for (const id of ['outer', 'inner', 'lake', 'east']) { const S = segs[id];
+      for (let b = 0; b < S.len / VERGE; b++) { const V = verges[id + ':' + b] = {plants: [], id, b};
+        for (const side of [-1, 1]) {
+          if (vrnd() < .2) continue;   // a gap here and there
+          const s = (b + vrnd()) * VERGE, off = .78 + vrnd() * .32, kind = Math.floor(vrnd() * FLOWERS.length), u = clamp(S, s);
+          const q = S.curve.getPointAt(u), tg = S.curve.getTangentAt(u);
+          const cx = q.x - tg.z * side * off, cz = q.z + tg.x * side * off;
+          if (!sowable(cx, cz, q) || centres.some(c => Math.hypot(c[0] - cx, c[1] - cz) < .5)) continue;   // lines that run side by side share one verge
+          centres.push([cx, cz]);
+          for (let k = 0; k < 17; k++) {
+            const a = vrnd() * Math.PI * 2, r = .45 * Math.sqrt(vrnd()), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+            const h = .06 + vrnd() * .09, tuft = vrnd() < .3, stray = vrnd() < .15, any = Math.floor(vrnd() * FLOWERS.length), turn = [vrnd(), vrnd(), vrnd(), vrnd()];
+            if (!sowable(x, z, q)) continue;
+            V.plants.push({x, y: 0, z, side, h, tuft, s: tuft ? .7 + turn[0] * .7 : kind === GOLDENROD ? 1.35 : 1, col: FLOWERS[stray ? any : kind], turn, last: vrnd()});
+          }
+        }
+      }
+    }
+  }
+  // each plant gets its place in the grouped meshes; `up` and `open` say how far it has grown
+  const vergeMesh = {}, vergeList = {stem: [], tuft: [], head: []};
+  for (const V of Object.values(verges)) for (const p of V.plants) { p.at = {}; const [a, b, c, d] = p.turn, put = (kind, o) => { p.at[kind] = vergeList[kind].length; vergeList[kind].push({...p, ...o}); };
+    if (p.tuft) put('tuft', {rx: 0, ry: a * 3, rz: 0}); else { put('stem', {rx: (a - .5) * .2, ry: 0, rz: (b - .5) * .2}); put('head', {rx: c * 3, ry: d * 3, rz: 0}); } }
+  for (const kind in vergeList) vergeMesh[kind] = plantMesh(kind, vergeList[kind], 0, 0);
+  function growPlant(p, up, open) { for (const kind in p.at) posePlant(vergeMesh[kind], kind, vergeList[kind][p.at[kind]], p.at[kind], up, open); }
+  // a few stretches are in flower when the page opens
+  const FLOWERING = {outer: [[4, 9], [38, 44], [62, 66]], inner: [[8, 13], [30, 34]], lake: [[30, 36], [58, 63]], east: [[30, 36]]};
+  for (const id in FLOWERING) for (const [a, b] of FLOWERING[id]) for (let i = a; i < b; i++) for (const p of verges[id + ':' + i]?.plants || []) growPlant(p, 1, 1);
+
   // distance from a point along the track, following the switches as set, to the first train in the way (or Infinity)
   function trainAhead(segId, s0, dist) {
     let seg = segs[segId], s = s0;
