@@ -1528,6 +1528,38 @@ function start(saved) {
       [-.2, 0, .2].forEach(dz => put(g, flatPiece(new THREE.SphereGeometry(.075, 8, 5), nestM), x, 1.24, .6 + dz)); });
   }
 
+  { // the barn owl: a box on a tall post, looking out over a strip of grass that is never sown
+    const [x, z] = HOMES_AT.owl, g = homeAt(x, z);
+    put(g, cyl(.045, 1.5, darkWoodM, 8), 0, .75, -.12);
+    put(g, box(.36, .42, .3, woodM), 0, 1.5, 0); put(g, box(.46, .04, .44, darkWoodM), 0, 1.74, .03, .18);
+    put(g, flatPiece(new THREE.CircleGeometry(.085, 14), holeM), 0, 1.56, .152); put(g, box(.3, .025, .14, darkWoodM), 0, 1.42, .2);
+  }
+  // hedgehogs: small stone culverts under the line, so nobody has to cross the rails
+  for (const [id, at] of HOMES_AT.culverts) { const S = segs[id], u = nearestU(S.curve, at), q = S.curve.getPointAt(u), tn = S.curve.getTangentAt(u);
+    const g = homeAt(q.x, q.z, Math.atan2(-tn.z, tn.x));
+    [0, Math.PI].forEach(a => { const m = new THREE.Group(); m.rotation.y = a; g.add(m);
+      put(m, box(.44, .19, .07, stoneM), 0, .095, .56); put(m, box(.5, .03, .11, stoneM), 0, .2, .56);
+      put(m, flatPiece(new THREE.CircleGeometry(.115, 14, 0, Math.PI), holeM), 0, .015, .597);
+      [-1, 1].forEach(sg => put(m, box(.05, .1, .2, stoneM), sg * .2, .05, .67, 0, sg * .35)); }); }
+  // wild bees: hotels of hollow stems beside the meadows, with small bare patches of sunny ground for the kinds that dig
+  { const holes = [], soil = [];
+    HOMES_AT.bees.forEach(([x, z], i) => { const a = [0, Math.PI / 2, 0][i], g = homeAt(x, z, a);
+      [-.2, .2].forEach(dx => put(g, cyl(.022, .5, darkWoodM, 6), dx, .25, -.03));
+      put(g, box(.5, .38, .16, mat(0xc9a877)), 0, .42, 0); put(g, box(.6, .035, .28, mat(0x7c2f24)), 0, .63, .02, .12);
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) holes.push([g, -.2 + c * .08 + (r % 2 ? .015 : -.015), .29 + r * .085]);
+      [[-.5, .45, .2], [.1, .62, .26], [.6, .35, .17]].forEach(([dx, dz, r]) => put(g, flatPiece(new THREE.CircleGeometry(r, 12), earthM), dx, .012, dz, -Math.PI / 2)); });
+    const im = new THREE.InstancedMesh(new THREE.CircleGeometry(.024, 8), holeM, holes.length), o = new THREE.Object3D(), w = new THREE.Vector3();
+    holes.forEach(([g, x, y], i) => { g.updateMatrixWorld(); o.position.copy(g.localToWorld(w.set(x, y, .083))); o.rotation.y = g.rotation.y; o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); scene.add(im);
+  }
+  { // the fox: an earth in the woods, its mouth under a root
+    const [x, z] = HOMES_AT.fox, g = homeAt(x, z, .3), mound = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 7), mat(0x64803f, {flatShading: true, roughness: 1})); mound.scale.set(.75, .42, .6); mound.castShadow = mound.receiveShadow = true;
+    put(g, mound, 0, -.02, 0);
+    put(g, flatPiece(new THREE.CircleGeometry(.36, 14), earthM), .02, .012, .74, -Math.PI / 2);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(.15, .04, 5, 12, Math.PI), earthM); put(g, rim, 0, .015, .6);
+    put(g, flatPiece(new THREE.CircleGeometry(.15, 14, 0, Math.PI), holeM), 0, .015, .612);
+    put(g, cyl(.035, .6, darkWoodM, 6), .04, .24, .54, 0, .2, 1.35);
+  }
+
   // distance from a point along the track, following the switches as set, to the first train in the way (or Infinity)
   function trainAhead(segId, s0, dist) {
     let seg = segs[segId], s = s0;

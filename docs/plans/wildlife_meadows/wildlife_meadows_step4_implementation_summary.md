@@ -83,3 +83,15 @@ The scripts stay outside the repo. They open a copy of the page in a test browse
 - Notes: the Depot Hall's bat box first overlapped a louvre and moved to the end wall.
 
 *— Claude · 2026-12-26 UTC · Model: claude-opus-5-6*
+
+## Stage 7 - Homes on the land
+
+- Changes: a barn owl box over its strip of plain grass, four hedgehog culverts (outer loop, inner loop, lake line, depot table line), three bee hotels with bare patches of soil, and a fox den in the woods on the Lake Board. The bat boxes are now a lighter wood, so they show up.
+- Verification:
+  - Close screenshots of every home, and of each culvert's near and far mouths. Passed.
+  - Measured gaps from each home to trees, rails, roads, posts, signals and meadows: nothing overlaps. Culvert mouths stand 0.6 units from the middle of the track, clear of every train and the pickup. Passed.
+  - Trees: all in their old places. Event log identical, no page errors. Passed.
+  - With every verge in full flower and all homes in place, frame time is 8% above the baseline. Passed.
+- Notes: homes were placed in gaps, so no tree had to move. The fox den's mouth was first hidden inside its mound; fixed. The homes add 72 draw calls here and 85 in Stage 6.
+
+*— Claude · 2026-12-26 UTC · Model: claude-opus-5-6*
