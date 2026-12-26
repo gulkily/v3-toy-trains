@@ -4,7 +4,7 @@ Coordination record for bringing Ringhallow to life: plants, animals, the town's
 
 ## Resume here
 
-Next: item 11 `homes` (staged): [Step 1](./homes/homes_step1_solution_assessment.md) is approved (Option A). [Step 2](./homes/homes_step2_feature_description.md) is approved, picnic tables included. [Step 3](./homes/homes_step3_development_plan.md) is written and awaits Ilya's approval; nothing past it is approved. Items 1, 2, 10 and 13 are merged. Work from `main`. Last session: 2026-12-26.
+Next: Ilya reviews and merges item 11 `homes` (built on `feat/homes`; [Step 4](./homes/homes_step4_implementation_summary.md)), which also completes item 7. After that, item 15 `follow_view_fixes` is small and touches what visitors see now; item 14 `ranger_truck` is next in the order below. Items 1, 2, 10 and 13 are merged. Work from `main`. Last session: 2026-12-26.
 
 Not checked on a real phone: how smoothly it runs, and two-finger gestures under the tables.
 
@@ -48,11 +48,11 @@ Read at `06e2a43` (main) and `cc4c20b` (`feat/pollinator_plants`). Each item re-
 - [ ] **4. `moving_animals`** (staged) — bats round the bridges, swallows over the stations, a hedgehog through a culvert, the owl hunting the verges, ducks and moorhens at their house. Waits on items 2 and 3.
 - [ ] **5. `weekly_standup`** (staged) — once a town "week", at lunchtime, the dispatcher calls Park all. The pickup parks at the Depot Hall, and the crews meet over lunch at the East End Store. Build the space only: a long table and benches against the Store's warm wall. No figures.
 - [ ] **6. `drone_deliveries`** (staged) — a drone pad on the Store's roof, and drones bringing the town's necessities, including the standup lunch.
-- [ ] **7. `town_ways`** (one-shot) — add to `TOWN.md` what Ilya said about the town: drones deliver most necessities, it exports very little, its income comes from the secure datacenters, and most adults work on its infrastructure.
+- [x] **7. `town_ways`** (built within item 11, 2026-12-26) — add to `TOWN.md` what Ilya said about the town: drones deliver most necessities, it exports very little, its income comes from the secure datacenters, and most adults work on its infrastructure.
 - [ ] **8. `snow`** (staged) — snow falls and settles; the plough on the repair car clears the track.
 - [ ] **9. `reduced_motion`** (staged; documentation first) — a study of what to do for people who prefer no animation, from `todo.txt`.
 - [x] **10. `under_tables`** (one-shot, merged 2026-12-26) — the camera can go below the tabletops, with a view of its own, and there are things to find there, such as gum.
-- [ ] **11. `homes`** (staged) — an apartment building with one office beside it for all the emergency services, and one cabin in the less populated area to start with, the ranger's (item 14); more cabins can follow. No figures. Record the town facts of item 7 in `TOWN.md` in the same cycle.
+- [x] **11. `homes`** (staged; built 2026-12-26, awaiting merge) — an apartment building with one office beside it for all the emergency services, and one cabin in the less populated area to start with, the ranger's (item 14); more cabins can follow. No figures. Record the town facts of item 7 in `TOWN.md` in the same cycle. Picnic tables by the Store were added with the Step 1 approval. [Step 1](./homes/homes_step1_solution_assessment.md)
 - [ ] **12. `thermal_network`** (staged) — a thermal energy network that serves the whole town: a pipe loop and a connection to each building, hidden under the tables until you look down there. The Depot Hall already warms the Store (Charter, Article 9); the network extends that. Geothermal is not in the first version (see Decisions). Waits on items 10 and 11.
 - [x] **13. `road_ends`** (one-shot, merged 2026-12-26) — two changes; everything else on the roads stays as it is.
   - The Hill House loses its car park. The road goes right up to the entrance and ends there. The pickup pulls up to the door, then backs out and turns round, on a small turnaround or just on the grass. Today its car park (`PADS.hill`) is across the inner line from the door, so this also removes that level crossing.
@@ -82,7 +82,7 @@ Read at `06e2a43` (main) and `cc4c20b` (`feat/pollinator_plants`). Each item re-
 ## Open questions
 
 1. How long is a town "week", in town seconds? (item 5)
-2. Should the population estimate (about 70: some 56 adults and 15 children) go into `TOWN.md`? (item 7)
+2. Should the population estimate (about 70: some 56 adults and 15 children) go into `TOWN.md`? (item 7) Not for now: assumed in the approved Step 1.
 3. Does night dim the whole layout, or only light the lamps? (item 3)
 4. Does snow come and go on its own, or does someone turn it on? (item 8)
 5. Is the "less populated area" for the cabins the woods on the Lake Board? (item 11) Yes: assumed in the approved Step 1.

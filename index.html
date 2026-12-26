@@ -512,7 +512,10 @@ function start(saved) {
     paved: {kind: 'paved', pts: [[22.6, -9.2], [28.4, -9.2], [29.3, -8.5], [30, -7.75], [30.8, -7.3]]},
     spur: {kind: 'paved', pts: [[29.85, -6.4], [30.05, -5.5], [30.8, -4.95], [32.4, -4.6], [34.5, -4.6], [36.5, -4.75], [38, -4.9], [39.3, -4.9], [40, -4.9]]},
     spurA: {kind: 'paved', pts: [[29.85, -6.4], [29.9, -6.95], [30.25, -7.28], [30.8, -7.3]]},
-    spurB: {kind: 'paved', pts: [[29.85, -6.4], [29.75, -7.2], [29.4, -8], [28.85, -8.85]]}
+    spurB: {kind: 'paved', pts: [[29.85, -6.4], [29.75, -7.2], [29.4, -8], [28.85, -8.85]]},
+    // `later`: roads added once the scenery was settled. The trees, signals and verges are placed as if these weren't there, so none of them moves
+    homes: {kind: 'paved', later: true, pts: [[30.35, -5.2], [30.95, -4.6], [31.4, -3.4], [31.5, -1.5], [31.5, 1], [31.55, 3], [31.6, 5.4], [31.85, 6.6], [32.6, 7.05]]},
+    cabin: {kind: 'dirt', later: true, pts: [[-17.05, -26.6], [-16, -26.4], [-14.8, -26.2], [-13.4, -26.15]]}
   };
   const PADS = {
     // no car park here: the pickup pulls up to the door at `stop`, slows from `slow` on, and turns on the grass round `turn`
@@ -551,7 +554,7 @@ function start(saved) {
       ribbon(r.curve, -RW / 2, RW / 2, .014, roadM[r.kind], .1);
       if (r.kind === 'dirt') ribbon(r.curve, -RW * .19, RW * .19, .014, crownM);   // a lighter crown between the wheel ruts
       for (let d = .4; d < r.L; d += .5) {
-        r.curve.getPointAt(d / r.L, q); keepOut.push([q.x, q.z, RW * .5 + .55]);
+        r.curve.getPointAt(d / r.L, q); if (!r.later) keepOut.push([q.x, q.z, RW * .5 + .55]);
         if (r.kind === 'gravel' && rnd() < .7) { const st = box(.05, .025, .05, stoneM); st.position.set(q.x + (rnd() - .5) * RW * .8, .028, q.z + (rnd() - .5) * RW * .8); st.rotation.y = rnd() * 3; scene.add(st); }   // loose stones
       }
     }
@@ -570,6 +573,9 @@ function start(saved) {
     patch([[-6.62, 2.18], [-5.86, 2.18], [-5.84, 2.6], [-5.93, 3.02], [-6.2, 3.32], [-6.6, 3.32], [-6.95, 3.17], [-6.9, 2.95], [-6.62, 2.66]].map(v3), roadM.dirt);
     patch([[-6.3, 2.75], [-5.8, 2.72], [-5.35, 2.98], [-5.15, 3.32], [-5.4, 3.6], [-5.85, 3.62], [-6.4, 3.4]].map(v3), layerMat(0x67763a, .5));
     for (let z = 3; z < 5.5; z += .5) keepOut.push([-5.9, z, RW * .5 + .55]); keepOut.push([-6, 6.375, 1.3]);   // where the old car park and its crossing were: still open ground, so no tree elsewhere moves
+    // the Emergency Office's forecourt, and room for a truck by the Ranger's Cabin
+    patch([[31.5, 5.9], [31.95, 5.9], [32.3, 6.3], [33.2, 6.3], [34.15, 6.32], [34.4, 6.6], [34.35, 7.3], [33.9, 7.6], [33, 7.62], [32.4, 7.5], [31.9, 7.2], [31.6, 6.65]].map(v3), roadM.paved);
+    patch([[-13.75, -26.5], [-13.2, -26.75], [-12.5, -26.65], [-12.3, -26.1], [-12.5, -25.6], [-13.1, -25.5], [-13.6, -25.8]].map(v3), roadM.dirt);
     // road bridges over the gaps: a concrete one to the East Board (paved), a timber one to the Lake Board (dirt)
     const bridge = (x1, z1, x2, z2, w, deckM, railM) => {
       const L = Math.hypot(x2 - x1, z2 - z1), a = Math.atan2(z2 - z1, x2 - x1), g = new THREE.Group(); g.position.set((x1 + x2) / 2, 0, (z1 + z2) / 2); g.rotation.y = -a;
@@ -873,7 +879,7 @@ function start(saved) {
   // ---------- planting: shared by the meadows here and the lineside verges further down ----------
   // clover, bee balm, aster, coneflower, goldenrod and milkweed, with low green tufts between them
   const FLOWERS = [0xf3efe4, 0xc8312b, 0x8a6fd1, 0xd9608f, 0xe8c22a, 0xc98bb0], GOLDENROD = 4;
-  const roadPts = []; for (const r of Object.values(ROADS)) for (let d = 0; d <= r.L; d += .1) roadPts.push(r.curve.getPointAt(d / r.L));
+  const roadPts = [], laterRoadPts = []; for (const r of Object.values(ROADS)) for (let d = 0; d <= r.L; d += .1) (r.later ? laterRoadPts : roadPts).push(r.curve.getPointAt(d / r.L));
   const nearRoad = (x, z, m) => roadPts.some(p => Math.abs(p.x - x) < m && Math.abs(p.z - z) < m && Math.hypot(p.x - x, p.z - z) < m);
   const onPad = (x, z) => Math.hypot(x - PADS.hill.turn[0], z - PADS.hill.turn[1]) < .75 || lots.some(P => { const dx = x - P.E.x, dz = z - P.E.z, u = dx * P.f.x + dz * P.f.z, v = dx * P.l.x + dz * P.l.z; return u > -.15 && u < PAD_L + .15 && Math.abs(v) < PAD_W / 2 + .15; });
   // where a plant may stand: on a table, clear of rails, roads, car parks, posts and stations
@@ -1508,6 +1514,8 @@ function start(saved) {
       }
     }
   }
+  // the later roads clear only the plants in their way
+  for (const V of Object.values(verges)) V.plants = V.plants.filter(({x, z}) => laterRoadPts.every(p => Math.hypot(p.x - x, p.z - z) > RW / 2 + .6));
   // each plant gets its place in the grouped meshes; `up` and `open` say how far it has grown
   const vergeMesh = {}, vergeList = {stem: [], tuft: [], head: []};
   for (const V of Object.values(verges)) for (const p of V.plants) { p.at = {}; const [a, b, c, d] = p.turn, put = (kind, o) => { p.at[kind] = vergeList[kind].length; vergeList[kind].push({...p, ...o}); };
@@ -1624,6 +1632,70 @@ function start(saved) {
     put(g, flatPiece(new THREE.CircleGeometry(.15, 14, 0, Math.PI), holeM), 0, .015, .612);
     put(g, cyl(.035, .6, darkWoodM, 6), .04, .24, .54, 0, .2, 1.35);
   }
+
+  // ---------- homes for the town's people: their spaces, no figures ----------
+  // the same piece many times over, drawn as one: `at` lists [x, y, z, turn] within the group g
+  const many = (g, geo, m, at, shadow) => { const im = new THREE.InstancedMesh(geo, m, at.length), o = new THREE.Object3D();
+    at.forEach(([x, y, z, ry = 0], i) => { o.position.set(x, y, z); o.rotation.y = ry; o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.castShadow = !!shadow; im.receiveShadow = true; g.add(im); return im; };
+  const slab = (w, h, d) => new THREE.BoxGeometry(w, h, d), glassM = mat(0x24425e, {roughness: .2, metalness: .3}), trimM = mat(0xf3efe4), roofM = mat(0x4a4f55), ironM = mat(0x2a2e33);
+  const bench = (g, x, z, ry = 0) => { const b = new THREE.Group(); put(g, b, x, 0, z, 0, ry); put(b, box(.46, .025, .13, woodM), 0, .13, 0); put(b, box(.46, .09, .02, woodM), 0, .22, -.07, -.15); [-.17, .17].forEach(dx => put(b, box(.025, .13, .12, ironM), dx, .065, 0)); };
+  { // the Apartments: four floors of brick, balconies on the front, the washing out on the roof
+    const W = 2.8, D = 1.7, F = .5, top = F * 4, g = homeAt(29.75, 5.45), brickM = mat(0xb06a4c), paveM = mat(0xb9b4a6, {roughness: 1});
+    put(g, box(W, top, D, brickM), 0, top / 2, 0); put(g, box(W + .04, .12, D + .04, stoneM), 0, .06, 0);
+    many(g, slab(W + .05, .035, D + .05), trimM, [1, 2, 3].map(f => [0, f * F, 0]));
+    put(g, box(W + .1, .06, D + .1, roofM), 0, top + .03, 0);
+    many(g, slab(W + .1, .1, .05), trimM, [-1, 1].map(k => [0, top + .1, k * (D / 2 + .025)])); many(g, slab(.05, .1, D + .1), trimM, [-1, 1].map(k => [k * (W / 2 + .025), top + .1, 0]));
+    const cols = [-1.1, -.55, 0, .55, 1.1], front = D / 2, win = [], bal = [], rail = [], post = [];
+    for (let f = 0; f < 4; f++) { const y = f * F + .28;
+      for (const x of cols) { if (f || x) win.push([x, y, front]); win.push([x, y, -front, Math.PI]); if (f && (x === -.55 || x === .55)) { const by = f * F + .03; bal.push([x, by, front + .14]); rail.push([x, by + .19, front + .27]); for (let k = -3; k <= 3; k++) post.push([x + k * .07, by + .1, front + .27]); [-1, 1].forEach(sg => post.push([x + sg * .21, by + .1, front + .14])); } }
+      [-.4, .4].forEach(z => [-1, 1].forEach(k => win.push([k * W / 2, y, z, k * Math.PI / 2]))); }
+    many(g, slab(.27, .31, .03), trimM, win); many(g, slab(.21, .25, .045), glassM, win);
+    many(g, slab(.46, .03, .28), stoneM, bal, true); many(g, slab(.46, .02, .02), ironM, rail); many(g, slab(.012, .19, .012), ironM, post);
+    put(g, box(.3, .38, .05, mat(0x2f5a4a)), 0, .2, front + .01); put(g, box(.5, .03, .24, roofM), 0, .45, front + .12);
+    // on the roof: the stair head, two vents, and a line of washing
+    put(g, box(.5, .32, .45, brickM), -.95, top + .22, -.4); put(g, box(.56, .03, .51, roofM), -.95, top + .395, -.4); [-.35, -.1].forEach(x => put(g, cyl(.05, .18, stoneM, 8), x, top + .15, -.55));
+    [-.1, 1.2].forEach(x => put(g, cyl(.014, .4, ironM, 6), x, top + .26, .25)); put(g, box(1.3, .008, .008, trimM), .55, top + .44, .25);
+    [[0x5b8fb9, .16, .2], [0xf3efe4, .24, .26], [0xd9608f, .13, .16], [0xe8c22a, .16, .2], [0xf3efe4, .24, .26]].forEach(([c, w, h], i) => put(g, box(w, h, .012, mat(c)), .06 + i * .25, top + .435 - h / 2, .25, .06 * (i % 2 ? 1 : -1)));
+    // out front: a paved path to the road, a bench, and bicycles against the wall
+    put(g, box(.34, .02, .5, paveM), 0, .012, front + .25); put(g, box(2.06, .02, .26, paveM), .86, .012, front + .5);
+    bench(g, -.62, front + .52);
+    [[-1.2, 0xc8312b], [-1.02, 0x35577a]].forEach(([x, c]) => { const b = new THREE.Group(), m = mat(c); put(g, b, x, 0, front + .32, 0, Math.PI / 2 - .12, 0); b.rotation.x = .12;
+      [-.13, .13].forEach(dx => put(b, new THREE.Mesh(new THREE.TorusGeometry(.075, .009, 5, 16), ironM), dx, .085, 0));
+      put(b, box(.17, .014, .014, m), .02, .17, 0); put(b, box(.14, .014, .014, m), -.05, .125, 0, 0, 0, -.6); put(b, box(.13, .014, .014, m), .05, .125, 0, 0, 0, .8); put(b, box(.014, .12, .014, m), .115, .15, 0, 0, 0, .2); put(b, box(.014, .014, .13, ironM), .1, .215, 0); put(b, box(.07, .018, .035, ironM), -.075, .2, 0); });
+  }
+  { // the Emergency Office: one low building for all of them, with two bays onto the forecourt and a siren on the roof
+    const g = homeAt(33.25, 5.5), front = .75, redM = mat(0xb5302a);
+    put(g, box(2, .8, 1.5, mat(0xe4e2dc)), 0, .4, 0); put(g, box(2.1, .07, 1.6, roofM), 0, .83, 0); put(g, box(2.02, .1, 1.52, redM), 0, .06, 0);
+    const bays = [-.62, .08]; many(g, slab(.62, .5, .03), trimM, bays.map(x => [x, .25, front])); many(g, slab(.55, .46, .045), redM, bays.map(x => [x, .23, front]));
+    many(g, slab(.55, .012, .05), mat(0x7a1f1b), bays.flatMap(x => [.1, .2, .3].map(y => [x, y, front]))); many(g, slab(.1, .06, .05), glassM, bays.flatMap(x => [-.17, 0, .17].map(dx => [x + dx, .38, front])));
+    put(g, box(.24, .42, .04, mat(0x35577a)), .68, .22, front); put(g, box(.36, .03, .18, roofM), .68, .47, front + .08);
+    const wins = [[-.55, .42, -front, Math.PI], [0, .42, -front, Math.PI], [.55, .42, -front, Math.PI], [1, .42, .25, Math.PI / 2], [1, .42, -.3, Math.PI / 2], [-1, .42, 0, -Math.PI / 2]];
+    many(g, slab(.34, .28, .03), trimM, wins); many(g, slab(.28, .22, .045), glassM, wins);
+    put(g, new THREE.Mesh(new THREE.PlaneGeometry(1.28, .24), new THREE.MeshBasicMaterial({map: sign('Emergency')})), -.27, .655, front + .012);
+    put(g, cyl(.022, .55, ironM, 6), .75, 1.12, -.45); [0, Math.PI].forEach(a => { const h = new THREE.Mesh(new THREE.ConeGeometry(.07, .15, 10), redM); put(g, h, .75 + Math.cos(a) * .08, 1.36, -.45, 0, 0, a ? -Math.PI / 2 : Math.PI / 2); });
+    put(g, box(.4, .16, .3, mat(0xb8bcc2)), -.5, .94, -.3);
+  }
+
+  { // the Ranger's Cabin: logs, a stone chimney and a porch, in a clearing in the Lake Board woods
+    const W = 1.4, D = .95, H = .5, g = homeAt(-11.2, -26.45, .55), front = D / 2, logM = mat(0x8a5f3c), rf = mat(0x3f5a45);
+    put(g, box(W + .2, .06, D + .62, stoneM), 0, .03, .2); put(g, box(W - .04, H, D - .04, darkWoodM), 0, .06 + H / 2, 0);
+    const lx = new THREE.CylinderGeometry(.052, .052, W + .16, 8).rotateZ(Math.PI / 2), lz = new THREE.CylinderGeometry(.052, .052, D + .16, 8).rotateX(Math.PI / 2), rows = [0, 1, 2, 3, 4];
+    many(g, lx, logM, rows.flatMap(i => [-front, front].map(z => [0, .11 + i * .1, z])), true); many(g, lz, logM, rows.flatMap(i => [-W / 2, W / 2].map(x => [x, .11 + i * .1, 0])), true);
+    // the roof runs on over the porch at the front
+    const gable = new THREE.Shape([[-front - .02, 0], [front + .02, 0], [0, .36]].map(([a, b]) => new THREE.Vector2(a, b))), gg = new THREE.ExtrudeGeometry(gable, {depth: W, bevelEnabled: false}); gg.rotateY(-Math.PI / 2); gg.translate(W / 2, .56, 0); put(g, new THREE.Mesh(gg, logM), 0, 0, 0);
+    const a = Math.atan2(.36, front); put(g, box(W + .34, .04, .74, rf), 0, .76, -.275, -a); put(g, box(W + .34, .04, .74, rf), 0, .76, .275, a); put(g, box(W + .34, .035, .5, rf), 0, .545, .78, .2); put(g, box(W + .34, .05, .07, darkWoodM), 0, .945, 0);
+    many(g, new THREE.CylinderGeometry(.025, .025, .46, 6), darkWoodM, [-.68, -.24, .24, .68].map(x => [x, .28, .95]), true); [-.46, .46].forEach(x => put(g, box(.42, .025, .025, woodM), x, .25, .95));
+    put(g, box(.26, .4, .04, mat(0x2f5a4a)), 0, .26, front + .045); many(g, slab(.28, .24, .03), trimM, [[-.42, .33, front + .045], [.42, .33, front + .045], [-W / 2 - .05, .33, 0, Math.PI / 2]]); many(g, slab(.22, .18, .045), glassM, [[-.42, .33, front + .045], [.42, .33, front + .045], [-W / 2 - .05, .33, 0, Math.PI / 2]]);
+    bench(g, .45, .62); put(g, box(.26, 1.1, .3, stoneM), W / 2 + .16, .55, 0); put(g, box(.32, .06, .36, mat(0x8d8a80, {flatShading: true})), W / 2 + .16, 1.12, 0);
+    // the woodpile: split logs, end on, between two stakes
+    const pile = [], ends = []; for (let r = 0; r < 4; r++) for (let c = 0; c < 7 - (r % 2); c++) { const z = -.33 + c * .1 + (r % 2) * .05, y = .055 + r * .088; pile.push([-1.02, y, z]); ends.push([-1.182, y, z, -Math.PI / 2]); }
+    many(g, new THREE.CylinderGeometry(.05, .05, .32, 7).rotateZ(Math.PI / 2), darkWoodM, pile, true); many(g, new THREE.CircleGeometry(.042, 7), mat(0xc9a877), ends); [-.42, .42].forEach(z => put(g, box(.03, .46, .03, woodM), -1.02, .23, z));
+  }
+
+  // picnic tables on the grass between the East End Store and the station. The strip along the Store's walls stays clear, for the weekly standup's long table
+  for (const [x, z, a] of [[39.2, .15, .25], [41.7, .1, -.2], [39.1, 1.75, -.5], [42.1, 1.75, .45]]) { const g = homeAt(x, z, a);
+    many(g, slab(.78, .025, .095), woodM, [-.105, 0, .105].map(dz => [0, .3, dz]), true); many(g, slab(.78, .025, .12), woodM, [-.31, .31].map(dz => [0, .17, dz]), true);
+    [-.27, .27].forEach(dx => { put(g, box(.035, .025, .66, darkWoodM), dx, .15, 0); [-1, 1].forEach(sg => put(g, box(.035, .35, .035, darkWoodM), dx, .15, sg * .15, -sg * .5)); }); }
 
   // distance from a point along the track, following the switches as set, to the first train in the way (or Infinity)
   function trainAhead(segId, s0, dist) {
@@ -2208,6 +2280,8 @@ function start(saved) {
     spotView('The Bridge', 25.5, 0, -.6, .8, 8, 1.25, .4),
     spotView('East End Store', 42.4, -4, 1, -.35, 7, 1.25, .7),
     spotView('The Grove Pods', -13.3, -38.6, .75, .66, 7.5, 1.02, .4),
+    spotView('The Apartments', 31.3, 5.6, .7, .71, 11, 1.08, .6),
+    spotView('Ranger\'s Cabin', -11.4, -26.4, .72, .69, 7.5, 1.17, .35),
     spotView(UNDER.name, -1.8, -1.2, .12, 1, 9.5, 2.2, 0));
   const stepView = dir => { const i = VIEWS.findIndex(v => v.label === viewLabel()); VIEWS[((i < 0 ? 0 : i + dir) + VIEWS.length) % VIEWS.length].go(); syncRide(); };
   vName.onclick = () => stepView(1);
