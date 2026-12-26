@@ -35,3 +35,16 @@ The scripts stay outside the repo. They open a copy of the page in a test browse
 - Notes: verges are placed after the trees and signals, with their own random numbers. The end caps were also removed from item 1's meadow stems; they look the same.
 
 *— Claude · 2026-12-26 UTC · Model: claude-opus-5-6*
+
+## Stage 3 - Growth
+
+- Changes: each plant keeps the time it was sown and the time it withers, on the page's clock. Four times a second the page redraws only verges with something changing. The runs in flower at the start are sown "a while ago" by the same rule.
+- Verification:
+  - Outer loop sown by hand in the test copy: sprouts at 30 seconds, full flower at 3 minutes, thinning from 10 minutes, bare at about 30 minutes. Passed.
+  - Paused for a minute: nothing grew. Passed.
+  - Sown again while in flower: stays in full flower. Passed.
+  - Redrawing every verge at once takes about 1 ms. Passed.
+  - Event log identical. Passed.
+- Notes: withered stems first left tiny flat specks; fixed in this stage. Correction to Stage 2: eight runs are in flower at the start, not nine.
+
+*— Claude · 2026-12-26 UTC · Model: claude-opus-5-6*
