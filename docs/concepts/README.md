@@ -27,3 +27,17 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 - How it works: each home stands still and is there from the start. No animals use them yet, apart from the two ducks on the lake.
 - Homes: a duck house, a log pile for frogs and newts, bat boxes, nest ledges for swallows and swifts, an owl box, hedgehog culverts, bee hotels and a fox den.
 - Source: `HOMES_AT` for places; the "homes for the town's animals" section for the models.
+
+## Homes for people
+
+- Purpose: somewhere for the town's people to live, work and eat lunch. Only the spaces exist; there are no figures.
+- How it works: the Apartments and the Emergency Office stand at the front of the East Board, the Ranger's Cabin in the Lake Board woods, and four picnic tables by the East End Store. Everything stands still and is there from the start. The strip along the Store's walls is kept clear for the weekly standup's table.
+- Source: the "homes for the town's people" section for the models; `many` draws repeated parts as one; the views are in `VIEWS`.
+
+## Roads and level crossings
+
+- Purpose: join the town's places by single-lane road.
+- How it works: each road is a list of points and a surface (dirt, gravel or paved). Where a road meets the track, crossing panels and signs appear by themselves. A road marked `later` was added after the scenery was settled: trees, signals and verges are placed as if it weren't there, and only the flowers in its way are removed. Its path must therefore be clear of trees and signals already.
+- When any road changes, the pickup starts again from the Hill House in a kept layout.
+- The pickup uses only the roads in its own list. The roads to the Apartments and the cabin have no traffic yet.
+- Source: `ROADS`, `PADS`, `ribbon`, `patch`, `laterRoadPts`, and the "level crossings" section; the pickup's list is `ROUTE`, and the kept layout's check is `ROAD_KEY`.
