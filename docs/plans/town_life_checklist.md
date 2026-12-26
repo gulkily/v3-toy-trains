@@ -4,7 +4,9 @@ Coordination record for bringing Ringhallow to life: plants, animals, the town's
 
 ## Resume here
 
-Next: item 11 `homes`, which needs Ilya's go-ahead. Items 13 `road_ends` and 10 `under_tables` are built and await merge. Items 1 and 2 are merged. Work from `main`. Last session: 2026-12-26.
+Next: item 11 `homes` (staged): write its Step 1. Ilya has not asked for it yet, so it starts with his go-ahead. Items 1, 2, 10 and 13 are merged. Work from `main`. Last session: 2026-12-26.
+
+Not checked on a real phone: how smoothly it runs, and two-finger gestures under the tables.
 
 ## Proposed order (2026-12-26, awaiting Ilya)
 
@@ -49,10 +51,10 @@ Read at `06e2a43` (main) and `cc4c20b` (`feat/pollinator_plants`). Each item re-
 - [ ] **7. `town_ways`** (one-shot) — add to `TOWN.md` what Ilya said about the town: drones deliver most necessities, it exports very little, its income comes from the secure datacenters, and most adults work on its infrastructure.
 - [ ] **8. `snow`** (staged) — snow falls and settles; the plough on the repair car clears the track.
 - [ ] **9. `reduced_motion`** (staged; documentation first) — a study of what to do for people who prefer no animation, from `todo.txt`.
-- [x] **10. `under_tables`** (one-shot, built 2026-12-26, awaiting merge) — the camera can go below the tabletops, with a view of its own, and there are things to find there, such as gum.
+- [x] **10. `under_tables`** (one-shot, merged 2026-12-26) — the camera can go below the tabletops, with a view of its own, and there are things to find there, such as gum.
 - [ ] **11. `homes`** (staged) — an apartment building with one office beside it for all the emergency services, and one cabin in the less populated area to start with, the ranger's (item 14); more cabins can follow. No figures. Record the town facts of item 7 in `TOWN.md` in the same cycle.
 - [ ] **12. `thermal_network`** (staged) — a thermal energy network that serves the whole town: a pipe loop and a connection to each building, hidden under the tables until you look down there. The Depot Hall already warms the Store (Charter, Article 9); the network extends that. Geothermal is not in the first version (see Decisions). Waits on items 10 and 11.
-- [x] **13. `road_ends`** (one-shot, built 2026-12-26, awaiting merge) — two changes; everything else on the roads stays as it is.
+- [x] **13. `road_ends`** (one-shot, merged 2026-12-26) — two changes; everything else on the roads stays as it is.
   - The Hill House loses its car park. The road goes right up to the entrance and ends there. The pickup pulls up to the door, then backs out and turns round, on a small turnaround or just on the grass. Today its car park (`PADS.hill`) is across the inner line from the door, so this also removes that level crossing.
   - The Depot Hall's car park (`PADS.hall`) gets a more natural shape, with smooth curves instead of sharp corners, above all at its entrance.
   - The pickup's kept place (`snapshot()`, PR #6) goes by distance along its road, so the changed roads must make an old one start fresh.
