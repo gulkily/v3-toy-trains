@@ -2,7 +2,7 @@
 
 Debug mode: disabled
 
-Status: Step 3 written 2026-12-26; awaiting approval
+Status: Step 3 written 2026-12-26; approved 2026-12-26 by Ilya ("approved step 3")
 
 Epic: [town life checklist](../town_life_checklist.md), item 2. Step 2 approval: commit `3b0ab4f`.
 
