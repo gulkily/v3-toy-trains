@@ -1,6 +1,6 @@
 Cycle: pollinator_plants; Mode: one-shot; Record/index: [this record](./pollinator_plants_one_shot.md) · [plans index](../README.md)
 Debug mode: disabled
-Status: plan written 2026-12-26; implementing; next permitted action: implement on `feat/pollinator_plants`
+Status: plan written 2026-12-26; implemented 2026-12-26; awaiting merge; next permitted action: review and merge the PR
 
 ## Original request
 
@@ -67,10 +67,38 @@ A few patches along the lineside verges are left out. The Service train's sowing
 
 - Base: `main` at `06e2a43` ("wildlife_meadows Step 1 solution assessment (draft, not approved)").
 - Branch: `feat/pollinator_plants`.
-- Planning commit: pending.
+- Planning commit: `fea155d` ("pollinator_plants one-shot plan"), confirmed before implementation.
 
 ## Dated execution history
 
-- 2026-12-26: plan written.
+- 2026-12-26: plan written and committed (`fea155d`).
+- 2026-12-26: added the meadow builder to `index.html`, just before the trees are placed. It draws stems, tufts and flower heads as three instanced meshes.
+- 2026-12-26: correction after the first screenshots: the meadows were too sparse. Raised the patch and flower counts, made heads slightly larger, and kept picking patch centres until each place has its patches.
+- 2026-12-26: widened the lake-shore band toward both sides of Lakeside, since the station and track leave only a narrow strip.
+
+## Outcome
+
+Wildflowers now stand in all five places when the page opens: round the Stones, inside the road wye, on the hill between the vents, along the lake shore either side of Lakeside, and between and behind the Grove Pods. Patches are one kind each, with a few strays, and green tufts between. Nothing moves and nothing else changed.
+
+Limitations: the wye triangle and the lake shore hold only a few patches, because rails, roads and the station leave little room. The lineside verges are left for the Service train's sowing in [wildlife_meadows](../wildlife_meadows/wildlife_meadows_step1_solution_assessment.md).
+
+## Verification
+
+- Page check (load, three.js present, no errors): passed.
+- Draw calls: 1316 before, 1316 after (three new instanced meshes; the count varies by a few with what the camera sees). Frame time in the test browser: 15.2 ms before, 14.3 ms after. Passed.
+- Trees: 140 before and after; none stand in a meadow (they avoid the meadow areas). Passed.
+- Close screenshots of each place and a wide view: no flower on a rail, road, car park, platform, building, mast or stand. Passed.
+- 25-minute simulated run: trains, the pickup and signals behave as before; the closest a train came to the pickup on the rails was 3.1 units. Passed.
+- Phones: not tested on a real phone. Pending; the instanced drawing keeps the cost to three draw calls.
+
+## Final review
+
+The diff adds one meadow block to `index.html`, this record and the index entry. It reuses `trackDist`, `ROADS`, `PADS`, `obstacles`, `hillY`, `LAYOUT.lake`, `stationViews`, `rnd` and `keepOut`. The car-park check repeats the small rule used for crossbucks, because that one is local to the crossing code. No concept inventory exists yet; the Meadows description stays in this record.
+
+## Commit, merge and publication status
+
+- Implementation commit: pending at the time of writing; see the PR.
+- Live page: updated for review.
+- Merge: awaiting the user's review.
 
 *— Claude · 2026-12-26 UTC · Model: claude-opus-5-5*
