@@ -1,6 +1,6 @@
 Cycle: road_ends; Mode: one-shot; Record/index: [this record](./road_ends_one_shot.md) · [plans index](../README.md) · [checklist](../town_life_checklist.md) item 13
 Debug mode: disabled
-Status: plan written 2026-12-26; next: build on `feat/road-ends`
+Status: built and checked 2026-12-26 on `feat/road-ends`; next: Ilya reviews and merges the PR
 
 ## Original request
 
@@ -28,6 +28,14 @@ Status: plan written 2026-12-26; next: build on `feat/road-ends`
 
 Clearances; trees and signals before and after; a 60-minute run with no errors, no train and pickup contact, and every pickup stop reached; reopening an old and a new kept layout; close screenshots.
 
-Base: `feat/keep-state` (PR #6), on `main` at `80bdeb4`. Planning commit: pending.
+Base: `feat/keep-state` (PR #6), on `main` at `80bdeb4`. Planning commit: `fa9f8d1`.
+
+## Built and checked
+
+- The first version brushed the wire mast behind the pickup by under a hundredth of a unit. It now stands turned about 15 degrees away from it, and clears the mast by 0.14, the door by 0.04 and the rails by 0.77.
+- All 140 trees and 27 signals are where they were.
+- A simulated hour: 41 trips, every stop reached 10 or 11 times, no errors. The closest a train came to the pickup was 1.21, against 1.13 on the old roads; the longest wait was 23 seconds (22 before).
+- A layout kept before this change opens with the trains where they were and the pickup at the Hill House. Eight layouts kept after it went on exactly like an unbroken run.
+- Close screenshots of both places. Not checked: a real phone.
 
 *— Claude · 2026-12-26 UTC · Model: claude-opus-5-6*

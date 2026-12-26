@@ -451,14 +451,15 @@ function start(saved) {
     for (let t = .12; t < .9; t += .13) { const p = pts[1].clone().lerp(pts[2], t); if (!clearOf(p.x, p.z, .75)) continue; const st = cyl(.04, 1.9, mat(0x6d7178), 6); st.position.set(p.x, .95, p.z); g.add(st); obstacles.push([p.x, p.z]); }
     scene.add(g); keepOut.push([hx, hz, 2.4], [hx - 2.3, hz + .2, .8]); houses.hall = [hx - .5, hz + 1.2];
   }
-  // roads, one vehicle wide: dirt from the Hill House car park (across the inner line from its door) out over both loops and
+  // roads, one vehicle wide: dirt from the Hill House door out over both loops and
   // down over a timber bridge to the Grove Pods; gravel along the back of the Middle Board, joined to the dirt road by a wye so
   // traffic can turn either way; pavement over a little road bridge to the Depot Hall, with a spur over the balloon to the
-  // East End Store. Each road ends in a small car park of its own surface, with room for two vehicles and a turn.
+  // East End Store. The road ends at the Hill House door; every other end is a small car park
+  // of the road's own surface, with room for two vehicles and a turn.
   // The railway crosses them at level crossings; each gap between boards has its own road bridge beside the rail bridge.
   const RW = .56, PAD_L = 1.85, PAD_W = 1.4;
   const ROADS = {
-    hill: {kind: 'dirt', pts: [[-6, 5.45], [-6, 4.6], [-5.8, 3.6], [-5.85, 2.95], [-6.5, 2.65], [-7.4, 2.45], [-9, 1.8], [-10.4, .7], [-12.2, -.4], [-14.6, -1.4], [-16.6, -3.2], [-17.3, -5.5], [-17.3, -10.2], [-17.3, -12.5], [-17.3, -17.5], [-17.2, -24], [-17, -31], [-16.6, -36.3], [-15.2, -37.6], [-13.5, -37.7]]},
+    hill: {kind: 'dirt', pts: [[-6.33, 2.3], [-6.19, 2.82], [-6.3, 3.01], [-6.6, 3.06], [-7.1, 2.93], [-7.6, 2.66], [-8.2, 2.25], [-9, 1.8], [-10.4, .7], [-12.2, -.4], [-14.6, -1.4], [-16.6, -3.2], [-17.3, -5.5], [-17.3, -10.2], [-17.3, -12.5], [-17.3, -17.5], [-17.2, -24], [-17, -31], [-16.6, -36.3], [-15.2, -37.6], [-13.5, -37.7]]},
     gravel: {kind: 'gravel', pts: [[-15.2, -10.55], [-14.2, -10.65], [-12.8, -11.05], [-8, -11.2], [2, -11.2], [12, -11.2], [18.5, -11.1], [20.6, -10], [21.6, -9.3], [22.6, -9.2]]},
     wyeN: {kind: 'gravel', pts: [[-17.3, -8.4], [-17.25, -9.4], [-16.6, -10.3], [-15.2, -10.55]]},
     wyeS: {kind: 'gravel', pts: [[-15.2, -10.55], [-16.2, -10.65], [-16.95, -11], [-17.3, -11.7]]},
@@ -468,8 +469,9 @@ function start(saved) {
     spurB: {kind: 'paved', pts: [[29.85, -6.4], [29.75, -7.2], [29.4, -8], [28.85, -8.85]]}
   };
   const PADS = {
-    hill: {name: 'the Hill House', at: [-6, 5.45], ang: Math.PI / 2, kind: 'dirt'},
-    hall: {name: 'the Depot Hall', at: [30.8, -7.3], ang: Math.PI / 6, kind: 'paved'},
+    // no car park here: the pickup pulls up to the door at `stop`, slows from `slow` on, and turns on the grass round `turn`
+    hill: {name: 'the Hill House', door: true, stop: [-6.19, 2.82], ang: -Math.PI / 2 - .26, slow: [-7.6, 2.66], turn: [-5.72, 3.2]},
+    hall: {name: 'the Depot Hall', at: [30.8, -7.3], ang: Math.PI / 6, kind: 'paved', round: true},
     store: {name: 'the Store', at: [40, -4.9], ang: 0, kind: 'paved'},
     pods: {name: 'the Grove Pods', at: [-13.5, -37.7], ang: 0, kind: 'dirt'}
   };
@@ -491,6 +493,12 @@ function start(saved) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
     const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; scene.add(mesh); return mesh;
   }
+  // a flat patch of ground with a smooth outline through these points
+  function patch(pts, m) {
+    const o = new THREE.CatmullRomCurve3(pts, true, 'centripetal').getSpacedPoints(90), g = new THREE.ShapeGeometry(new THREE.Shape(o.map(p => new THREE.Vector2(p.x, -p.z))));
+    g.rotateX(-Math.PI / 2); const mesh = new THREE.Mesh(g, m); mesh.position.y = .014; mesh.receiveShadow = true; scene.add(mesh); return mesh;
+  }
+  const lots = Object.values(PADS).filter(P => !P.door);
   { const stoneM = mat(0x8d8a80, {flatShading: true}), q = new THREE.Vector3();
     for (const r of Object.values(ROADS)) {
       r.curve = curveOf(r.pts); r.L = r.curve.getLength();
@@ -503,14 +511,19 @@ function start(saved) {
     }
     // the car parks: the road's own surface, two bays at the back (painted on pavement, timber wheel stops on dirt), an apron to turn on
     const stopM = mat(0x6b5034);
-    for (const P of Object.values(PADS)) {
+    for (const P of lots) {
       const E = v3(P.at), f = new THREE.Vector3(Math.cos(P.ang), 0, Math.sin(P.ang)), l = new THREE.Vector3(-f.z, 0, f.x);
       Object.assign(P, {E, f, l, w: (u, v) => E.clone().addScaledVector(f, u).addScaledVector(l, v)});
-      ribbon(new THREE.LineCurve3(P.w(0, 0), P.w(PAD_L, 0)), -PAD_W / 2, PAD_W / 2, .014, roadM[P.kind]);
+      if (P.round) { const side = [[-.5, .25], [-.1, .35], [.3, .55], [.7, .74], [1.25, .8], [1.76, .77], [1.98, .5]]; patch([...side, [2.01, 0], ...side.slice().reverse().map(([u, v]) => [u, -v])].map(([u, v]) => P.w(u, v)), roadM[P.kind]); }   // it opens out from the road and has no corners
+      else ribbon(new THREE.LineCurve3(P.w(0, 0), P.w(PAD_L, 0)), -PAD_W / 2, PAD_W / 2, .014, roadM[P.kind]);
       if (P.kind === 'paved') for (const v of [-.66, 0, .66]) ribbon(new THREE.LineCurve3(P.w(.8, v), P.w(1.8, v)), -.018, .018, .014, lineM);
       else for (const v of [-.33, .33]) { const ws = box(.07, .05, .42, stopM); ws.position.copy(P.w(1.74, v)).setY(.025); ws.rotation.y = -P.ang; scene.add(ws); }
       const c = P.w(PAD_L / 2, 0); keepOut.push([c.x, c.z, 1.3]);
     }
+    // the Hill House door: the road widens to it, and the grass beside is worn where the pickup turns
+    patch([[-6.62, 2.18], [-5.86, 2.18], [-5.84, 2.6], [-5.93, 3.02], [-6.2, 3.32], [-6.6, 3.32], [-6.95, 3.17], [-6.9, 2.95], [-6.62, 2.66]].map(v3), roadM.dirt);
+    patch([[-6.3, 2.75], [-5.8, 2.72], [-5.35, 2.98], [-5.15, 3.32], [-5.4, 3.6], [-5.85, 3.62], [-6.4, 3.4]].map(v3), layerMat(0x67763a, .5));
+    for (let z = 3; z < 5.5; z += .5) keepOut.push([-5.9, z, RW * .5 + .55]); keepOut.push([-6, 6.375, 1.3]);   // where the old car park and its crossing were: still open ground, so no tree elsewhere moves
     // road bridges over the gaps: a concrete one to the East Board (paved), a timber one to the Lake Board (dirt)
     const bridge = (x1, z1, x2, z2, w, deckM, railM) => {
       const L = Math.hypot(x2 - x1, z2 - z1), a = Math.atan2(z2 - z1, x2 - x1), g = new THREE.Group(); g.position.set((x1 + x2) / 2, 0, (z1 + z2) / 2); g.rotation.y = -a;
@@ -567,7 +580,7 @@ function start(saved) {
     if (seams.length) { const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, .052, .012), mat(0x3e2e1e), seams.length), dm = new THREE.Object3D();
       seams.forEach(([p, w, a], i) => { dm.position.copy(p); dm.rotation.set(0, a, 0); dm.scale.set(w, 1, 1); dm.updateMatrix(); im.setMatrixAt(i, dm.matrix); }); scene.add(im); }
     // crossbucks: along each road, every stretch that comes within reach of a train gets one on the right of each approach
-    const inPad = q => Object.values(PADS).some(P => { const d = q.clone().sub(P.E), u = d.dot(P.f), v = d.dot(P.l); return u > -.2 && u < PAD_L + .2 && Math.abs(v) < PAD_W / 2 + .2; });
+    const inPad = q => lots.some(P => { const d = q.clone().sub(P.E), u = d.dot(P.f), v = d.dot(P.l); return u > -.2 && u < PAD_L + .2 && Math.abs(v) < PAD_W / 2 + .2; });
     for (const r of Object.values(ROADS)) {
       let run = null; const runs = [];
       for (let d = 0; d <= r.L + .05; d += .05) { const hot = d <= r.L && trackDist(...(p => [p.x, p.z])(r.curve.getPointAt(Math.min(1, d / r.L)))) < .5;
@@ -816,7 +829,7 @@ function start(saved) {
   const FLOWERS = [0xf3efe4, 0xc8312b, 0x8a6fd1, 0xd9608f, 0xe8c22a, 0xc98bb0], GOLDENROD = 4;
   const roadPts = []; for (const r of Object.values(ROADS)) for (let d = 0; d <= r.L; d += .1) roadPts.push(r.curve.getPointAt(d / r.L));
   const nearRoad = (x, z, m) => roadPts.some(p => Math.abs(p.x - x) < m && Math.abs(p.z - z) < m && Math.hypot(p.x - x, p.z - z) < m);
-  const onPad = (x, z) => Object.values(PADS).some(P => { const dx = x - P.E.x, dz = z - P.E.z, u = dx * P.f.x + dz * P.f.z, v = dx * P.l.x + dz * P.l.z; return u > -.15 && u < PAD_L + .15 && Math.abs(v) < PAD_W / 2 + .15; });
+  const onPad = (x, z) => Math.hypot(x - PADS.hill.turn[0], z - PADS.hill.turn[1]) < .75 || lots.some(P => { const dx = x - P.E.x, dz = z - P.E.z, u = dx * P.f.x + dz * P.f.z, v = dx * P.l.x + dz * P.l.z; return u > -.15 && u < PAD_L + .15 && Math.abs(v) < PAD_W / 2 + .15; });
   // where a plant may stand: on a table, clear of rails, roads, car parks, posts and stations
   const plantable = (x, z) => onTable(x, z, .3) && trackDist(x, z) > .65 && !nearRoad(x, z, RW / 2 + .08) && !onPad(x, z)
     && obstacles.every(([a, b]) => Math.hypot(a - x, b - z) > .16) && stationViews.every(s => Math.hypot(s.x - x, s.z - z) > 2.3);
@@ -1637,11 +1650,15 @@ function start(saved) {
     const padOut = P => [path([P.w(1.4, -.32), ...arc(1.25, .13, .45, -Math.PI / 2, -Math.PI, P)], true, 'pad'),
       path(smooth([...arc(.35, .13, .45, 0, -Math.PI / 2, P), P.w(.15, -.18), P.w(0, 0)]), false, 'pad')];
     const ROUTE = [
-      ['hill', 'hall', () => [...S('hill', null, first('wyeN')), ...S('wyeN'), ...S('gravel'), ...S('paved')]],
+      ['hill', 'hall', () => [...S('hill', PADS.hill.slow, first('wyeN')), ...S('wyeN'), ...S('gravel'), ...S('paved')]],
       ['hall', 'store', () => [...S('spurA', last('spurA'), first('spurA')), ...S('spur')]],
       ['store', 'pods', () => [...S('spur', last('spur'), first('spur')), ...S('spurB'), ...S('paved', last('spurB'), first('paved')), ...S('gravel', last('gravel'), first('gravel')), ...S('wyeS'), ...S('hill', last('wyeS'), last('hill'))]],
-      ['pods', 'hill', () => S('hill', last('hill'), first('hill'))]
+      ['pods', 'hill', () => S('hill', last('hill'), PADS.hill.slow)]
     ];
+    // at a door: in along the road, nose to the door; out by backing round onto the grass, then forward onto the road
+    const doorIn = P => path(S('hill', P.slow, P.stop), false, 'pad');
+    const doorOut = P => { const [x, z] = P.stop, R = .46, a0 = .26, back = []; for (let i = 0; i <= 16; i++) { const a = a0 + .95 * i / 16; back.push(V(x + R * (Math.cos(a0) - Math.cos(a)), z + R * (Math.sin(a) - Math.sin(a0)))); }   // it stands turned a little away from the wire mast behind it
+      const e = back[16]; return [path(back, true, 'pad'), path(smooth([e, V(e.x - .28, e.z - .14), V(-6.72, 2.95), V(...P.slow)]), false, 'pad')]; };
     const PARK = {hill: 14, hall: 10, store: 9, pods: 10};
     // where a road crosses a loop: the index along the road nearest the rails, and the loop position there
     function railSpot(pts, id) {
@@ -1653,14 +1670,14 @@ function start(saved) {
     function planTrip() {
       const [from, to, roadFn] = ROUTE[T.trip % ROUTE.length], A = PADS[from], B = PADS[to];
       const road = roadFn(), lapOn = T.trip % 8 === 0 ? 'inner' : T.trip % 8 === 7 ? 'outer' : null;   // a lap of the inner loop leaving the Hill House, the outer coming home
-      const out = padOut(A), moves = [{...out[0], msg: 'leaving ' + A.name}, {...out[1], msg: 'leaving ' + A.name}];
+      const out = A.door ? doorOut(A) : padOut(A), moves = [{...out[0], msg: 'leaving ' + A.name}, {...out[1], msg: 'leaving ' + A.name}];
       const spot = lapOn && railSpot(road, lapOn), to_ = {msg: 'to ' + B.name};
       if (spot) {
         moves.push({...path(road.slice(0, spot.i + 1)), ...to_, stopAtEnd: true});
         moves.push({k: 'rail', seg: lapOn, s0: spot.s, ph: 'wait', t: 0});
         moves.push({...path(road.slice(spot.i)), ...to_});
       } else moves.push({...path(road), ...to_});
-      moves.push({...padIn(B), msg: 'parking at ' + B.name, stopAtEnd: true}, {k: 'park', t: PARK[to], at: to});
+      moves.push({...(B.door ? doorIn(B) : padIn(B)), msg: B.door ? 'pulling up at ' + B.name : 'parking at ' + B.name, stopAtEnd: true}, {k: 'park', t: PARK[to], at: to});
       T.moves = moves; T.mi = 0; T.d = 0; T.trip++;
     }
     const CRUISE = {road: () => Math.min(30, state.speed * .65) * KMH, pad: () => 5 * KMH, rail: () => Math.min(40, state.speed * .8) * KMH};
@@ -1694,7 +1711,7 @@ function start(saved) {
       T.onTrack = false;
       if (m.k === 'park') {
         const P = PADS[m.at]; T.status = 'parked at ' + P.name; T.at = m.at;
-        const p = P.w(...BAY); pose(p.x, .014, p.z, P.ang); T.vel = 0;
+        const p = P.door ? V(...P.stop) : P.w(...BAY); pose(p.x, .014, p.z, P.ang); T.vel = 0;
         if ((m.t -= dt) <= 0) { T.mi++; T.d = 0; }
         return;
       }
@@ -1750,10 +1767,12 @@ function start(saved) {
       if (room - ds < .003) { m.ph = 'up'; m.t = 0; T.vel = 0; }
     }
     T.step = step; T.moves = [{k: 'park', t: 6, at: 'hill'}];
+    const ROAD_KEY = JSON.stringify(Object.values(ROADS).map(r => +r.L.toFixed(2)));
     // the pickup's place, for coming back later: its trip is planned again from its number, then it goes on from where it was
-    T.save = () => { const m = T.moves[T.mi]; return {trip: T.trip, mi: T.mi, d: T.d, vel: T.vel, onRail: T.onRail, onTrack: T.onTrack, guide: T.guides[0].position.y, wheel: T.wheels[0].rotation.z,
+    T.save = () => { const m = T.moves[T.mi]; return {roads: ROAD_KEY, trip: T.trip, mi: T.mi, d: T.d, vel: T.vel, onRail: T.onRail, onTrack: T.onTrack, guide: T.guides[0].position.y, wheel: T.wheels[0].rotation.z,
       m: m && {t: m.t, ph: m.ph, s: m.s, from: m.from && {p: m.from.p.toArray(), h: m.from.h}, zones: m.zones && m.zones.map(z => [z.clearT, !!z.go])}}; };
     T.load = o => {
+      if (o.roads !== ROAD_KEY) o = {trip: 0, mi: 0, d: 0, vel: 0, onRail: false, onTrack: false, guide: .07, wheel: 0};   // the roads have changed since: start again from the Hill House
       if (o.trip) { T.trip = o.trip - 1; planTrip(); } else { T.trip = 0; T.moves = [{k: 'park', t: 6, at: 'hill'}]; }
       Object.assign(T, {mi: o.mi, d: o.d, vel: o.vel, onRail: o.onRail, onTrack: o.onTrack}); T.guides.forEach(g => g.position.y = o.guide); T.wheels.forEach(w => w.rotation.z = o.wheel);
       const m = T.moves[T.mi]; if (!m || !o.m) return;
