@@ -805,16 +805,33 @@ function start(saved) {
     const cw = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wire, true), n * SUB * 2, .018, 4, true), new THREE.MeshBasicMaterial({color:0x2a2c30}));
     scene.add(cw);
   }
+  // ---------- planting: shared by the meadows here and the lineside verges further down ----------
+  // clover, bee balm, aster, coneflower, goldenrod and milkweed, with low green tufts between them
+  const FLOWERS = [0xf3efe4, 0xc8312b, 0x8a6fd1, 0xd9608f, 0xe8c22a, 0xc98bb0], GOLDENROD = 4;
+  const roadPts = []; for (const r of Object.values(ROADS)) for (let d = 0; d <= r.L; d += .1) roadPts.push(r.curve.getPointAt(d / r.L));
+  const nearRoad = (x, z, m) => roadPts.some(p => Math.abs(p.x - x) < m && Math.abs(p.z - z) < m && Math.hypot(p.x - x, p.z - z) < m);
+  const onPad = (x, z) => Object.values(PADS).some(P => { const dx = x - P.E.x, dz = z - P.E.z, u = dx * P.f.x + dz * P.f.z, v = dx * P.l.x + dz * P.l.z; return u > -.15 && u < PAD_L + .15 && Math.abs(v) < PAD_W / 2 + .15; });
+  // where a plant may stand: on a table, clear of rails, roads, car parks, posts and stations
+  const plantable = (x, z) => onTable(x, z, .3) && trackDist(x, z) > .65 && !nearRoad(x, z, RW / 2 + .08) && !onPad(x, z)
+    && obstacles.every(([a, b]) => Math.hypot(a - x, b - z) > .16) && stationViews.every(s => Math.hypot(s.x - x, s.z - z) > 2.3);
+  // a plant is {x, y, z, h, s, col, rx, ry, rz}; each kind draws as one instanced mesh. `up` is how far it has grown (0 to 1), `open` how far its flower has opened
+  const plantPose = new THREE.Object3D(), plantCol = new THREE.Color();
+  const PLANTS = {
+    stem: {geo: new THREE.CylinderGeometry(.006, .008, 1, 3, 1, true), m: mat(0x4f7a32), pose: (p, up) => { plantPose.position.set(p.x, p.y + p.h * up / 2, p.z); plantPose.scale.set(Math.min(1, up * 4), p.h * up, Math.min(1, up * 4)); }},
+    tuft: {geo: new THREE.ConeGeometry(.045, .08, 5, 1, true), m: mat(0x4a7a34, {flatShading: true}), pose: (p, up) => { plantPose.position.set(p.x, p.y + .03 * p.s * up, p.z); plantPose.scale.setScalar(p.s * up); }},
+    head: {geo: new THREE.IcosahedronGeometry(.032, 0), m: mat(0xffffff, {roughness: .8}), pose: (p, up, open) => { plantPose.position.set(p.x, p.y + p.h * up, p.z); plantPose.scale.set(p.s * open, p.s * .8 * open, p.s * open); }}
+  };
+  function posePlant(im, kind, p, i, up, open) { plantPose.rotation.set(p.rx, p.ry, p.rz); PLANTS[kind].pose(p, up, open); plantPose.updateMatrix(); im.setMatrixAt(i, plantPose.matrix); }
+  function plantMesh(kind, list, up = 1, open = 1) {
+    const im = new THREE.InstancedMesh(PLANTS[kind].geo, PLANTS[kind].m, list.length);
+    list.forEach((p, i) => { posePlant(im, kind, p, i, up, open); if (kind === 'head') im.setColorAt(i, plantCol.setHex(p.col)); });
+    im.receiveShadow = true; scene.add(im); return im;
+  }
+  const patches = [];   // every meadow patch, [x, z, radius]: the verges leave these alone
   // wild pollinator meadows in the places the town leaves alone: round the Stones, inside the road wye, on the hill over the
   // Hill House, along the lake shore by Lakeside, and between the Grove Pods. Flowers grow in patches of one kind, as they do
-  // in a real meadow: clover, bee balm, aster, coneflower, goldenrod and milkweed, with low green tufts between them
-  { const FLOWERS = [0xf3efe4, 0xc8312b, 0x8a6fd1, 0xd9608f, 0xe8c22a, 0xc98bb0];
-    const roadPts = []; for (const r of Object.values(ROADS)) for (let d = 0; d <= r.L; d += .1) roadPts.push(r.curve.getPointAt(d / r.L));
-    const nearRoad = (x, z, m) => roadPts.some(p => Math.abs(p.x - x) < m && Math.abs(p.z - z) < m && Math.hypot(p.x - x, p.z - z) < m);
-    const inPad = (x, z) => Object.values(PADS).some(P => { const dx = x - P.E.x, dz = z - P.E.z, u = dx * P.f.x + dz * P.f.z, v = dx * P.l.x + dz * P.l.z; return u > -.15 && u < PAD_L + .15 && Math.abs(v) < PAD_W / 2 + .15; });
-    const clear = (x, z) => onTable(x, z, .3) && trackDist(x, z) > .65 && !nearRoad(x, z, RW / 2 + .08) && !inPad(x, z)
-      && obstacles.every(([a, b]) => Math.hypot(a - x, b - z) > .16) && stationViews.every(s => Math.hypot(s.x - x, s.z - z) > 2.3);
-    const PODS = [-16.2, -14.3, -12.4, -10.5].map((x, i) => [x, -39.4 + (i % 2) * .5]);
+  // in a real meadow
+  { const PODS = [-16.2, -14.3, -12.4, -10.5].map((x, i) => [x, -39.4 + (i % 2) * .5]);
     const VENTS = [[-6.9, -.3], [-5.3, .35], [-6.2, .75], [-5.6, -.65]];
     const {x: lx, z: lz, rx, rz} = LAYOUT.lake, lakeside = stationViews.find(s => s.name === 'Lakeside'), aS = Math.atan2((lakeside.z - lz) / rz, (lakeside.x - lx) / rx);
     // each place: how many patches, how many flowers per patch, a way to pick a patch centre, and its own rule for where flowers may stand
@@ -832,23 +849,21 @@ function start(saved) {
     const heads = [], stems = [], tufts = [];
     for (const P of PLACES) for (let i = 0, tries = 0; i < P.n && tries < P.n * 5; tries++) {   // keep picking until the place has its patches
       const [cx, cz] = P.pick(), kind = Math.floor(rnd() * FLOWERS.length), col = FLOWERS[kind];
-      if (!clear(cx, cz) || !P.ok(cx, cz)) continue;
+      if (!plantable(cx, cz) || !P.ok(cx, cz)) continue;
       i++;
-      keepOut.push([cx, cz, P.spread + .5]);   // no tree grows in a meadow
+      patches.push([cx, cz, P.spread]); keepOut.push([cx, cz, P.spread + .5]);   // no tree grows in a meadow
       for (let k = 0; k < P.per; k++) {
         const a = rnd() * Math.PI * 2, r = P.spread * Math.sqrt(rnd()), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
-        if (!clear(x, z) || !P.ok(x, z)) continue;
+        if (!plantable(x, z) || !P.ok(x, z)) continue;
         const y0 = P.hill ? Math.max(0, hillY(x, z)) - .01 : 0, h = .06 + rnd() * .09;
-        if (rnd() < .3) { tufts.push([x, y0, z, .7 + rnd() * .7]); continue; }
-        stems.push([x, y0, z, h]); heads.push([x, y0 + h, z, rnd() < .15 ? FLOWERS[Math.floor(rnd() * FLOWERS.length)] : col, kind === 4 ? 1.35 : 1]);   // goldenrod heads are larger plumes
+        if (rnd() < .3) { tufts.push({x, y: y0, z, s: .7 + rnd() * .7}); continue; }
+        stems.push({x, y: y0, z, h}); heads.push({x, y: y0, z, h, col: rnd() < .15 ? FLOWERS[Math.floor(rnd() * FLOWERS.length)] : col, s: kind === GOLDENROD ? 1.35 : 1});   // goldenrod heads are larger plumes
       }
     }
-    const dm = new THREE.Object3D(), c = new THREE.Color();
-    const inst = (geo, m, list, set) => { const im = new THREE.InstancedMesh(geo, m, list.length); list.forEach((e, i) => { set(e, i, im); dm.updateMatrix(); im.setMatrixAt(i, dm.matrix); }); im.receiveShadow = true; scene.add(im); return im; };
-    inst(new THREE.CylinderGeometry(.006, .008, 1, 4), mat(0x4f7a32), stems, ([x, y, z, h]) => { dm.position.set(x, y + h / 2, z); dm.rotation.set((rnd() - .5) * .2, 0, (rnd() - .5) * .2); dm.scale.set(1, h, 1); });
-    inst(new THREE.ConeGeometry(.045, .08, 5), mat(0x4a7a34, {flatShading: true}), tufts, ([x, y, z, s]) => { dm.position.set(x, y + .03 * s, z); dm.rotation.set(0, rnd() * 3, 0); dm.scale.set(s, s, s); });
-    const hm = inst(new THREE.IcosahedronGeometry(.032, 0), mat(0xffffff, {roughness: .8}), heads, ([x, y, z, col, s], i, im) => { dm.position.set(x, y, z); dm.rotation.set(rnd() * 3, rnd() * 3, 0); dm.scale.set(s, s * .8, s); im.setColorAt(i, c.setHex(col)); });
-    if (hm.instanceColor) hm.instanceColor.needsUpdate = true;
+    for (const p of stems) Object.assign(p, {rx: (rnd() - .5) * .2, ry: 0, rz: (rnd() - .5) * .2});
+    for (const p of tufts) Object.assign(p, {rx: 0, ry: rnd() * 3, rz: 0});
+    for (const p of heads) Object.assign(p, {rx: rnd() * 3, ry: rnd() * 3, rz: 0});
+    plantMesh('stem', stems); plantMesh('tuft', tufts); plantMesh('head', heads);
   }
   const leaf = [0x2f5e2c, 0x3c7334, 0x25502a].map(c => mat(c, {flatShading:true})), trunk = mat(0x6b4a2f);
   for (let n = 0, tries = 0; n < LAYOUT.trees && tries < 1500; tries++) {
@@ -900,12 +915,12 @@ function start(saved) {
       const lamp = new THREE.Mesh(new THREE.SphereGeometry(.06,10,8), new THREE.MeshBasicMaterial({color:0xfff2b0})); lamp.position.set(.55,.6,0); g.add(lamp);
       addPanto(g);
       wheels(g, [-.42,-.17,.17,.42]);
-    } else if (kind === 'plow') {   // track repair and clearing car: a V plough at the front, a rotary broom under it, a repair cabin with a beacon
+    } else if (kind === 'plow') {   // track repair and clearing car: a V plough at the front, a rotary broom under it, a repair cabin with a beacon, a seed hopper at the back
       const deck = box(CAR_LEN*.95, .08, .52, mat(0x5a5f66)); deck.position.y = .45; g.add(deck);
-      const cab = box(.55, .42, .48, c); cab.position.set(-.2, .7, 0); g.add(cab);
-      const win = box(.57, .12, .5, mat(0x26323d, {roughness:.3})); win.position.set(-.2, .78, 0); g.add(win);
-      const roofP = box(.62, .05, .54, black); roofP.position.set(-.2, .93, 0); g.add(roofP);
-      const beacon = new THREE.Mesh(new THREE.BoxGeometry(.08, .07, .14), new THREE.MeshBasicMaterial({color: 0x6b4a1c})); beacon.position.set(-.2, .99, 0); g.add(beacon);
+      const cab = box(.38, .42, .48, c); cab.position.set(-.1, .7, 0); g.add(cab);
+      const win = box(.4, .12, .5, mat(0x26323d, {roughness:.3})); win.position.set(-.1, .78, 0); g.add(win);
+      const roofP = box(.44, .05, .54, black); roofP.position.set(-.1, .93, 0); g.add(roofP);
+      const beacon = new THREE.Mesh(new THREE.BoxGeometry(.08, .07, .14), new THREE.MeshBasicMaterial({color: 0x6b4a1c})); beacon.position.set(-.1, .99, 0); g.add(beacon);
       const bladeM = mat(0x2a2e33, {metalness:.4, roughness:.5}), edgeM = mat(0xe8762a);
       [1, -1].forEach(sg => { const b = box(.42, .32, .04, bladeM); b.position.set(.52, .33, sg * .135); b.rotation.y = sg * .73; g.add(b);
         const e = box(.42, .04, .05, edgeM); e.position.set(.52, .5, sg * .135); e.rotation.y = sg * .73; g.add(e); });
@@ -913,7 +928,11 @@ function start(saved) {
       for (let k = 0; k < 6; k++) { const st = box(.025, .23, .5, mat(0x5a4426)); st.rotation.z = k * Math.PI / 6; bp.add(st); }   // bristle tufts, so it reads as turning
       const tool = box(.3, .1, .3, mat(0xb8bcc2, {metalness:.6, roughness:.4})); tool.position.set(.18, .54, 0); g.add(tool);   // rail grinder head
       const lamp = new THREE.Mesh(new THREE.SphereGeometry(.05,10,8), new THREE.MeshBasicMaterial({color:0xfff2b0})); lamp.position.set(.1,.6,.2); g.add(lamp);
-      g.userData.broom = bp; g.userData.beacon = beacon;
+      // the seed hopper: a green bin, wider at the top, with a spinning spreader on each side at deck height
+      const bin = new THREE.Mesh(new THREE.CylinderGeometry(.19, .1, .26, 4, 1), mat(0x3f7a4a, {flatShading: true})); bin.rotation.y = Math.PI / 4; bin.position.set(-.43, .63, 0); bin.castShadow = true; g.add(bin);
+      const seed = box(.2, .02, .2, mat(0xc9a45c)); seed.position.set(-.43, .755, 0); g.add(seed);
+      const spreaders = [-1, 1].map(sg => { const d = box(.15, .02, .05, mat(0xb8bcc2, {metalness: .6, roughness: .4})); d.position.set(-.43, .42, sg * .3); g.add(d); return d; });
+      g.userData.broom = bp; g.userData.beacon = beacon; g.userData.spreaders = spreaders;
       wheels(g, [-.35,.35]);
     } else if (kind === 'flat') {
       const deck = box(CAR_LEN*.95, .08, .52, c); deck.position.y = .45; g.add(deck);
@@ -1021,6 +1040,14 @@ function start(saved) {
   const jobScore = j => jobDirt(j) + (clock - visited[j]) / SERVICE_AGE;
   // the works train plans one job ahead: it commits to its next job when it starts the current one, so the plan doesn't flicker
   const bestJob = except => JOBS.filter(j => j !== except).sort((a, b) => jobScore(b) - jobScore(a))[0];
+  // every third job is also a sowing lap: the works train sows the verges of that job's own line as it cleans. Only finished
+  // jobs count, so a sowing lap cut short by Park all is taken up again on the next run
+  const SOW_EVERY = 3;
+  const sowing = tr => tr.service && !tr.parked && !state.park && !!tr.job && tr.job !== 'rest' && (tr.jobsDone || 0) % SOW_EVERY === SOW_EVERY - 1;
+  const endJob = tr => { visited[tr.job] = clock; tr.jobsDone = (tr.jobsDone || 0) + 1; nextJob(tr); };
+  // the verge beside the back of the repair car, if this lap sows it
+  const vergeAt = tr => { const {seg, s} = tr.T, S = segs[seg], at = s - CAR_LEN; return sowing(tr) && seg === tr.job && (S.loop || at >= 0) ? verges[seg + ':' + Math.floor((S.loop ? wrap(at / S.len) * S.len : at) / VERGE)] : null; };
+  function sowAsYouGo(tr) { const V = vergeAt(tr); if (V && V !== tr.sownLast) { tr.sownLast = V; sowVerge(V); } }
   function nextJob(tr) {
     tr.job = !needsWork(REST) ? 'rest' : tr.next && tr.next !== tr.job ? tr.next : bestJob();
     tr.next = tr.job === 'rest' ? null : bestJob(tr.job);
@@ -1034,8 +1061,8 @@ function start(saved) {
     if (!tr.job) nextJob(tr);
     if (tr.job === 'rest') { if (needsWork(WAKE)) nextJob(tr); return; }
     const moved = tr.T.odo - tr.jobOdo; tr.jobOdo = tr.T.odo;
-    if (tr.job === 'east' || tr.job === 'lake') { const L = tr.job === 'east' ? eastLink : lakeLink; if (inBlock(tr, L)) tr.jobSeen = true; else if (tr.jobSeen) { visited[tr.job] = clock; nextJob(tr); } }
-    else if (tr.T.seg === tr.job && (tr.jobDist += moved) >= segs[tr.job].len) { visited[tr.job] = clock; nextJob(tr); }
+    if (tr.job === 'east' || tr.job === 'lake') { const L = tr.job === 'east' ? eastLink : lakeLink; if (inBlock(tr, L)) tr.jobSeen = true; else if (tr.jobSeen) endJob(tr); }
+    else if (tr.T.seg === tr.job && (tr.jobDist += moved) >= segs[tr.job].len) endJob(tr);
   }
   function serviceWant(tr, l) {
     if (l.road || l.id === 'loop') {
@@ -1143,7 +1170,7 @@ function start(saved) {
     tr.batt = Math.max(0, Math.min(1, tr.batt));
   }
   const pct = tr => Math.round(tr.batt * 100) + '%';
-  function afterDrive(dt) { applyClaims(); stepWear(dt); trains.forEach(stepJob); trains.forEach(t => stepBattery(t, dt)); }
+  function afterDrive(dt) { applyClaims(); stepWear(dt); trains.forEach(stepJob); trains.forEach(sowAsYouGo); trains.forEach(t => stepBattery(t, dt)); }
   function prune(tr) { const h = tr.T.hist; while (h.length > 2 && h[1].odo < tr.T.odo - tr.LEN - 3) h.shift(); }
 
   // walk this train's coming route (as the switches are set now) and report the first spot another train's car is on
@@ -1201,7 +1228,8 @@ function start(saved) {
       const roll = s.a + (wob ? Math.sin(s.ph) * .025 * fast : 0);
       g.position.copy(pa).add(pb).multiplyScalar(.5).setY(Math.abs(roll) * .32 + (wob ? Math.abs(Math.sin(s.ph * .5)) * .03 * fast : 0));
       g.rotation.set(roll, Math.atan2(pa.x - pb.x, pa.z - pb.z) - Math.PI/2, 0, 'YXZ');
-      if (g.userData.broom) { g.userData.broom.rotation.z -= dt * (tr.working && !state.park ? 14 : tr.vel * 2); g.userData.beacon.material.color.setHex(tr.working && !state.park && Math.floor(clock * 3) % 2 ? 0xffb020 : 0x6b4a1c); }
+      if (g.userData.broom) { g.userData.broom.rotation.z -= dt * (tr.working && !state.park ? 14 : tr.vel * 2); g.userData.beacon.material.color.setHex(tr.working && !state.park && Math.floor(clock * 3) % 2 ? 0xffb020 : 0x6b4a1c);
+        castSeed(tr, g, state.running ? dt : 0); }
       if (i === tr.loco && tr.panto) {   // keep a raised pantograph upright and at wire height while the body leans and lifts; a lowered one rides with the body
         const Y = .88 - g.position.y, k = tr.pk;
         tr.panto.pg.position.set(.12, .88 + (Y * Math.cos(roll) - .88) * k, -Y * Math.sin(roll) * k); tr.panto.pg.rotation.x = -roll * k;
@@ -1367,6 +1395,171 @@ function start(saved) {
     for (const l of links) if (!l.road || l.road === 1) place(l.from, l.sFrom - 2.2);   // ahead of every switch
     for (const id of ['outer', 'inner', ...links.filter(l => l.J).map(l => l.id)]) { const S = segs[id]; for (let s = 3; s < S.len - 2; s += 9) place(id, s); }
   }
+  // ---------- lineside verges: wildflowers beside the running lines, kept in 1-unit stretches the Service train sows ----------
+  // they come after the trees and signals, with their own random numbers, so nothing else on the layout moves
+  let vsd = 20261226;
+  const vrnd = () => (vsd = vsd * 16807 % 2147483647) / 2147483647;
+  // where the animals' homes stand; the verges leave room for the ones beside the line
+  const HOMES_AT = {
+    owl: [8.5, 5.9], owlStrip: {x: [4.5, 12.6], z: [5, 7.6]},   // rough grass kept plain in front of the owl box, to hunt over
+    culverts: [['outer', [-3.2, 8]], ['inner', [5, -4]], ['lake', [-3.85, -29]], ['east', [30, 0]]],
+    bees: [[-2.9, 5.9], [-1.9, -34.9], [-9, -38.4]],
+    fox: [-7.9, -26.7], duck: [3, -32.3], logs: [9.6, -27.05]
+  };
+  const VERGE = 1, verges = {};   // stretches by 'line:number', each {plants, right, left}
+  { const yard = []; for (const r of depotRoads) { const S = segs[r.id]; for (let s = 4; s < S.len - 4; s += .3) yard.push(S.curve.getPointAt(s / S.len)); }
+    const culverts = HOMES_AT.culverts.map(([id, at]) => segs[id].curve.getPointAt(nearestU(segs[id].curve, at)));
+    const M = LAYOUT.monument, K = LAYOUT.lake, W = HOMES_AT.owlStrip, near = (list, x, z, r) => list.some(p => Math.hypot(p.x - x, p.z - z) < r);
+    const stands = switches.map(l => l.lamp.parent.position);
+    const onPlatform = (x, z) => stationViews.some(s => { const L = LAYOUT.stations.find(q => q.name === s.name); if (!L) return false;
+      const dx = x - s.x, dz = z - s.z, a = dx * s.tx + dz * s.tz, v = dx * s.nx + dz * s.nz; return Math.abs(a) < L.len / 2 + .3 && v > -.9 && v < (L.island ? 3.2 : 1.5); });
+    // the places the train doesn't sow
+    const sowable = (x, z, q) => onTable(x, z, .3) && trackDist(x, z) > .62 && !onPlatform(x, z) && !onPad(x, z)
+      && !nearRoad(x, z, RW / 2 + .6)   // roads, and a gap each side of a crossing so the pickup can see trains
+      && !near(yard, x, z, 1.3) && Math.hypot(x - D.shed.x, z - D.shed.z) > 4   // the depot yard
+      && ((x - K.x) / (K.rx + .65)) ** 2 + ((z - K.z) / (K.rz + .65)) ** 2 > 1   // the lake and its shore
+      && !near(culverts, x, z, .95) && !(x > W.x[0] && x < W.x[1] && z > W.z[0] && z < W.z[1])
+      && !(Math.hypot(q.x - M.x, q.z - M.z) < 3.8 && Math.hypot(x - M.x, z - M.z) < Math.hypot(q.x - M.x, q.z - M.z))   // the Stones' side of the bend
+      && patches.every(([a, b, r]) => Math.hypot(a - x, b - z) > r + .1) && HOMES_AT.bees.every(([a, b]) => Math.hypot(a - x, b - z) > .9)
+      && obstacles.every(([a, b]) => Math.hypot(a - x, b - z) > .16) && !near(stands, x, z, .3) && !near(signals, x, z, .14)
+      && Math.hypot(x - 32, z + 9.5) > 2.3 && Math.hypot(x - LAYOUT.store.x, z - LAYOUT.store.z) > 2.2 && ((x + 6) / 3.1) ** 2 + (z / 2.4) ** 2 > 1;
+    const centres = [], clamp = (S, s) => S.loop ? wrap(s / S.len) : Math.max(0, Math.min(1, s / S.len));
+    for (const id of ['outer', 'inner', 'lake', 'east']) { const S = segs[id];
+      for (let b = 0; b < S.len / VERGE; b++) { const V = verges[id + ':' + b] = {plants: [], id, b};
+        for (const side of [-1, 1]) {
+          if (vrnd() < .2) continue;   // a gap here and there
+          const s = (b + vrnd()) * VERGE, off = .78 + vrnd() * .32, kind = Math.floor(vrnd() * FLOWERS.length), u = clamp(S, s);
+          const q = S.curve.getPointAt(u), tg = S.curve.getTangentAt(u);
+          const cx = q.x - tg.z * side * off, cz = q.z + tg.x * side * off;
+          if (!sowable(cx, cz, q) || centres.some(c => Math.hypot(c[0] - cx, c[1] - cz) < .5)) continue;   // lines that run side by side share one verge
+          centres.push([cx, cz]);
+          for (let k = 0; k < 17; k++) {
+            const a = vrnd() * Math.PI * 2, r = .45 * Math.sqrt(vrnd()), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+            const h = .06 + vrnd() * .09, tuft = vrnd() < .3, stray = vrnd() < .15, any = Math.floor(vrnd() * FLOWERS.length), turn = [vrnd(), vrnd(), vrnd(), vrnd()];
+            if (!sowable(x, z, q)) continue;
+            V.plants.push({x, y: 0, z, side, h, tuft, s: tuft ? .7 + turn[0] * .7 : kind === GOLDENROD ? 1.35 : 1, col: FLOWERS[stray ? any : kind], turn, last: vrnd()});
+          }
+        }
+      }
+    }
+  }
+  // each plant gets its place in the grouped meshes; `up` and `open` say how far it has grown
+  const vergeMesh = {}, vergeList = {stem: [], tuft: [], head: []};
+  for (const V of Object.values(verges)) for (const p of V.plants) { p.at = {}; const [a, b, c, d] = p.turn, put = (kind, o) => { p.at[kind] = vergeList[kind].length; vergeList[kind].push({...p, ...o}); };
+    if (p.tuft) put('tuft', {rx: 0, ry: a * 3, rz: 0}); else { put('stem', {rx: (a - .5) * .2, ry: 0, rz: (b - .5) * .2}); put('head', {rx: c * 3, ry: d * 3, rz: 0}); } }
+  for (const kind in vergeList) vergeMesh[kind] = plantMesh(kind, vergeList[kind], 0, 0);
+  function growPlant(p, up, open) { for (const kind in p.at) posePlant(vergeMesh[kind], kind, vergeList[kind][p.at[kind]], p.at[kind], up, open); }
+  // sown seed sprouts within half a minute, is in full flower at three, and thins out between ten minutes and half an hour.
+  // Times are on the page's clock, which stops with the trains. Sowing a verge again fills its gaps and gives the rest longer
+  const SPROUT = 25, FLOWER = 180, FULL_FOR = 600, THIN_OVER = 1200, WITHER = 20;
+  const ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  function sowVerge(V, at = clock) {
+    for (const p of V.plants) { if (!(p.until > at)) p.born = at + p.turn[3] * 10; p.until = Math.max(p.until || 0, at + FULL_FOR + THIN_OVER * p.last); }
+    if (V.plants.length) V.redraw = 0;
+  }
+  function growVerges() {
+    let any = false;
+    for (const id in verges) { const V = verges[id]; if (!(V.redraw <= clock)) continue;
+      let next = Infinity;
+      for (const p of V.plants) { if (p.born === undefined) continue;
+        const age = clock - p.born, left = p.until - clock, fade = ease(left / WITHER);
+        growPlant(p, (.35 * ease(age / SPROUT) + .65 * ease((age - SPROUT) / (FLOWER - SPROUT))) * fade, ease((age - 60) / (FLOWER - 60)) * fade);
+        if (left <= 0) p.born = p.until = undefined; else next = Math.min(next, age < FLOWER || left < WITHER ? clock + .5 : p.until - WITHER);
+      }
+      V.redraw = next; any = true;   // a verge in steady flower waits until its next plant withers
+    }
+    if (any) for (const kind in vergeMesh) vergeMesh[kind].instanceMatrix.needsUpdate = true;
+  }
+  // a few stretches are already in flower when the page opens, sown a while ago
+  const FLOWERING = {outer: [[4, 9], [38, 44], [62, 66]], inner: [[8, 13], [30, 34]], lake: [[30, 36], [58, 63]], east: [[30, 36]]};
+  for (const id in FLOWERING) FLOWERING[id].forEach(([a, b], i) => { for (let k = a; k < b; k++) if (verges[id + ':' + k]) sowVerge(verges[id + ':' + k], -FLOWER - 20 - i * 200); });
+  growVerges();
+  let vergeT = 0;
+  // seed in the air: a fixed set of grains, each thrown from a spreader to a plant's own spot in the verge being sown, so none
+  // falls where nothing may grow
+  const GRAINS = 80, SEED_RATE = 70, SEED_FALL = .5, grains = Array.from({length: GRAINS}, () => ({t: 1})), grainFrom = new THREE.Vector3();
+  const grainMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(.022, .022, .022), mat(0xe3c47e), GRAINS); grainMesh.visible = false; scene.add(grainMesh);
+  let seedDue = 0;
+  function castSeed(tr, g, dt) {
+    const V = tr.vel > .1 ? vergeAt(tr) : null, on = !!V && V.plants.length > 0;
+    if (sowing(tr) && tr.vel > .1) g.userData.spreaders.forEach((d, i) => d.rotation.y += (i ? 1 : -1) * dt * 18);
+    seedDue = on ? seedDue + dt * SEED_RATE : 0;
+    for (const n of grains) { if (n.t < 1) n.t += dt / SEED_FALL; else if (seedDue >= 1) { seedDue--; const p = V.plants[Math.floor(Math.random() * V.plants.length)];
+      let best = 9; for (const d of g.userData.spreaders) { d.getWorldPosition(plantPose.position); const m = Math.hypot(plantPose.position.x - p.x, plantPose.position.z - p.z); if (m < best) { best = m; grainFrom.copy(plantPose.position); } }   // from the spreader on the plant's side
+      Object.assign(n, {t: 0, x0: grainFrom.x, y0: grainFrom.y, z0: grainFrom.z, x: p.x, z: p.z}); } }
+    grainMesh.visible = grains.some(n => n.t < 1); if (!grainMesh.visible) return;
+    grains.forEach((n, i) => { const k = Math.min(1, n.t); plantPose.rotation.set(k * 6, i, 0); plantPose.scale.setScalar(n.t < 1 ? 1 : 0); plantPose.position.set(n.t < 1 ? n.x0 + (n.x - n.x0) * k : 0, n.t < 1 ? n.y0 * (1 - k * k) + .25 * k * (1 - k) + .01 : 0, n.t < 1 ? n.z0 + (n.z - n.z0) * k : 0); plantPose.updateMatrix(); grainMesh.setMatrixAt(i, plantPose.matrix); });
+    grainMesh.instanceMatrix.needsUpdate = true;
+  }
+
+  // ---------- homes for the town's animals ----------
+  const woodM = mat(0x8a6a44), darkWoodM = mat(0x5a4028), holeM = mat(0x14110e, {roughness: 1}), stoneM = mat(0xb9b4a6, {flatShading: true}), earthM = mat(0x8a6f4a, {roughness: 1}), nestM = mat(0x9a7350, {roughness: 1, flatShading: true});
+  const homeAt = (x, z, ang = 0) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ang; scene.add(g); return g; };   // its front faces +z, turned by ang
+  const put = (g, m, x, y, z, rx = 0, ry = 0, rz = 0) => { m.position.set(x, y, z); m.rotation.set(rx, ry, rz); g.add(m); return m; };
+  const flatPiece = (geo, m) => { const q = new THREE.Mesh(geo, m); q.receiveShadow = true; return q; };
+  { // ducks and moorhens: a little house on a moored raft
+    const [x, z] = HOMES_AT.duck, g = homeAt(x, z, Math.PI / 2 - .3);
+    put(g, box(.62, .07, .8, woodM), 0, .05, .05);
+    put(g, box(.44, .28, .42, mat(0xc9b48a)), 0, .22, -.08);
+    [-1, 1].forEach(sg => put(g, box(.34, .03, .54, mat(0x3f6b4a)), sg * .13, .42, -.08, 0, 0, -sg * .6));
+    put(g, box(.15, .17, .02, holeM), 0, .175, .135);
+    put(g, box(.18, .02, .3, darkWoodM), 0, .045, .56, .28);
+    put(g, cyl(.025, .5, darkWoodM, 6), -.34, .12, -.36);
+  }
+  { // frogs and newts: a pile of old logs on the damp sand
+    const [x, z] = HOMES_AT.logs, g = homeAt(x, z, .35), endM = mat(0xc9a877), mossM = mat(0x5f8c45, {roughness: 1});
+    [[-.15, .07, 0, .07, .62], [0, .065, .03, .065, .55], [.14, .07, -.02, .07, .66], [-.07, .18, 0, .06, .56], [.07, .18, .02, .062, .5]].forEach(([a, b, c, r, L], i) => {
+      put(g, cyl(r, L, i % 2 ? woodM : darkWoodM, 9), a, b, c, Math.PI / 2, 0, (i % 3 - 1) * .08);
+      put(g, flatPiece(new THREE.CircleGeometry(r * .8, 9), endM), a - (i % 3 - 1) * .08 * L / 2, b, c + L / 2 + .003); });
+    put(g, box(.12, .02, .3, mossM), -.07, .245, -.05);
+    [[.32, .1], [-.32, -.12], [.27, -.22]].forEach(([a, c], i) => put(g, box(.14, .08, .11, stoneM), a, .035, c, 0, i));
+  }
+  // bats: boxes on the rail bridges and the Depot Hall, open at the bottom
+  const batBox = (x, y, z, ang) => { const g = homeAt(x, z, ang); put(g, box(.2, .28, .1, woodM), 0, y, 0); put(g, box(.26, .03, .17, darkWoodM), 0, y + .155, .025, .25); put(g, box(.16, .02, .06, holeM), 0, y - .14, 0); put(g, box(.2, .02, .012, darkWoodM), 0, y + .02, .055); };
+  { const B = LAYOUT.bridge, K = LAYOUT.lakeBridge, bay = (B.x2 - B.x1) / 4, bayK = (K.z1 - K.z2) / 4;
+    [1, 3].forEach(i => batBox(B.x1 + i * bay, .92, B.halfW + .115, 0));
+    [-1, 1].forEach(sg => batBox(K.x + sg * (K.halfW + .115), .92, K.z1 - bayK, sg * Math.PI / 2));
+    batBox(33.65, .82, -9.1, Math.PI / 2);
+  }
+  // swallows and swifts: mud nests on a ledge under each station roof, at both ends of the building
+  for (const s of stationViews) { const L = LAYOUT.stations.find(q => q.name === s.name); if (!L) continue;
+    const g = homeAt(s.x, s.z, Math.atan2(s.nx, s.nz));
+    [-1, 1].forEach(sg => { const x = sg * (L.len * .26 + .055); put(g, box(.11, .025, .62, woodM), x, 1.17, .6);
+      [-.2, 0, .2].forEach(dz => put(g, flatPiece(new THREE.SphereGeometry(.075, 8, 5), nestM), x, 1.24, .6 + dz)); });
+  }
+
+  { // the barn owl: a box on a tall post, looking out over a strip of grass that is never sown
+    const [x, z] = HOMES_AT.owl, g = homeAt(x, z);
+    put(g, cyl(.045, 1.5, darkWoodM, 8), 0, .75, -.12);
+    put(g, box(.36, .42, .3, woodM), 0, 1.5, 0); put(g, box(.46, .04, .44, darkWoodM), 0, 1.74, .03, .18);
+    put(g, flatPiece(new THREE.CircleGeometry(.085, 14), holeM), 0, 1.56, .152); put(g, box(.3, .025, .14, darkWoodM), 0, 1.42, .2);
+  }
+  // hedgehogs: small stone culverts under the line, so nobody has to cross the rails
+  for (const [id, at] of HOMES_AT.culverts) { const S = segs[id], u = nearestU(S.curve, at), q = S.curve.getPointAt(u), tn = S.curve.getTangentAt(u);
+    const g = homeAt(q.x, q.z, Math.atan2(-tn.z, tn.x));
+    [0, Math.PI].forEach(a => { const m = new THREE.Group(); m.rotation.y = a; g.add(m);
+      put(m, box(.44, .19, .07, stoneM), 0, .095, .56); put(m, box(.5, .03, .11, stoneM), 0, .2, .56);
+      put(m, flatPiece(new THREE.CircleGeometry(.115, 14, 0, Math.PI), holeM), 0, .015, .597);
+      [-1, 1].forEach(sg => put(m, box(.05, .1, .2, stoneM), sg * .2, .05, .67, 0, sg * .35)); }); }
+  // wild bees: hotels of hollow stems beside the meadows, with small bare patches of sunny ground for the kinds that dig
+  { const holes = [], soil = [];
+    HOMES_AT.bees.forEach(([x, z], i) => { const a = [0, Math.PI / 2, 0][i], g = homeAt(x, z, a);
+      [-.2, .2].forEach(dx => put(g, cyl(.022, .5, darkWoodM, 6), dx, .25, -.03));
+      put(g, box(.5, .38, .16, mat(0xc9a877)), 0, .42, 0); put(g, box(.6, .035, .28, mat(0x7c2f24)), 0, .63, .02, .12);
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) holes.push([g, -.2 + c * .08 + (r % 2 ? .015 : -.015), .29 + r * .085]);
+      [[-.5, .45, .2], [.1, .62, .26], [.6, .35, .17]].forEach(([dx, dz, r]) => put(g, flatPiece(new THREE.CircleGeometry(r, 12), earthM), dx, .012, dz, -Math.PI / 2)); });
+    const im = new THREE.InstancedMesh(new THREE.CircleGeometry(.024, 8), holeM, holes.length), o = new THREE.Object3D(), w = new THREE.Vector3();
+    holes.forEach(([g, x, y], i) => { g.updateMatrixWorld(); o.position.copy(g.localToWorld(w.set(x, y, .083))); o.rotation.y = g.rotation.y; o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); scene.add(im);
+  }
+  { // the fox: an earth in the woods, its mouth under a root
+    const [x, z] = HOMES_AT.fox, g = homeAt(x, z, .3), mound = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 7), mat(0x64803f, {flatShading: true, roughness: 1})); mound.scale.set(.75, .42, .6); mound.castShadow = mound.receiveShadow = true;
+    put(g, mound, 0, -.02, 0);
+    put(g, flatPiece(new THREE.CircleGeometry(.36, 14), earthM), .02, .012, .74, -Math.PI / 2);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(.15, .04, 5, 12, Math.PI), earthM); put(g, rim, 0, .015, .6);
+    put(g, flatPiece(new THREE.CircleGeometry(.15, 14, 0, Math.PI), holeM), 0, .015, .612);
+    put(g, cyl(.035, .6, darkWoodM, 6), .04, .24, .54, 0, .2, 1.35);
+  }
+
   // distance from a point along the track, following the switches as set, to the first train in the way (or Infinity)
   function trainAhead(segId, s0, dist) {
     let seg = segs[segId], s = s0;
@@ -1985,7 +2178,7 @@ function start(saved) {
     }
     // describer rows: what each train is doing, and the bridge block
 
-    const duty = tr => tr.parked ? (onCharger(tr) && tr.batt < 1 ? 'charging in the depot' : tr.resting ? 'resting · track in good shape' : 'parked in the depot') : state.park ? 'heading for the depot' : tr.service ? (tr.job === 'rest' ? 'off to rest' : 'works ' + (JOB_SHORT[tr.job] || '…')) + (tr.next ? ' · then ' + JOB_SHORT[tr.next] : '') : tr.electric ? (inEast(tr) ? 'to or from the depot' : 'inner loop') : inEast(tr) ? 'out to East End' : inBlock(tr, lakeLink) ? 'out to Lakeside' : 'outer loop';
+    const duty = tr => tr.parked ? (onCharger(tr) && tr.batt < 1 ? 'charging in the depot' : tr.resting ? 'resting · track in good shape' : 'parked in the depot') : state.park ? 'heading for the depot' : tr.service ? (tr.job === 'rest' ? 'off to rest' : (sowing(tr) ? 'sowing ' : 'works ') + (JOB_SHORT[tr.job] || '…')) + (tr.next ? ' · then ' + JOB_SHORT[tr.next] : '') : tr.electric ? (inEast(tr) ? 'to or from the depot' : 'inner loop') : inEast(tr) ? 'out to East End' : inBlock(tr, lakeLink) ? 'out to Lakeside' : 'outer loop';
     // a train's live message shows under its line only when it says something the line doesn't already
     const extra = tr => { const m = (tr.status || (tr.modeT > 0 ? tr.modeMsg : '')).replace(/(?:for )?the (\w+) train/, 'for $1').replace('for for', 'for'), d = duty(tr); return !m || tr.parked || d.includes(m.split(',')[0]) ? '' : m; };
     const rows = trains.map(tr => [TAG[tr.name][0], tr.name, duty(tr), extra(tr), tr.batt]);
@@ -2072,6 +2265,7 @@ function start(saved) {
     gateLeaves.forEach(g => g.rotation.y = g.userData.open * (1 - gateK));
     if ((wearT -= dt) < 0) { wearT = .2; paintWear(); }
     if ((sigT -= dt) < 0) { sigT = .15; updateSignals(); }
+    if ((vergeT -= dt) < 0) { vergeT = .25; growVerges(); }
     { const L = fibre.getLength(); for (const f of fibreLights) { f.u = ((f.u + f.dir * dt * 7 / L) % 1 + 1) % 1; fibre.getPointAt(f.u, f.m.position); f.m.position.y = .14; } }
     dispatchFlash = Math.max(0, dispatchFlash - dt * 1.5);
     for (const m of thinkLamps) m.color.setRGB(.27 + .73 * dispatchFlash, .77 + .23 * dispatchFlash, .42 + .58 * dispatchFlash);   // green, flashing white when a switch is set

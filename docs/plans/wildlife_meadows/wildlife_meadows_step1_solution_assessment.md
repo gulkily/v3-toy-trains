@@ -2,7 +2,9 @@
 
 Debug mode: disabled
 
-Status: Step 1 written 2026-12-26; awaiting approval
+Status: Step 1 written 2026-12-26; revised 2026-12-26; approved 2026-12-26 by Ilya ("yes, please add, and approved step 1"), Option D with the list of places the train doesn't sow
+
+Epic: [town life checklist](../town_life_checklist.md), item 2
 
 ## Original Query
 
@@ -10,55 +12,110 @@ What animals would be comfortable living in this town, and how do we make it mor
 
 (After a proposal in chat.) Re the quote "The lineside verges. Real railways are some of the best wildflower corridors. The Service train keeps the ballast clean and leaves the verges alone.": can we use the service train to sometimes seed the pollinators? Re the quote "Around the Stones. The bend nobody may move becomes the meadow nobody mows, which fits Article 2.": agree. Agree on all your other suggestions, and I agree that it should be a cycle.
 
+## Revised direction
+
+Item 1 of the [town life checklist](../town_life_checklist.md), `pollinator_plants`, has built the meadows. This cycle now covers only what remains: the Service train sowing the lineside verges, and homes for the agreed animals. Moving animals are item 4, after day and night exist. Bees, roof plants and climbers stay on the checklist's "Later" list. The first version of this file is in git at `06e2a43`.
+
+*— Revised by Claude · 2026-12-26 UTC · Model: claude-opus-5-6*
+
 ## Understood Intent
 
-Ringhallow gets homes for the animals that suit it and wild pollinator plants in the places agreed in chat. The Service train sometimes sows seed along the lineside verges. Agreed animals: ducks and moorhens, frogs and newts, bats, swallows and swifts, a barn owl, hedgehogs, bees, a fox. Agreed places: lineside verges, the Stones meadow, the triangle inside the road wye, the hill over the Hill House, under and between the Grove Pods, the lake edge by Lakeside, the Store's roof and the heat-pipe stands. No human figures.
+The Service train sometimes sows wildflower seed beside the track, and the verges then sprout and flower. The agreed animals get homes you can find: ducks and moorhens, frogs and newts, bats, swallows and swifts, a barn owl, hedgehogs, bees and a fox. No animals move yet, and there are no human figures.
 
 ## Problem
 
-The town has trains, roads and buildings, but almost nothing alive except two drifting ducks and the trees.
+The verges are plain grass, and apart from two ducks the town has nowhere for its animals to live.
+
+## What the page does today
+
+Checked at `9967069`, by running a copy of the page for 90 simulated minutes at the default speed.
+
+- The Service train rarely rests: twice in 90 minutes, first after about 46 minutes. The first version of this plan had it sow only instead of resting, so most visitors would never see it.
+- A job on one loop or line takes about one to four minutes, and jobs follow each other all the time.
+- There is room to sow. On the outer loop, inner loop, lake line and depot table line, 82–96% of the track has open ground on at least one side. The gaps are at stations, roads and the depot.
 
 ## Concepts touched
 
-- Track wear and the works train's jobs: changed in Options B and C (proposed entry; no inventory exists yet).
-- Meadows: created in all options (proposed).
-- Animal homes: created in all options (proposed).
-- Town history in `TOWN.md`: changed in all options, to record the meadows and the town's ways of keeping animals comfortable.
+No inventory exists yet, so all entries are proposed.
 
-## Option A: Plant everything at once
+- Works train jobs: unchanged in Option A, changed in Options B and D.
+- Meadows: changed in all options, to include the verges.
+- Animal homes: created in all options.
+- Town history in `TOWN.md`: changed in all options, to record the homes and the sowing.
 
-The meadows and animal homes appear fully grown when the page opens. Flowers are small clusters of colour in each agreed place. Each animal gets a visible home: a duck house, a frog log pile, bat boxes, swift ledges, an owl box, hedgehog culverts under the line, bee hotels and a fox den. Bees drift between flowers; nothing else moves. The Service train is unchanged.
+## The homes (same in every option)
+
+- By the lake: a duck house, and a log pile for frogs and newts.
+- On buildings and bridges: bat boxes, and nest ledges for swallows and swifts.
+- An owl box on a post facing the verges.
+- Small hedgehog culverts under the line.
+- Bee hotels beside the meadows, and a fox den in the woods.
+
+## Option A: Verges already in flower
+
+The verges are in flower when the page opens, drawn the same way as item 1's meadows. The Service train is unchanged.
 
 - Pro: the smallest cycle, with no change to train behaviour.
-- Pro: every agreed place and animal is covered.
-- Con: the meadows never change, so the seeding idea is lost.
-- Con: the lineside verges stay plain grass until something sows them.
+- Con: the train never sows, so your idea is lost.
 
-*— Claude · 2026-12-26 UTC · Model: claude-opus-5-5*
+*— Revised by Claude · 2026-12-26 UTC · Model: claude-opus-5-6*
 
-## Option B: Sown verges that grow, everything else planted
+## Option B: Sow instead of resting
 
-Option A's homes, meadows and bees, except the lineside verges start as plain grass. Now and then, when the track is in good shape, the Service train takes a sowing job instead of resting. A hopper on the repair car scatters seed as it passes. Each stretch of verge then sprouts and flowers over a few minutes. The signal box shows the job, for example "sowing the lake line". Wear and cleaning stay exactly as they are.
+When the track is in good shape, the Service train sows a stretch before it goes to rest. The seed then grows over a few minutes. This is the first version's recommendation.
 
-- Pro: the seeding idea is delivered.
-- Pro: the job planner gets one new job; the wear system is reused.
-- Con: the job planner and the track wear checks need careful testing again.
-- Con: a larger cycle than Option A.
+- Pro: sowing never delays cleaning.
+- Con: it happens about twice in 90 minutes, so few people would see it.
+- Con: the train rests even less.
 
-*— Claude · 2026-12-26 UTC · Model: claude-opus-5-5*
+*— Revised by Claude · 2026-12-26 UTC · Model: claude-opus-5-6*
 
-## Option C: Option B plus animals that move
+## Option D: Sow on a working lap
 
-Option B, plus animals that live visibly. Bats circle the bridges, swallows swoop over the stations, a hedgehog crosses through a culvert now and then, and the owl flies between its box and the verges. Ducks and moorhens use the duck house.
+Every few jobs, the Service train's next lap is also a sowing lap. It still cleans the track as it goes, while a hopper on the repair car scatters seed on both sides. The signal box says so, for example "sowing the lake line". Behind the train the verge sprouts, then flowers over a few minutes. Resting stays as it is.
 
-- Pro: the liveliest town.
-- Con: about double Option B. Each animal needs its own movement and path.
-- Con: without day and night, bats and the owl have no right time to appear.
+- Pro: the first sowing comes within about five minutes of pressing Run, and it repeats.
+- Pro: the train keeps its route and its choice of jobs, so the risk to traffic is low.
+- Con: larger than Option A: the hopper, the falling seed, the growth and the signal box message are new.
+- Con: many more flowers to draw, so phones need a check.
 
-*— Claude · 2026-12-26 UTC · Model: claude-opus-5-5*
+*— Revised by Claude · 2026-12-26 UTC · Model: claude-opus-5-6*
+
+## Option C: withdrawn
+
+Option C added moving animals. They are now item 4 of the checklist.
 
 ## Recommendation
 
-Option B. It delivers everything agreed, including the seeding, in one cycle that fits a day. Bees are the only new movement. Moving animals (Option C) fit better as a follow-up cycle, after day and night exist, so bats and the owl come out at the right time. Option A remains a fallback if testing the job planner again looks too costly.
+Option D. You can see the sowing happen, and the trains' routes don't change. It works as one cycle: sowing on one line first, then the other lines, then the homes. If it proves too big, the homes can ship on their own.
 
-*— Claude · 2026-12-26 UTC · Model: claude-opus-5-5*
+*— Revised by Claude · 2026-12-26 UTC · Model: claude-opus-5-6*
+
+## Where the train doesn't sow
+
+Added after Ilya asked "are there any places the train shouldn't sow?" and agreed to this list.
+
+Never sown:
+
+- The track bed, because plants clog its drainage.
+- Level crossings, roads and car parks, with a short gap each side of a crossing so the pickup can see trains.
+- Bridges.
+- Station platforms, and the depot yard with its shed and charger.
+- The lake and its sandy shore, so ducks, frogs and newts can get in and out.
+- The mouths of the hedgehog culverts.
+
+Left alone by choice:
+
+- The Stones. Where the inner line bends round them, the train sows only the side facing away.
+- Item 1's other meadows, where they come close to the track.
+- A long strip of plain grass in front of the owl box, and a few small bare patches near the bee hotels.
+
+*— Revised by Claude · 2026-12-26 UTC · Model: claude-opus-5-6*
+
+## Questions, with the answer I'd assume
+
+1. "Do the verges start bare each time the page opens?" Assumed: mostly bare, with a few stretches already in flower.
+2. "Do sown flowers last?" Assumed: they thin out slowly over about half an hour, so there is always something to sow.
+3. "Can you tap a home to read about it, like the plaques?" Assumed: not in this cycle.
+
+*— Revised by Claude · 2026-12-26 UTC · Model: claude-opus-5-6*
