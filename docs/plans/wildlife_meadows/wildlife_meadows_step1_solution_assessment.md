@@ -4,6 +4,8 @@ Debug mode: disabled
 
 Status: Step 1 written 2026-12-26; awaiting approval
 
+Epic: [town life checklist](../town_life_checklist.md), item 2
+
 ## Original Query
 
 What animals would be comfortable living in this town, and how do we make it more comfortable for them? Where will the wild pollinator plants go?

@@ -1,6 +1,6 @@
 Cycle: town_life_epic; Mode: one-shot (documentation only); Record/index: [this record](./town_life_epic_one_shot.md) · [plans index](../README.md)
 Debug mode: disabled
-Status: plan written 2026-12-26; writing the checklist; next permitted action: write `docs/plans/town_life_checklist.md`
+Status: plan written 2026-12-26; checklist written 2026-12-26; awaiting merge; next permitted action: review and merge the PR
 
 ## Original request
 
@@ -50,10 +50,33 @@ Check the links, the file scope and `git diff --check`. Runtime checks are not a
 
 - Base: `main` at `06e2a43`.
 - Branch: `docs/town_life_epic`.
-- Planning commit: pending.
+- Planning commit: `f5068c4` ("town_life_epic one-shot plan"), confirmed before the checklist was written.
 
 ## Dated execution history
 
-- 2026-12-26: plan written.
+- 2026-12-26: plan written and committed (`f5068c4`).
+- 2026-12-26: wrote `docs/plans/town_life_checklist.md` with nine items, the user's decisions in their own words, four open questions and a reuse inventory.
+- 2026-12-26: added the checklist link to the `wildlife_meadows` Step 1 (a link line only).
+- 2026-12-26: the `pollinator_plants` record lives on `feat/pollinator_plants` (PR #1), not on this branch, so its back-link waits for that merge. The checklist links to it already.
+
+## Outcome
+
+The checklist exists. Resume here names item 2, `wildlife_meadows`: its Step 1 needs a revision to drop the meadows item 1 built, then "Approved Step 1".
+
+## Verification
+
+- Links: the checklist's links to the index, the `wildlife_meadows` Step 1 and PR #1 resolve. The link to the `pollinator_plants` record resolves once PR #1 merges. Passed, with that one pending.
+- File scope: only the allowed documentation files changed. Passed.
+- `git diff --check`: clean. Passed.
+- Runtime checks: not applicable; no application file changed.
+
+## Final review
+
+The diff holds the checklist, this record, the index entry and one link line in the `wildlife_meadows` Step 1. The index on this branch lacks the `pollinator_plants` entry from PR #1, so merging the second PR may need a one-line conflict fix in `docs/plans/README.md`.
+
+## Commit, merge and publication status
+
+- Completion commit: pending at the time of writing; see the PR.
+- Merge: awaiting the user's review.
 
 *— Claude · 2026-12-26 UTC · Model: claude-opus-5-5*
