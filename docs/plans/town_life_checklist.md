@@ -4,7 +4,20 @@ Coordination record for bringing Ringhallow to life: plants, animals, the town's
 
 ## Resume here
 
-Next: review and merge item 2 `wildlife_meadows` ([Step 4](./wildlife_meadows/wildlife_meadows_step4_implementation_summary.md)), built on `feat/wildlife_meadows`. Its PR carries PR #2's documents too, so merging it covers both. After that, item 3 `day_night`, Step 1 (open question 3 belongs to it). Work from `main` once merged. Last session: 2026-12-26.
+Next: item 10 `under_tables`, as a one-shot, once Ilya agrees to the order below. Items 1 and 2 are merged. Work from `main`. Last session: 2026-12-26.
+
+## Proposed order (2026-12-26, awaiting Ilya)
+
+Ilya found the list "very hefty", added items 10 to 12 and asked how to prioritize. Items keep their numbers; this is the order to build them in.
+
+| Order | Item | Size | Why here |
+| --- | --- | --- | --- |
+| 1 | 10 `under_tables` | small | Quick and funny, and the thermal network needs the view |
+| 2 | 11 `homes` | medium | Gives the network buildings to serve; takes in item 7 `town_ways` |
+| 3 | 12 `thermal_network` | large | The centerpiece |
+| 4 | 9 `reduced_motion` | small | The toy is public now, so this shouldn't wait behind the large items |
+| 5 | 3 `day_night` | large | Windows, lamps and night animals depend on it |
+| Later | 5 `weekly_standup` with 6 `drone_deliveries`, 4 `moving_animals`, 8 `snow` | large each | Nothing above waits on them |
 
 ## Reuse inventory
 
@@ -26,7 +39,7 @@ Read at `06e2a43` (main) and `cc4c20b` (`feat/pollinator_plants`). Each item re-
 - [x] **1. `pollinator_plants`** (one-shot) — static wildflower meadows round the Stones, in the road wye, on the hill, by the lake at Lakeside, and between the Grove Pods. [Record](./pollinator_plants/pollinator_plants_one_shot.md)
   - Status: built 2026-12-26 · PR [#1](https://github.com/gulkily/v3-toy-trains/pull/1) · merged 2026-12-26 · live page updated 2026-12-26 · checked — · accepted —
 - [x] **2. `wildlife_meadows`** (staged) — the Service train sometimes sows the lineside verges, which then grow and flower; homes for the animals agreed on 2026-12-26. [Step 1](./wildlife_meadows/wildlife_meadows_step1_solution_assessment.md)
-  - Status: Steps 1 to 3 approved 2026-12-26 · built 2026-12-26 · PR [#3](https://github.com/gulkily/v3-toy-trains/pull/3) · merged — · live page updated 2026-12-26 · checked — · accepted —
+  - Status: Steps 1 to 3 approved 2026-12-26 · built 2026-12-26 · PR [#3](https://github.com/gulkily/v3-toy-trains/pull/3) · merged 2026-12-26 · live page updated 2026-12-26 · checked — · accepted —
 - [ ] **3. `day_night`** (staged) — day and night on the layout, so the station lamps, cab lamps and night animals have a time to shine.
 - [ ] **4. `moving_animals`** (staged) — bats round the bridges, swallows over the stations, a hedgehog through a culvert, the owl hunting the verges, ducks and moorhens at their house. Waits on items 2 and 3.
 - [ ] **5. `weekly_standup`** (staged) — once a town "week", at lunchtime, the dispatcher calls Park all. The pickup parks at the Depot Hall, and the crews meet over lunch at the East End Store. Build the space only: a long table and benches against the Store's warm wall. No figures.
@@ -34,7 +47,10 @@ Read at `06e2a43` (main) and `cc4c20b` (`feat/pollinator_plants`). Each item re-
 - [ ] **7. `town_ways`** (one-shot) — add to `TOWN.md` what Ilya said about the town: drones deliver most necessities, it exports very little, its income comes from the secure datacenters, and most adults work on its infrastructure.
 - [ ] **8. `snow`** (staged) — snow falls and settles; the plough on the repair car clears the track.
 - [ ] **9. `reduced_motion`** (staged; documentation first) — a study of what to do for people who prefer no animation, from `todo.txt`.
-- MVP line: items 1–2. Items 3–9 are candidates, not commitments.
+- [ ] **10. `under_tables`** (one-shot) — the camera can go below the tabletops, with a view of its own, and there are things to find there, such as gum.
+- [ ] **11. `homes`** (staged) — an apartment building with one office beside it for all the emergency services, and some cabins in the less populated area. No figures. Record the town facts of item 7 in `TOWN.md` in the same cycle.
+- [ ] **12. `thermal_network`** (staged) — a geothermal thermal energy network that serves the whole town: boreholes, a pipe loop and a connection to each building, hidden under the tables until you look down there. The Depot Hall already warms the Store (Charter, Article 9); the network extends that. Waits on items 10 and 11.
+- MVP line: items 1–2. Items 3–12 are candidates, not commitments.
 
 ## Decisions so far
 
@@ -44,6 +60,7 @@ Read at `06e2a43` (main) and `cc4c20b` (`feat/pollinator_plants`). Each item re-
 - Start with "a most basic just putting some pollinator plants in the best places and nothing else", as a one-shot (2026-12-26). That became item 1.
 - The town: "80% of the adult population works on the town's infrastructure"; "most of the town's necessities are delivered by drones. the town exports very little, most of its income is from the secure datacenters" (2026-12-25).
 - The standup: "once a 'week', the truck driver has to meet with the maintenance train driver and all the other drivers for a standup, and they need to do it over lunch" (2026-12-25).
+- More for the town: "an apartment building and some cabins in the less populated area. coupled with the apartment building, one office for all emergency services. and ... a thermal energy network to power everything, that sort of hides under the tables until you look down there (we would also need to be able to see under the tables. also some easter eggs under the tabletops, like gum?" and "(thermal energy network with geothermal)" (2026-12-26).
 - Item 2 sows on working laps (Option D), and leaves alone the places listed in its Step 1: "yes, please add, and approved step 1" (2026-12-26).
 
 ## Open questions
@@ -52,6 +69,8 @@ Read at `06e2a43` (main) and `cc4c20b` (`feat/pollinator_plants`). Each item re-
 2. Should the population estimate (about 70: some 56 adults and 15 children) go into `TOWN.md`? (item 7)
 3. Does night dim the whole layout, or only light the lamps? (item 3)
 4. Does snow come and go on its own, or does someone turn it on? (item 8)
+5. Is the "less populated area" for the cabins the woods on the Lake Board? (item 11)
+6. A thermal network carries heat and cold, not electricity. Does it only heat and cool the town, or does a geothermal plant make the electricity too? (item 12)
 
 ## Later, not planned
 
