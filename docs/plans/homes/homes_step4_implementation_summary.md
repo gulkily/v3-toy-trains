@@ -57,3 +57,16 @@ The scripts stay outside the repo. They open a copy of the page in a test browse
   - Close screenshots, and the East End Store view, where two of them show; no page errors. Passed.
 
 *— Claude · 2026-12-26 UTC · Model: claude-opus-5-6*
+
+## Stage 5 - Two new views
+
+- Changes: "The Apartments" and "Ranger's Cabin" join the scenic views. The forecourt's edge and the Apartments' path now meet the road cleanly.
+- Verification:
+  - The arrows step through all 23 views, forwards and back, with the right names. Passed.
+  - A layout kept in either new view reopens in it with the same camera. Passed.
+  - 6,160 steps of flights between the new views and every other view, "Under the tables" included, never pass through a new building or a tabletop. Passed.
+  - Screenshots of the Overview, every station, the depot, the Stones, the Lake, the Bridge and the East End Store: the new buildings hide nothing. Passed.
+  - Both new views at desktop and phone size. Passed.
+- Notes: Step 3 called the second view "The Ranger's Cabin". The shorter name keeps the controls at their usual height on a phone.
+
+*— Claude · 2026-12-26 UTC · Model: claude-opus-5-6*

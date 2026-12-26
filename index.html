@@ -574,7 +574,7 @@ function start(saved) {
     patch([[-6.3, 2.75], [-5.8, 2.72], [-5.35, 2.98], [-5.15, 3.32], [-5.4, 3.6], [-5.85, 3.62], [-6.4, 3.4]].map(v3), layerMat(0x67763a, .5));
     for (let z = 3; z < 5.5; z += .5) keepOut.push([-5.9, z, RW * .5 + .55]); keepOut.push([-6, 6.375, 1.3]);   // where the old car park and its crossing were: still open ground, so no tree elsewhere moves
     // the Emergency Office's forecourt, and room for a truck by the Ranger's Cabin
-    patch([[31.75, 6.35], [32.3, 6.3], [33.2, 6.3], [34.15, 6.32], [34.4, 6.6], [34.35, 7.3], [33.9, 7.6], [33, 7.62], [32.4, 7.5], [31.95, 7.1]].map(v3), roadM.paved);
+    patch([[31.5, 5.9], [31.95, 5.9], [32.3, 6.3], [33.2, 6.3], [34.15, 6.32], [34.4, 6.6], [34.35, 7.3], [33.9, 7.6], [33, 7.62], [32.4, 7.5], [31.9, 7.2], [31.6, 6.65]].map(v3), roadM.paved);
     patch([[-13.75, -26.5], [-13.2, -26.75], [-12.5, -26.65], [-12.3, -26.1], [-12.5, -25.6], [-13.1, -25.5], [-13.6, -25.8]].map(v3), roadM.dirt);
     // road bridges over the gaps: a concrete one to the East Board (paved), a timber one to the Lake Board (dirt)
     const bridge = (x1, z1, x2, z2, w, deckM, railM) => {
@@ -1657,7 +1657,7 @@ function start(saved) {
     [-.1, 1.2].forEach(x => put(g, cyl(.014, .4, ironM, 6), x, top + .26, .25)); put(g, box(1.3, .008, .008, trimM), .55, top + .44, .25);
     [[0x5b8fb9, .16, .2], [0xf3efe4, .24, .26], [0xd9608f, .13, .16], [0xe8c22a, .16, .2], [0xf3efe4, .24, .26]].forEach(([c, w, h], i) => put(g, box(w, h, .012, mat(c)), .06 + i * .25, top + .435 - h / 2, .25, .06 * (i % 2 ? 1 : -1)));
     // out front: a paved path to the road, a bench, and bicycles against the wall
-    put(g, box(.34, .02, .5, paveM), 0, .012, front + .25); put(g, box(1.9, .02, .26, paveM), .78, .012, front + .5);
+    put(g, box(.34, .02, .5, paveM), 0, .012, front + .25); put(g, box(2.06, .02, .26, paveM), .86, .012, front + .5);
     bench(g, -.62, front + .52);
     [[-1.2, 0xc8312b], [-1.02, 0x35577a]].forEach(([x, c]) => { const b = new THREE.Group(), m = mat(c); put(g, b, x, 0, front + .32, 0, Math.PI / 2 - .12, 0); b.rotation.x = .12;
       [-.13, .13].forEach(dx => put(b, new THREE.Mesh(new THREE.TorusGeometry(.075, .009, 5, 16), ironM), dx, .085, 0));
@@ -2280,6 +2280,8 @@ function start(saved) {
     spotView('The Bridge', 25.5, 0, -.6, .8, 8, 1.25, .4),
     spotView('East End Store', 42.4, -4, 1, -.35, 7, 1.25, .7),
     spotView('The Grove Pods', -13.3, -38.6, .75, .66, 7.5, 1.02, .4),
+    spotView('The Apartments', 31.3, 5.6, .7, .71, 11, 1.08, .6),
+    spotView('Ranger\'s Cabin', -11.4, -26.4, .72, .69, 7.5, 1.17, .35),
     spotView(UNDER.name, -1.8, -1.2, .12, 1, 9.5, 2.2, 0));
   const stepView = dir => { const i = VIEWS.findIndex(v => v.label === viewLabel()); VIEWS[((i < 0 ? 0 : i + dir) + VIEWS.length) % VIEWS.length].go(); syncRide(); };
   vName.onclick = () => stepView(1);
