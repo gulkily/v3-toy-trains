@@ -36,3 +36,14 @@ The scripts stay outside the repo. They open a copy of the page in a test browse
 - Notes: one tall tree stands in front of the pair. It stays, and the view in Stage 5 looks past it.
 
 *— Claude · 2026-12-26 UTC · Model: claude-opus-5-6*
+
+## Stage 3 - The Ranger's Cabin
+
+- Changes: a small log cabin with a pitched green roof, a stone chimney, a porch with a bench, and a woodpile, turned to face the clearing. The drive ends in a patch of dirt big enough for a truck.
+- Verification:
+  - Trees, signals and all existing objects unmoved. Passed.
+  - Distances to trees, roads and the fox den measured: nothing touches, and the den is over 2 units away. Passed.
+  - Close screenshots from three sides; no page errors. Passed.
+- Notes: the cabin is hard to see from the dirt road, through the trees. From the lake side it stands in the open.
+
+*— Claude · 2026-12-26 UTC · Model: claude-opus-5-6*
