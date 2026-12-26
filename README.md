@@ -23,9 +23,9 @@ What you can do:
 - Tap a train to follow it; tap it again to ride in the cab. Or use the view arrows.
 - Watch the lineside signals: red when a train is within a block ahead, yellow within two, green when clear. Trains keep a safe distance apart, and roads cross the line at planked level crossings with crossbucks.
 - **Coming back**: the page keeps the whole layout (trains, switches, track, flowers, the pickup, settings and camera) once a second, and opens where you left it. Inside v3 the site keeps it for this browser; elsewhere the page uses its own storage. Start over, tapped twice, goes back to the beginning. New state that should survive a visit belongs in `snapshot()` and `restore()` in `index.html`.
-- **Views**: the arrows (or tapping the view name) step through the overview, Follow and Cab for each train and the pickup, a portrait of every station and the depot, and five scenic places (the Stones, the Lake, the Bridge, East End Store, the Grove Pods). The camera flies up and over between views, and the signal box map marks where the camera stands and which way it looks.
+- **Views**: the arrows (or tapping the view name) step through the overview, Follow and Cab for each train and the pickup, a portrait of every station and the depot, and six scenic places (the Stones, the Lake, the Bridge, East End Store, the Grove Pods, and under the tables, where there are things to find). The camera flies up and over between views, and the signal box map marks where the camera stands and which way it looks.
 - **Cabs** have interiors with working gauges and levers: Red's backhead with the fire showing round the door, the Service diesel's control stand and hybrid lamps, Green's desk and master controller, and the pickup's dashboard and steering wheel. Each crew has left a few things about.
-- Drag to look around; right-drag, Shift-drag or two fingers to pan; scroll or pinch to zoom (the wheel zooms toward the cursor); and set the speed. Turn off Wobble to stop the cars leaning on curves.
+- Drag to look around, and keep dragging up past the tabletop to go underneath; right-drag, Shift-drag or two fingers to pan; scroll or pinch to zoom (the wheel zooms toward the cursor); and set the speed. Turn off Wobble to stop the cars leaning on curves.
 
 ## Running it
 
