@@ -2109,7 +2109,7 @@ function start(saved) {
     v.zoom = Math.max(state.mode === 'follow' ? .4 : .01, Math.min(state.mode === 'follow' ? 3 : 2, v.zoom));
   };
   const desP = new THREE.Vector3(), desL = new THREE.Vector3(), curLook = target.clone(), cabEye = new THREE.Vector3(), h1 = new THREE.Vector3(), h2 = new THREE.Vector3();
-  const fol = {h: 0, t: new THREE.Vector3()};
+  const fol = {h: 0, lead: 0, t: new THREE.Vector3()};
   let blend = null;
   // the camera can ride any train, or the pickup (last in the Ride order); tap the pickup to follow it, again to ride in its cab
   const truckRider = {name: 'Pickup', idx: trains.length, cars: [truck.g], isTruck: true};
@@ -2118,6 +2118,7 @@ function start(saved) {
   const locoCar = r => r.cars[r.loco || 0];
   const locoHeading = () => { const r = rider(); if (r.isTruck) { const t = -truck.g.rotation.y; return Math.atan2(Math.cos(t), Math.sin(t)); } const o = r.T.odo - (r.loco || 0) * (CAR_LEN + GAP); posAt(r, o + .6, h1); posAt(r, o - .6, h2); return Math.atan2(h1.x - h2.x, h1.z - h2.z); };
   const lerpAngle = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
+  const CALM = 1.4;   // how quickly the Follow camera comes round behind its vehicle; lower is calmer
   function placeCamera(dt = 0) {
     const v = V(); clampView(v);
     if (state.mode === 'overview') {
@@ -2125,7 +2126,8 @@ function start(saved) {
       desP.set(tx + r * sp * Math.sin(v.az), camY(v, ty + r * Math.cos(v.pol)), tz + r * sp * Math.cos(v.az));
       desL.set(tx, ty, tz);
     } else {
-      fol.h = lerpAngle(fol.h, locoHeading(), 1 - Math.exp(-dt * (state.mode === 'cab' ? 8 : 3)));
+      if (state.mode === 'cab') fol.h = lerpAngle(fol.h, locoHeading(), 1 - Math.exp(-dt * 8));
+      else { const k = 1 - Math.exp(-dt * CALM); fol.lead = lerpAngle(fol.lead, locoHeading(), k); fol.h = lerpAngle(fol.h, fol.lead, k); }   // eased twice, so the camera never starts or stops turning suddenly
       if (state.mode === 'follow') {
         fol.t.lerp(locoCar(rider()).position, 1 - Math.exp(-dt * 6)); fol.t.y = .6;
         const r = 13 * v.zoom, sp = Math.sin(v.pol), az = fol.h + Math.PI + v.az;
@@ -2157,7 +2159,7 @@ function start(saved) {
   }
   const modeBtns = [...document.querySelectorAll('.seg button[data-mode]')];
   function setMode(m, instant) {
-    if (m !== 'overview') { fol.h = locoHeading(); fol.t.copy(locoCar(rider()).position); }
+    if (m !== 'overview') { fol.h = fol.lead = locoHeading(); fol.t.copy(locoCar(rider()).position); }
     blend = instant ? null : {t: 0, p: camera.position.clone(), l: curLook.clone()};
     state.mode = m; spin = 0; glide = null; if (m !== 'overview') state.spot = null;
     puffs.forEach(p => p.visible = m !== 'cab');   // new puffs from the other train still show
@@ -2191,7 +2193,7 @@ function start(saved) {
     const v = V(); spin = 0;
     const az = p.az ?? Math.PI / 2; glide = {v, from: {...v}, to: {az: az + Math.round((v.az - az) / (2 * Math.PI)) * 2 * Math.PI, pol: p.pol ?? 1.4, zoom: (p.r ?? 3.1) / baseR, px: p.x - target.x, pz: p.z - target.z, py: p.py ?? 1.05}, t: 0};
   }
-  function rideOn(tr) { if (state.mode === 'follow' && state.ride % (trains.length + 1) === tr.idx) { setMode('cab'); return; } state.ride = tr.idx; syncRide(); setMode('follow'); }   // tap a train to follow it, tap it again to ride in the cab
+  function rideOn(tr) { if (state.mode === 'follow' && state.ride % (trains.length + 1) === tr.idx) setMode('cab'); else { state.ride = tr.idx; setMode('follow'); } syncRide(); }   // tap a train to follow it, tap it again to ride in the cab
   let pinch0 = 0, zoom0 = 1, cen = null;
   const pinchDist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
   const centroid = () => { const [a, b] = [...pts.values()]; return {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2}; };

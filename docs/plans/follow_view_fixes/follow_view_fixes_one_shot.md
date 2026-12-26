@@ -1,6 +1,6 @@
 Cycle: follow_view_fixes; Mode: one-shot; Record/index: [this record](./follow_view_fixes_one_shot.md) · [plans index](../README.md) · [checklist](../town_life_checklist.md) item 15
 Debug mode: disabled
-Status: planned 2026-12-26; next: build
+Status: built and checked 2026-12-26 on `fix/follow-view`; next: Ilya reviews and merges the PR
 
 ## Original request
 
@@ -34,6 +34,22 @@ Concepts touched: none.
 
 The camera's turning speed and its jumps, before and after, for all four vehicles, at even and uneven frame rates; the lag; taps on a train and on the pickup; stepping views with the arrows; a kept Follow view reopened; an hour's events identical to `main`. A real phone is left to Ilya.
 
-Base: `docs/readme-install`, on `main` at `df77330`. Planning commit: pending.
+Base: `docs/readme-install`, on `main` at `df77330`. Planning commit: `4efd599`.
+
+## Built and checked
+
+| Follow camera, 100 seconds each | Before | After |
+| --- | --- | --- |
+| Pickup: largest jump in turning speed between two frames | 152 degrees a second | 1.9 |
+| Pickup: fastest turn | 146 degrees a second | 39 |
+| Trains: largest jump | 2.5 | 0.9 |
+| Trains: fastest turn | 76 | 36 |
+| Uneven frames: largest jump, pickup / trains | 147 / 12 | 4 / 3 |
+
+- The price is that the camera falls further behind in bends. At normal speed it is within 43 degrees 95% of the time for every vehicle (11 before). At top speed, and when the pickup turns round, it can briefly be side-on. The vehicle never left the picture at normal speed. One number, `CALM`, sets this; 1.0 and 1.8 were measured too.
+- Tapping each train and the pickup, then tapping again, shows the right name in the selector. The arrows go on from there. A kept Follow view reopens.
+- An hour's 1,133 events are identical to `main`; no page errors.
+- Not checked: a real device. If it still looks jerky there, the likely cause is a low frame rate, which this doesn't change.
+- 2026-12-26: work stopped partway when Ilya interrupted it, and went on after "let's continue to the next thing, please?"
 
 *— Claude · 2026-12-26 UTC · Model: claude-opus-5-6*

@@ -4,7 +4,7 @@ Coordination record for bringing Ringhallow to life: plants, animals, the town's
 
 ## Resume here
 
-Next: Ilya reviews and merges item 11 `homes` (built on `feat/homes`; [Step 4](./homes/homes_step4_implementation_summary.md)), which also completes item 7. After that, item 15 `follow_view_fixes` is small and touches what visitors see now; item 14 `ranger_truck` is next in the order below. Items 1, 2, 10 and 13 are merged. Work from `main`. Last session: 2026-12-26.
+Next: Ilya reviews and merges item 15 `follow_view_fixes` ([record](./follow_view_fixes/follow_view_fixes_one_shot.md)). After that, item 14 `ranger_truck` (staged): write its Step 1 when Ilya asks. Items 1, 2, 7, 10, 11 and 13 are merged. Work from `main`. After each merge, the live toy needs `./v3 toys add` on the server (see `README.md`). Last session: 2026-12-26.
 
 Not checked on a real phone: how smoothly it runs, and two-finger gestures under the tables.
 
@@ -52,14 +52,14 @@ Read at `06e2a43` (main) and `cc4c20b` (`feat/pollinator_plants`). Each item re-
 - [ ] **8. `snow`** (staged) — snow falls and settles; the plough on the repair car clears the track.
 - [ ] **9. `reduced_motion`** (staged; documentation first) — a study of what to do for people who prefer no animation, from `todo.txt`.
 - [x] **10. `under_tables`** (one-shot, merged 2026-12-26) — the camera can go below the tabletops, with a view of its own, and there are things to find there, such as gum.
-- [x] **11. `homes`** (staged; built 2026-12-26, awaiting merge) — an apartment building with one office beside it for all the emergency services, and one cabin in the less populated area to start with, the ranger's (item 14); more cabins can follow. No figures. Record the town facts of item 7 in `TOWN.md` in the same cycle. Picnic tables by the Store were added with the Step 1 approval. [Step 1](./homes/homes_step1_solution_assessment.md)
+- [x] **11. `homes`** (staged; merged 2026-12-26, PR #9; live on ZenMemes 2026-12-26) — an apartment building with one office beside it for all the emergency services, and one cabin in the less populated area to start with, the ranger's (item 14); more cabins can follow. No figures. Record the town facts of item 7 in `TOWN.md` in the same cycle. Picnic tables by the Store were added with the Step 1 approval. [Step 1](./homes/homes_step1_solution_assessment.md)
 - [ ] **12. `thermal_network`** (staged) — a thermal energy network that serves the whole town: a pipe loop and a connection to each building, hidden under the tables until you look down there. The Depot Hall already warms the Store (Charter, Article 9); the network extends that. Geothermal is not in the first version (see Decisions). Waits on items 10 and 11.
 - [x] **13. `road_ends`** (one-shot, merged 2026-12-26) — two changes; everything else on the roads stays as it is.
   - The Hill House loses its car park. The road goes right up to the entrance and ends there. The pickup pulls up to the door, then backs out and turns round, on a small turnaround or just on the grass. Today its car park (`PADS.hill`) is across the inner line from the door, so this also removes that level crossing.
   - The Depot Hall's car park (`PADS.hall`) gets a more natural shape, with smooth curves instead of sharp corners, above all at its entrance.
   - The pickup's kept place (`snapshot()`, PR #6) goes by distance along its road, so the changed roads must make an old one start fresh.
 - [ ] **14. `ranger_truck`** (staged) — a second truck, a ranger's more than a police car, that looks after the whole town: it patrols everywhere and goes off-road a little. The pickup's code is written for one vehicle, so this needs: two vehicles on one-lane roads giving way to each other, off-road routes clear of trees, the Stones and the animals' homes, level crossings, its own Follow and Cab views, and a place in `snapshot()`. Its base is the ranger's cabin from item 11.
-- [ ] **15. `follow_view_fixes`** (small, logged 2026-12-26, not started) — two problems Ilya found while testing.
+- [x] **15. `follow_view_fixes`** (one-shot; built 2026-12-26, awaiting merge) — two problems Ilya found while testing.
   - "The follow mode for vehicles is very jerky, please calm it down." Not yet explained. In a first test the pickup's heading jumped by up to 14 degrees in one frame, and the Follow camera swings with the heading. Also to check: uneven frame rates on a real device, and the trains.
   - "When I switched to follow the truck by clicking on it, the selector in the panel didn't change." Reproduced on `main`: the camera follows the pickup but the selector still says "Overview". `rideOn` updates the selector before it changes the mode, and a second tap, into the cab, doesn't update it at all. The same code handles taps on trains.
 - MVP line: items 1–2. Items 3–15 are candidates, not commitments.
