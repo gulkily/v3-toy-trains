@@ -24,3 +24,15 @@ The scripts stay outside the repo. They open a copy of the page in a test browse
 - Notes: the crossing's panels and signs come from the existing level crossing code.
 
 *— Claude · 2026-12-26 UTC · Model: claude-opus-5-6*
+
+## Stage 2 - The Apartments and the Emergency Office
+
+- Changes: a four-floor brick building with windows on every side, six balconies, a front door, washing on the roof, a bench and two bicycles. Beside it, one low office with two garage doors onto the forecourt, an "Emergency" board and a siren. Repeated parts are drawn as groups by one small helper, `many`, which the bee hotels' code did only for itself.
+- Verification:
+  - Trees, signals and all existing objects unmoved. Passed.
+  - Nearest track 4.6 from the Apartments and 2.9 from the Office. The road's edge clears both walls (0.08 and 0.18), and no tree comes within 1.4. Passed.
+  - Draw calls 1,626 against 1,545; frame time about 3% higher at most. Passed.
+  - Close screenshots from the front and back; no page errors. Passed.
+- Notes: one tall tree stands in front of the pair. It stays, and the view in Stage 5 looks past it.
+
+*— Claude · 2026-12-26 UTC · Model: claude-opus-5-6*
