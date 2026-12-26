@@ -72,3 +72,14 @@ The scripts stay outside the repo. They open a copy of the page in a test browse
 - Notes: the deck had no room behind the repair cabin, so the cabin is about a third shorter and sits slightly further forward.
 
 *— Claude · 2026-12-26 UTC · Model: claude-opus-5-6*
+
+## Stage 6 - Homes by the lake, on buildings and on bridges
+
+- Changes: a duck house on a moored raft, a log pile on the lake shore, bat boxes on both rail bridges and the Depot Hall, and mud nests on ledges at both ends of all five station buildings.
+- Verification:
+  - Close screenshots of each kind of home. Passed.
+  - Clearance: the bat boxes hang outside the bridge girders and the nests are on the end walls, away from the track. The ducks stay about 1.3 units from their house. Passed.
+  - Event log identical, no page errors. Passed.
+- Notes: the Depot Hall's bat box first overlapped a louvre and moved to the end wall.
+
+*— Claude · 2026-12-26 UTC · Model: claude-opus-5-6*
