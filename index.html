@@ -915,12 +915,12 @@ function start(saved) {
       const lamp = new THREE.Mesh(new THREE.SphereGeometry(.06,10,8), new THREE.MeshBasicMaterial({color:0xfff2b0})); lamp.position.set(.55,.6,0); g.add(lamp);
       addPanto(g);
       wheels(g, [-.42,-.17,.17,.42]);
-    } else if (kind === 'plow') {   // track repair and clearing car: a V plough at the front, a rotary broom under it, a repair cabin with a beacon
+    } else if (kind === 'plow') {   // track repair and clearing car: a V plough at the front, a rotary broom under it, a repair cabin with a beacon, a seed hopper at the back
       const deck = box(CAR_LEN*.95, .08, .52, mat(0x5a5f66)); deck.position.y = .45; g.add(deck);
-      const cab = box(.55, .42, .48, c); cab.position.set(-.2, .7, 0); g.add(cab);
-      const win = box(.57, .12, .5, mat(0x26323d, {roughness:.3})); win.position.set(-.2, .78, 0); g.add(win);
-      const roofP = box(.62, .05, .54, black); roofP.position.set(-.2, .93, 0); g.add(roofP);
-      const beacon = new THREE.Mesh(new THREE.BoxGeometry(.08, .07, .14), new THREE.MeshBasicMaterial({color: 0x6b4a1c})); beacon.position.set(-.2, .99, 0); g.add(beacon);
+      const cab = box(.38, .42, .48, c); cab.position.set(-.1, .7, 0); g.add(cab);
+      const win = box(.4, .12, .5, mat(0x26323d, {roughness:.3})); win.position.set(-.1, .78, 0); g.add(win);
+      const roofP = box(.44, .05, .54, black); roofP.position.set(-.1, .93, 0); g.add(roofP);
+      const beacon = new THREE.Mesh(new THREE.BoxGeometry(.08, .07, .14), new THREE.MeshBasicMaterial({color: 0x6b4a1c})); beacon.position.set(-.1, .99, 0); g.add(beacon);
       const bladeM = mat(0x2a2e33, {metalness:.4, roughness:.5}), edgeM = mat(0xe8762a);
       [1, -1].forEach(sg => { const b = box(.42, .32, .04, bladeM); b.position.set(.52, .33, sg * .135); b.rotation.y = sg * .73; g.add(b);
         const e = box(.42, .04, .05, edgeM); e.position.set(.52, .5, sg * .135); e.rotation.y = sg * .73; g.add(e); });
@@ -928,7 +928,11 @@ function start(saved) {
       for (let k = 0; k < 6; k++) { const st = box(.025, .23, .5, mat(0x5a4426)); st.rotation.z = k * Math.PI / 6; bp.add(st); }   // bristle tufts, so it reads as turning
       const tool = box(.3, .1, .3, mat(0xb8bcc2, {metalness:.6, roughness:.4})); tool.position.set(.18, .54, 0); g.add(tool);   // rail grinder head
       const lamp = new THREE.Mesh(new THREE.SphereGeometry(.05,10,8), new THREE.MeshBasicMaterial({color:0xfff2b0})); lamp.position.set(.1,.6,.2); g.add(lamp);
-      g.userData.broom = bp; g.userData.beacon = beacon;
+      // the seed hopper: a green bin, wider at the top, with a spinning spreader on each side at deck height
+      const bin = new THREE.Mesh(new THREE.CylinderGeometry(.19, .1, .26, 4, 1), mat(0x3f7a4a, {flatShading: true})); bin.rotation.y = Math.PI / 4; bin.position.set(-.43, .63, 0); bin.castShadow = true; g.add(bin);
+      const seed = box(.2, .02, .2, mat(0xc9a45c)); seed.position.set(-.43, .755, 0); g.add(seed);
+      const spreaders = [-1, 1].map(sg => { const d = box(.15, .02, .05, mat(0xb8bcc2, {metalness: .6, roughness: .4})); d.position.set(-.43, .42, sg * .3); g.add(d); return d; });
+      g.userData.broom = bp; g.userData.beacon = beacon; g.userData.spreaders = spreaders;
       wheels(g, [-.35,.35]);
     } else if (kind === 'flat') {
       const deck = box(CAR_LEN*.95, .08, .52, c); deck.position.y = .45; g.add(deck);
@@ -1224,7 +1228,8 @@ function start(saved) {
       const roll = s.a + (wob ? Math.sin(s.ph) * .025 * fast : 0);
       g.position.copy(pa).add(pb).multiplyScalar(.5).setY(Math.abs(roll) * .32 + (wob ? Math.abs(Math.sin(s.ph * .5)) * .03 * fast : 0));
       g.rotation.set(roll, Math.atan2(pa.x - pb.x, pa.z - pb.z) - Math.PI/2, 0, 'YXZ');
-      if (g.userData.broom) { g.userData.broom.rotation.z -= dt * (tr.working && !state.park ? 14 : tr.vel * 2); g.userData.beacon.material.color.setHex(tr.working && !state.park && Math.floor(clock * 3) % 2 ? 0xffb020 : 0x6b4a1c); }
+      if (g.userData.broom) { g.userData.broom.rotation.z -= dt * (tr.working && !state.park ? 14 : tr.vel * 2); g.userData.beacon.material.color.setHex(tr.working && !state.park && Math.floor(clock * 3) % 2 ? 0xffb020 : 0x6b4a1c);
+        castSeed(tr, g, state.running ? dt : 0); }
       if (i === tr.loco && tr.panto) {   // keep a raised pantograph upright and at wire height while the body leans and lifts; a lowered one rides with the body
         const Y = .88 - g.position.y, k = tr.pk;
         tr.panto.pg.position.set(.12, .88 + (Y * Math.cos(roll) - .88) * k, -Y * Math.sin(roll) * k); tr.panto.pg.rotation.x = -roll * k;
@@ -1470,6 +1475,22 @@ function start(saved) {
   for (const id in FLOWERING) FLOWERING[id].forEach(([a, b], i) => { for (let k = a; k < b; k++) if (verges[id + ':' + k]) sowVerge(verges[id + ':' + k], -FLOWER - 20 - i * 200); });
   growVerges();
   let vergeT = 0;
+  // seed in the air: a fixed set of grains, each thrown from a spreader to a plant's own spot in the verge being sown, so none
+  // falls where nothing may grow
+  const GRAINS = 80, SEED_RATE = 70, SEED_FALL = .5, grains = Array.from({length: GRAINS}, () => ({t: 1})), grainFrom = new THREE.Vector3();
+  const grainMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(.022, .022, .022), mat(0xe3c47e), GRAINS); grainMesh.visible = false; scene.add(grainMesh);
+  let seedDue = 0;
+  function castSeed(tr, g, dt) {
+    const V = tr.vel > .1 ? vergeAt(tr) : null, on = !!V && V.plants.length > 0;
+    if (sowing(tr) && tr.vel > .1) g.userData.spreaders.forEach((d, i) => d.rotation.y += (i ? 1 : -1) * dt * 18);
+    seedDue = on ? seedDue + dt * SEED_RATE : 0;
+    for (const n of grains) { if (n.t < 1) n.t += dt / SEED_FALL; else if (seedDue >= 1) { seedDue--; const p = V.plants[Math.floor(Math.random() * V.plants.length)];
+      let best = 9; for (const d of g.userData.spreaders) { d.getWorldPosition(plantPose.position); const m = Math.hypot(plantPose.position.x - p.x, plantPose.position.z - p.z); if (m < best) { best = m; grainFrom.copy(plantPose.position); } }   // from the spreader on the plant's side
+      Object.assign(n, {t: 0, x0: grainFrom.x, y0: grainFrom.y, z0: grainFrom.z, x: p.x, z: p.z}); } }
+    grainMesh.visible = grains.some(n => n.t < 1); if (!grainMesh.visible) return;
+    grains.forEach((n, i) => { const k = Math.min(1, n.t); plantPose.rotation.set(k * 6, i, 0); plantPose.scale.setScalar(n.t < 1 ? 1 : 0); plantPose.position.set(n.t < 1 ? n.x0 + (n.x - n.x0) * k : 0, n.t < 1 ? n.y0 * (1 - k * k) + .25 * k * (1 - k) + .01 : 0, n.t < 1 ? n.z0 + (n.z - n.z0) * k : 0); plantPose.updateMatrix(); grainMesh.setMatrixAt(i, plantPose.matrix); });
+    grainMesh.instanceMatrix.needsUpdate = true;
+  }
 
   // distance from a point along the track, following the switches as set, to the first train in the way (or Infinity)
   function trainAhead(segId, s0, dist) {

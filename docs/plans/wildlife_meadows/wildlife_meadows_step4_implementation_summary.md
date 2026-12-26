@@ -60,3 +60,15 @@ The scripts stay outside the repo. They open a copy of the page in a test browse
 - Notes: Step 3 said sowing starts at about 3.5 minutes. That is when the lap starts; the first seed falls once the train reaches the lake line, about half a minute later. A lap cut short doesn't count as finished, which is why sowing resumes at once. The depot table is sown only where the train runs on its main line, about 62 of 89 stretches.
 
 *— Claude · 2026-12-26 UTC · Model: claude-opus-5-6*
+
+## Stage 5 - Hopper and seed
+
+- Changes: a green seed hopper with two spreaders at the back of the repair car. On a sowing lap the spreaders turn and grains fall. A fixed set of 80 grains is reused.
+- Verification:
+  - Each grain is thrown to a plant's own spot, so none can fall on a bridge, crossing or platform. Close screenshots agree. Passed.
+  - No seed while the train stands or the page is paused. Passed by the code's own condition; standing trains were also seen in the 90-minute run.
+  - Screenshots from Cab and Follow: the hopper sits below the cabin roof and blocks nothing. Passed.
+  - Event log identical, no page errors. Passed.
+- Notes: the deck had no room behind the repair cabin, so the cabin is about a third shorter and sits slightly further forward.
+
+*— Claude · 2026-12-26 UTC · Model: claude-opus-5-6*
