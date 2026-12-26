@@ -1,6 +1,6 @@
 Cycle: under_tables; Mode: one-shot; Record/index: [this record](./under_tables_one_shot.md) · [plans index](../README.md) · [checklist](../town_life_checklist.md) item 10
 Debug mode: disabled
-Status: plan written 2026-12-26; next: build on `feat/under-tables`
+Status: built and checked 2026-12-26 on `feat/under-tables`; next: Ilya reviews and merges the PR
 
 ## Original request
 
@@ -29,6 +29,14 @@ Status: plan written 2026-12-26; next: build on `feat/under-tables`
 
 Camera height stays between the floor and the tabletop over many drags and zooms; flights from every view and back never pass through a table; a kept layout reopens underneath; screenshots; draw calls and frame time; trains unaffected.
 
-Base: `feat/road-ends`. Planning commit: pending.
+Base: `feat/road-ends`. Planning commit: `05cddeb`.
+
+## Built and checked
+
+- Flights from every view to underneath and back never pass through a table. The first version did so for 7 of 20,000 steps of random dragging, and came within a hair of the floor. After the fix: none in 80,000 steps, about 330 changes of side, and never lower than 0.6 above the floor.
+- A kept layout reopens underneath with the same camera. Reset view comes back up. A real mouse drag goes under. Taps from below do nothing.
+- From above: 1,545 draw calls against 1,462 before; frame time about the same (10 ms) on the test machine's software renderer. Not checked: a real phone, and two-finger gestures.
+- After 15 simulated minutes the trains, batteries, jobs and pickup are exactly as without the change.
+- The hill mound used to hang through the tabletop, which nobody could see from above. Its lower half is gone.
 
 *— Claude · 2026-12-26 UTC · Model: claude-opus-5-6*

@@ -4,7 +4,7 @@ Coordination record for bringing Ringhallow to life: plants, animals, the town's
 
 ## Resume here
 
-Next: item 13 `road_ends`, then item 10 `under_tables`, both one-shots, approved to start 2026-12-26. Items 1 and 2 are merged. Work from `main`. Last session: 2026-12-26.
+Next: item 11 `homes`, which needs Ilya's go-ahead. Items 13 `road_ends` and 10 `under_tables` are built and await merge. Items 1 and 2 are merged. Work from `main`. Last session: 2026-12-26.
 
 ## Proposed order (2026-12-26, awaiting Ilya)
 
@@ -49,10 +49,10 @@ Read at `06e2a43` (main) and `cc4c20b` (`feat/pollinator_plants`). Each item re-
 - [ ] **7. `town_ways`** (one-shot) — add to `TOWN.md` what Ilya said about the town: drones deliver most necessities, it exports very little, its income comes from the secure datacenters, and most adults work on its infrastructure.
 - [ ] **8. `snow`** (staged) — snow falls and settles; the plough on the repair car clears the track.
 - [ ] **9. `reduced_motion`** (staged; documentation first) — a study of what to do for people who prefer no animation, from `todo.txt`.
-- [ ] **10. `under_tables`** (one-shot) — the camera can go below the tabletops, with a view of its own, and there are things to find there, such as gum.
+- [x] **10. `under_tables`** (one-shot, built 2026-12-26, awaiting merge) — the camera can go below the tabletops, with a view of its own, and there are things to find there, such as gum.
 - [ ] **11. `homes`** (staged) — an apartment building with one office beside it for all the emergency services, and one cabin in the less populated area to start with, the ranger's (item 14); more cabins can follow. No figures. Record the town facts of item 7 in `TOWN.md` in the same cycle.
 - [ ] **12. `thermal_network`** (staged) — a thermal energy network that serves the whole town: a pipe loop and a connection to each building, hidden under the tables until you look down there. The Depot Hall already warms the Store (Charter, Article 9); the network extends that. Geothermal is not in the first version (see Decisions). Waits on items 10 and 11.
-- [ ] **13. `road_ends`** (one-shot) — two changes; everything else on the roads stays as it is.
+- [x] **13. `road_ends`** (one-shot, built 2026-12-26, awaiting merge) — two changes; everything else on the roads stays as it is.
   - The Hill House loses its car park. The road goes right up to the entrance and ends there. The pickup pulls up to the door, then backs out and turns round, on a small turnaround or just on the grass. Today its car park (`PADS.hill`) is across the inner line from the door, so this also removes that level crossing.
   - The Depot Hall's car park (`PADS.hall`) gets a more natural shape, with smooth curves instead of sharp corners, above all at its entrance.
   - The pickup's kept place (`snapshot()`, PR #6) goes by distance along its road, so the changed roads must make an old one start fresh.
@@ -69,6 +69,7 @@ Read at `06e2a43` (main) and `cc4c20b` (`feat/pollinator_plants`). Each item re-
 - The standup: "once a 'week', the truck driver has to meet with the maintenance train driver and all the other drivers for a standup, and they need to do it over lunch" (2026-12-25).
 - More for the town: "an apartment building and some cabins in the less populated area. coupled with the apartment building, one office for all emergency services. and ... a thermal energy network to power everything, that sort of hides under the tables until you look down there (we would also need to be able to see under the tables. also some easter eggs under the tabletops, like gum?" and "(thermal energy network with geothermal)" (2026-12-26).
 - Geothermal may be reconsidered later, perhaps as "an additional floor-level installation", "but maybe not for now. maybe a coal mine? lol" (2026-12-26). The mine is an idea, not a decision.
+- For later: "the 'geothermal' could be just a wall radiator that is hot?" (2026-12-26). The heat source would be the radiator in the room the tables stand in (item 12).
 - Roads and vehicles: at the Hill House, "we can make do without a parking space there ... the truck can just like pull all the way up to the entrance and the road will just end there, and then it can back out to get out, and then there can be a little turnaround for it, or it can just turn around on the grass"; "a second truck that is like a security and police truck, and it should just patrol the entire town, and that means it will have to go off-road a little bit"; the Depot Hall's car park "a little more like naturally shaped ... it has a lot of sharp corners, maybe at the entrance if it could be more smooth"; "leave everything else as is" (2026-12-26). Then, about the second truck: "Maybe it's more like a ranger than police", and about basing the ranger in a cabin in the woods: "I love the cabin idea. We can start with just one cabin" (2026-12-26).
 - Items 13 and 10: "Yes, please start on the one-shots" (2026-12-26).
 - Item 2 sows on working laps (Option D), and leaves alone the places listed in its Step 1: "yes, please add, and approved step 1" (2026-12-26).
@@ -81,7 +82,7 @@ Read at `06e2a43` (main) and `cc4c20b` (`feat/pollinator_plants`). Each item re-
 4. Does snow come and go on its own, or does someone turn it on? (item 8)
 5. Is the "less populated area" for the cabins the woods on the Lake Board? (item 11)
 6. A thermal network carries heat and cold, not electricity. Does it only heat and cool the town, or does something make the electricity too? (item 12)
-7. Is there an old, flooded coal mine at floor level, whose warm water feeds the network later? (item 12; Claude's suggestion, from Ilya's joke)
+7. Is there an old, flooded coal mine at floor level, whose warm water feeds the network later? (item 12; Claude's suggestion, from Ilya's joke) Or is the heat source a hot radiator on the wall of the room (Ilya's later idea)?
 
 ## Later, not planned
 

@@ -248,6 +248,52 @@ function start(saved) {
   floor.rotation.x = -Math.PI/2; floor.position.y = -7.5; floor.receiveShadow = true; scene.add(floor);
   const onTable = (x, z, m = .8) => LAYOUT.tables.some(t => Math.abs(x - t.cx) < t.w/2 - m && Math.abs(z - t.cz) < t.d/2 - m);
 
+  // ---------- under the tables: bare boards, beams and wiring, and the things that end up down there. All of it stands still
+  // and carries a little light of its own (no lamp shines under here); the eyes blink in the loop ----------
+  const underEyes = [];
+  { const low = (c, k = .4, o = {}) => mat(c, {emissive: c, emissiveIntensity: k, roughness: 1, ...o}), still = m => { m.traverse(o => { o.castShadow = o.receiveShadow = false; }); scene.add(m); return m; };
+    const board = low(0xc49a68, .62), beam = low(0xa57c48, .5), T = LAYOUT.tables;
+    for (const {cx, cz, w, d} of T) { const q = new THREE.Mesh(new THREE.PlaneGeometry(w, d), board); q.rotation.x = Math.PI / 2; q.position.set(cx, -.505, cz); still(q);
+      for (let x = -w / 2 + 3; x < w / 2 - 1; x += (w - 6) / Math.round((w - 6) / 6)) { const b = box(.3, .38, d, beam); b.position.set(cx + x, -.69, cz); still(b); } }
+    // facing down, with the top edge toward the front, so it reads the right way up from below
+    const pinned = (W, H, draw, x, z, w, turn) => { const c = document.createElement('canvas'); c.width = W; c.height = H; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c), m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * H / W), new THREE.MeshBasicMaterial({map: t, transparent: true})); m.rotation.set(Math.PI / 2, 0, turn); m.position.set(x, -.52, z); return still(m); };
+    pinned(640, 440, g => { g.fillStyle = '#f4efdf'; g.fillRect(0, 0, 640, 440); g.lineCap = g.lineJoin = 'round';   // a child's drawing, taped up
+      const line = (c, w, ...p) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); }, ring = (c, w, x, y, q) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(x, y, q, q * .93, .3, 0, 6.6); g.stroke(); };
+      ring('#eab22e', 9, 555, 78, 36); [[555, 22, 556, 6], [600, 45, 616, 32], [612, 90, 634, 95], [508, 50, 492, 38]].forEach(([a, b, c, d]) => line('#eab22e', 8, [a, b], [c, d]));
+      line('#3d8a46', 13, [14, 372], [120, 380], [260, 371], [420, 381], [626, 370]); line('#3a3a3a', 6, [30, 348], [230, 352], [430, 346], [612, 351]);
+      line('#cc3a2c', 11, [70, 292], [72, 208], [232, 204], [236, 290], [70, 294]); line('#cc3a2c', 11, [72, 206], [74, 142], [136, 140], [138, 205]); line('#cc3a2c', 10, [196, 202], [194, 158], [224, 157], [222, 202]);
+      for (let i = 0; i < 9; i++) line('#cc3a2c', 5, [84 + i * 17, 284 - i % 2 * 4], [94 + i * 16, 218 + i % 3 * 4]);
+      line('#2f66b8', 11, [286, 290], [288, 222], [408, 226], [406, 292], [284, 290]); line('#3d8a46', 11, [452, 290], [450, 224], [574, 222], [578, 289], [450, 291]); line('#3a3a3a', 6, [236, 280], [286, 281]); line('#3a3a3a', 6, [408, 280], [452, 280]);
+      [[104, 318], [200, 320], [318, 318], [380, 320], [482, 319], [548, 318]].forEach(([x, y]) => ring('#3a3a3a', 8, x, y, 23)); [[214, 128, 17], [244, 98, 23], [288, 66, 30]].forEach(([x, y, q]) => ring('#8b8f98', 7, x, y, q));
+      g.fillStyle = 'rgba(214,205,170,.95)'; [[-14, 0, -.7], [586, 6, .7], [2, 410, .7], [580, 408, -.6]].forEach(([x, y, a]) => { g.save(); g.translate(x + 30, y + 14); g.rotate(a); g.fillRect(-46, -16, 92, 32); g.restore(); });
+    }, .3, -1.5, 2.5, .07);
+    pinned(520, 200, g => { g.fillStyle = 'rgba(52,44,36,.85)'; g.font = 'italic 44px "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive'; g.fillText('first rail laid', 40, 76); g.fillText('1796791597', 74, 136); g.fillRect(70, 152, 262, 3); }, -5.1, -.6, 2.3, -.05);   // the first second of the Record, in pencil
+    // gum: each piece pressed on with a thumb
+    [[-3.3, -2.5, .3, 0xf08ab0], [-2.72, -2.15, .24, 0xf4a3c0], [-3.0, -1.55, .2, 0x8fd0b8], [-1.95, -2.75, .27, 0xe9e6dc], [-2.2, -1.75, .22, 0xf08ab0], [4.1, -.6, .3, 0x9fc4ea], [-7.2, -3.2, .26, 0xf08ab0], [38, 2, .3, 0xf4a3c0], [6, -27, .3, 0x8fd0b8]].forEach(([x, z, q, c], i) => {
+      const geo = new THREE.SphereGeometry(q, 20, 14), a = geo.attributes.position; for (let k = 0; k < a.count; k++) { const X = a.getX(k), Y = a.getY(k), Z = a.getZ(k), n = 1 + .13 * Math.sin(X * 17 / q * .3 + i) * Math.cos(Z * 13 / q * .3 + i * 2), dent = Y < 0 ? Math.exp(-(X * X + Z * Z) / (q * q * .16)) * .5 : 0; a.setXYZ(k, X * n, Y * (.5 - dent * .5), Z * n); } geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, low(c, .6, {roughness: .35})); m.position.set(x, -.52, z); m.rotation.y = i; still(m); });
+    { const s = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-2.05, -.6, -2.75], [-2.0, -1.1, -2.72], [-1.98, -1.75, -2.75], [-1.99, -1.95, -2.75]].map(q => new THREE.Vector3(...q))), 12, .02, 5), low(0xe9e6dc)); still(s); const b = new THREE.Mesh(new THREE.SphereGeometry(.045, 8, 6), low(0xe9e6dc)); b.position.set(-1.99, -1.97, -2.75); still(b); }   // one that is slowly letting go
+    // the layout's wiring, stapled from beam to beam to a transformer by the front leg
+    [[0xb5302a, 3.1], [0x23272d, 3.3], [0x2f6fb3, 3.5], [0xd8b23a, 3.72]].forEach(([c, z], i) => { const pts = []; for (let x = -17; x <= 21; x += 1.5) pts.push(new THREE.Vector3(x, -.93 - (Math.round((x + 17) / 1.5) % 4 === 2 ? .3 + i * .06 : .02), z + Math.sin(x * .9 + i) * .05)); pts.push(new THREE.Vector3(21.6, -1.6, z + 1), new THREE.Vector3(21.7, -3, 7 + i * .16)); still(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, .045, 5), low(c, .3))); });
+    { const g = new THREE.Group(); g.position.set(21.7, -3.5, 7.25); g.add(box(1, 1.1, 1.3, low(0x3a4048, .3))); const l = new THREE.Mesh(new THREE.SphereGeometry(.08, 8, 6), new THREE.MeshBasicMaterial({color: 0xff5a3c})); l.position.set(-.52, .25, .3); g.add(l); still(g); }
+    // on the floor: a tree and a wagon that fell off years ago, a pencil, and dust
+    const F = -7.5, floorAt = (x, z, ry = 0) => { const g = new THREE.Group(); g.position.set(x, F, z); g.rotation.y = ry; return g; };
+    { const g = floorAt(1.6, -9, .5), c = new THREE.Mesh(new THREE.ConeGeometry(.62, 1.7, 7), low(0x3c7334, .3, {flatShading: true})); c.rotation.z = Math.PI / 2 - .33; c.position.set(-.3, .52, 0); const t = cyl(.1, .6, low(0x6b4a2f), 6); t.rotation.z = Math.PI / 2 - .33; t.position.set(.75, .16, 0); g.add(c, t); still(g); }
+    { const g = floorAt(5.2, -8, -.5), b = box(1.3, .52, .6, low(0xc8622c, .35)); b.position.y = .3; g.add(b); [[-.4, .14], [.4, .14], [-.4, .5], [.4, .5]].forEach(([x, y]) => { const w = cyl(.14, .06, low(0x2a2d31, .3), 14); w.rotation.x = Math.PI / 2; w.position.set(x, y, .4); g.add(w); }); const a = box(1.2, .5, .1, low(0x2a2d31, .3)); a.position.set(0, .3, .33); g.add(a); still(g); }
+    { const g = floorAt(-1.2, -6.5, .4), b = cyl(.06, 1.7, low(0xe8b23a), 6); b.rotation.z = Math.PI / 2; b.position.y = .06; const t = new THREE.Mesh(new THREE.ConeGeometry(.06, .2, 6), low(0xe6cfa0)); t.rotation.z = -Math.PI / 2; t.position.set(.95, .06, 0); g.add(b, t); still(g); }
+    [[-4.5, -12, .4], [3, -13, .55], [9, -10, .35], [-12, -6, .5], [12, -7, .45], [0, -24, .6]].forEach(([x, z, q], i) => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(q, 1), low(0x6d7078, .25, {flatShading: true})); m.scale.y = .55; m.position.set(x, F + q * .4, z); m.rotation.y = i; still(m); });
+    // an old mine, boarded up. Nobody has said what it was for
+    { const g = floorAt(-6.4, -8.5, .22), rock = low(0x4a4f57, .22, {flatShading: true}), wood = low(0x7a5836, .35), dark = new THREE.MeshBasicMaterial({color: 0x050608});
+      [[-1.9, .7, -.5, 1.15], [1.95, .75, -.5, 1.2], [0, 2.7, -.9, 1.35], [-1.3, 2.1, -.7, 1.05], [1.35, 2.15, -.7, 1.05], [-2.7, .35, -.2, .75], [2.8, .35, -.3, .8], [0, 1.4, -2, 1.9]].forEach(([x, y, z, q], i) => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(q, 0), rock); m.position.set(x, y, z); m.rotation.set(i, i * 2, 0); g.add(m); });
+      const hole = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 2), dark); hole.position.set(0, 1, .5); g.add(hole);
+      [-1, 1].forEach(k => { const post = box(.24, 2.2, .3, wood); post.position.set(k * 1, 1.1, .6); post.rotation.z = -k * .04; g.add(post); }); const top = box(2.7, .28, .36, wood); top.position.set(0, 2.2, .6); top.rotation.z = .03; g.add(top);
+      [[.62, .1], [1.12, -.16], [1.6, .07]].forEach(([y, a]) => { const b = box(2.35, .24, .07, low(0xa07a4c, .35)); b.position.set(0, y, .82); b.rotation.z = a; g.add(b); });
+      [-.32, .32].forEach(x => { const b = box(.07, .08, 3.4, low(0x7b6a5c, .3)); b.position.set(x, .12, 2.4); g.add(b); }); for (let z = 1; z < 4.2; z += .55) { const b = box(1.1, .08, .2, wood); b.position.set(0, .05, z); b.rotation.y = Math.sin(z * 9) * .12; g.add(b); }
+      still(g); }
+    // something lives at the back, and shuts its eyes when you come close
+    { const g = new THREE.Group(); g.position.set(2.5, -6.1, -33); [-.42, .42].forEach(x => { const e = new THREE.Mesh(new THREE.SphereGeometry(.27, 14, 10), new THREE.MeshBasicMaterial({color: 0xd6e64a, fog: false})); e.position.x = x; e.scale.z = .4; const p = new THREE.Mesh(new THREE.SphereGeometry(.2, 10, 8), new THREE.MeshBasicMaterial({color: 0x08090a, fog: false})); p.scale.set(.3, 1.15, .5); p.position.z = .2; e.add(p); g.add(e); underEyes.push(e); }); still(g); }
+  }
+
   // girder bridge across a gap, built along x into group g: deck, two side trusses with diagonals, cross bracing overhead
   function girderBridge(x1, x2, halfW, g) { const L_ = x2 - x1, cx = (x1 + x2) / 2, iron = mat(0x7a3326, {roughness:.55, metalness:.3});
     const deck = box(L_, .3, halfW*2 + .2, mat(0x3a3f45)); deck.position.set(cx, -.16, 0); g.add(deck);
@@ -406,7 +452,7 @@ function start(saved) {
   const clearOf = (x, z, r) => trackPts.every(p => Math.hypot(p.x-x, p.z-z) > r);
   const keepOut = [], ducks = [], obstacles = [];   // obstacles: posts and stands a car park must not sit on
   // hill inside the inner loop, pond beside it
-  const hill = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 14), mat(0x5c8c43, {flatShading:true, roughness:1}));
+  const hill = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 7, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x5c8c43, {flatShading:true, roughness:1}));
   hill.scale.set(3, 1.1, 2.3); hill.position.set(-6, -.25, 0); hill.castShadow = hill.receiveShadow = true; scene.add(hill);
   keepOut.push([-6, 0, 3.3]);
   // ---------- the Thinking Houses: three small datacenters that run the dispatcher, linked by a fibre line along the railway ----------
@@ -1972,8 +2018,21 @@ function start(saved) {
   state.views = views;
   const V = () => views[state.mode];
   let baseR = 40, glide = null, spin = 0;
+  // the overview has a second range of tilt, below the tabletops: past level, the camera is under them looking up. It never
+  // sinks into the floor or rises into a table, and looks lower the flatter it lies, so the floor comes into view
+  const UNDER = {name: 'Under the tables', lo: 1.72, hi: 2.95}, isUnder = v => state.mode === 'overview' && v.pol > Math.PI / 2;
+  const lookY = v => target.y + (isUnder(v) ? -1 - 3.4 * Math.max(0, Math.min(1, (2.2 - v.pol) / .45)) : v.py || 0);
+  const camY = (v, y) => isUnder(v) ? Math.max(-6.9, Math.min(-1.3, y)) : y;
+  let past = 0;   // how far the tilt has been pushed beyond its end; far enough, and the camera goes round the edge to the other side
+  function tilt(v, d) {
+    if (state.mode !== 'overview') { v.pol += d; return; }
+    const under = isUnder(v), end = under ? UNDER.lo : 1.42, to = v.pol + d;
+    past = (under ? to < end : to > end) ? past + Math.abs(d) : 0; v.pol = under ? Math.max(end, to) : Math.min(end, to);
+    if (past > .35) { past = 0; if (under) { v.pol = 1.25; v.py = 0; } else { v.pol = 1.95; v.zoom = Math.min(v.zoom, 14 / baseR); } setMode('overview'); state.spot = under ? null : UNDER.name; syncRide(); }
+  }
   const clampView = v => {
     if (state.mode === 'cab') { v.pol = Math.max(-.6, Math.min(.5, v.pol)); v.az = Math.max(-2.4, Math.min(2.4, v.az)); return; }
+    if (isUnder(v)) { v.pol = Math.max(UNDER.lo, Math.min(UNDER.hi, v.pol)); v.zoom = Math.max(2.5 / baseR, Math.min(45 / baseR, v.zoom)); return; }
     v.pol = Math.max(.12, Math.min(1.42, v.pol));
     v.zoom = Math.max(state.mode === 'follow' ? .4 : .01, Math.min(state.mode === 'follow' ? 3 : 2, v.zoom));
   };
@@ -1990,8 +2049,8 @@ function start(saved) {
   function placeCamera(dt = 0) {
     const v = V(); clampView(v);
     if (state.mode === 'overview') {
-      const r = baseR * v.zoom, sp = Math.sin(v.pol), tx = target.x + (v.px || 0), tz = target.z + (v.pz || 0), ty = target.y + (v.py || 0);
-      desP.set(tx + r * sp * Math.sin(v.az), ty + r * Math.cos(v.pol), tz + r * sp * Math.cos(v.az));
+      const r = baseR * v.zoom, sp = Math.sin(v.pol), tx = target.x + (v.px || 0), tz = target.z + (v.pz || 0), ty = lookY(v);
+      desP.set(tx + r * sp * Math.sin(v.az), camY(v, ty + r * Math.cos(v.pol)), tz + r * sp * Math.cos(v.az));
       desL.set(tx, ty, tz);
     } else {
       fol.h = lerpAngle(fol.h, locoHeading(), 1 - Math.exp(-dt * (state.mode === 'cab' ? 8 : 3)));
@@ -2007,10 +2066,16 @@ function start(saved) {
       }
     }
     if (blend) {   // fly between views: up and over on a curve (higher the farther apart), easing in and out
-      if (blend.dur == null) { const dist = blend.p.distanceTo(desP); blend.dur = Math.min(2.4, .8 + dist * .03); blend.lift = dist > 2 ? Math.min(18, dist * .3) : 0; }
+      if (blend.dur == null) { const dist = blend.p.distanceTo(desP); blend.dur = Math.min(2.4, .8 + dist * .03); blend.lift = dist > 2 && desP.y > -.4 ? Math.min(18, dist * .3) : 0;
+        if (blend.p.y < -.4 !== desP.y < -.4) {   // between above and below: round the front edge of the tables, never through one
+          const x = (blend.p.x + desP.x) / 2, up = desP.y > -.4, W = [new THREE.Vector3(x, 4, 18.5), new THREE.Vector3(x, -3.5, 17.5)]; if (up) W.reverse();
+          blend.way = new THREE.CatmullRomCurve3([blend.p.clone(), ...W, desP.clone()], false, 'centripetal'); blend.end = desP.clone(); blend.dur = 2.6; } }
       blend.t = Math.min(1, blend.t + dt / blend.dur);
       const t = blend.t, k = t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2, a = (1 - k) * (1 - k), b = 2 * (1 - k) * k, c = k * k;
       camera.position.set(a * blend.p.x + b * (blend.p.x + desP.x) / 2 + c * desP.x, a * blend.p.y + b * ((blend.p.y + desP.y) / 2 + blend.lift) + c * desP.y, a * blend.p.z + b * (blend.p.z + desP.z) / 2 + c * desP.z);
+      if (blend.way) { blend.way.getPointAt(k, camera.position); camera.position.addScaledVector(h2.subVectors(desP, blend.end), k);
+        if (camera.position.z < 14) camera.position.y = (k < .5 ? blend.p.y : desP.y) < -.4 ? Math.min(-1.2, camera.position.y) : Math.max(.8, camera.position.y); }   // stay clear of the tabletops until past the edge
+      camera.position.y = Math.max(-6.9, camera.position.y);
       curLook.lerpVectors(blend.l, desL, k);
       if (blend.t >= 1) blend = null;
     } else { camera.position.copy(desP); curLook.copy(desL); }
@@ -2046,7 +2111,8 @@ function start(saved) {
   const ro = new ResizeObserver(frame); ro.observe(stage); frame();
 
   const cvs = renderer.domElement, pts = new Map(), ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-  const pick = e => { const r = cvs.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  const pick = e => { if (camera.position.y < -.4) return null;   // from below, nothing on the tables is in reach
+    const r = cvs.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
     ray.setFromCamera(ndc, camera); const h = ray.intersectObjects([...hitTargets, ...trainHits])[0]; return h && h.object.userData; };
   function readPlaque(p) {
     if (state.mode !== 'overview') setMode('overview');
@@ -2060,14 +2126,14 @@ function start(saved) {
   // pan the overview: the layout follows the pointer across the table (right-drag, Shift-drag, two fingers, or Shift + arrow keys)
   function panBy(dx, dy) {
     const v = V(); if (state.mode !== 'overview') return;
-    const k = baseR * v.zoom * 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(300, stage.clientHeight), ca = Math.cos(v.az), sa = Math.sin(v.az), f = 1 / Math.max(.45, Math.cos(v.pol));
+    const k = baseR * v.zoom * 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(300, stage.clientHeight), ca = Math.cos(v.az), sa = Math.sin(v.az), f = (isUnder(v) ? -1 : 1) / Math.max(.45, Math.abs(Math.cos(v.pol)));
     v.px = Math.max(-40, Math.min(40, (v.px || 0) - (ca * dx + sa * dy * f) * k));
     v.pz = Math.max(-34, Math.min(26, (v.pz || 0) + (sa * dx - ca * dy * f) * k));
     v.py = 0; glide = null; spin = 0;
   }
   cvs.addEventListener('contextmenu', e => e.preventDefault());
   cvs.addEventListener('pointerdown', e => {
-    cvs.setPointerCapture(e.pointerId); pts.set(e.pointerId, {x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, pan: e.button === 1 || e.button === 2 || e.shiftKey || e.ctrlKey || e.metaKey});
+    past = 0; cvs.setPointerCapture(e.pointerId); pts.set(e.pointerId, {x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, pan: e.button === 1 || e.button === 2 || e.shiftKey || e.ctrlKey || e.metaKey});
     cvs.classList.add('drag'); spin = 0;
     if (pts.size === 2) { pinch0 = pinchDist(); zoom0 = V().zoom; cen = centroid(); }
   });
@@ -2078,7 +2144,7 @@ function start(saved) {
     p.x = e.clientX; p.y = e.clientY;
     const v = V(), cab = state.mode === 'cab';
     if (pts.size === 1 && p.pan && state.mode === 'overview') panBy(dx, dy);
-    else if (pts.size === 1) { v.az -= dx * (cab ? .004 : .006); v.pol += dy * (cab ? .003 : -.005); spin = cab ? 0 : -dx * .006; }
+    else if (pts.size === 1) { v.az -= dx * (cab ? .004 : .006); tilt(v, dy * (cab ? .003 : -.005)); spin = cab ? 0 : -dx * .006; }
     else if (pts.size === 2 && pinch0 && !cab) { v.zoom = zoom0 * pinch0 / pinchDist(); const c = centroid(); if (cen) panBy(c.x - cen.x, c.y - cen.y); cen = c; }
     placeCamera();
   });
@@ -2094,8 +2160,8 @@ function start(saved) {
     e.preventDefault(); spin = 0; glide = null;
     const v = V(), z0 = v.zoom; v.zoom *= Math.exp(e.deltaY * .0012); clampView(v);
     if (state.mode === 'overview' && v.zoom !== z0) {
-      const r = baseR * z0, sp = Math.sin(v.pol), tx = target.x + (v.px || 0), tz = target.z + (v.pz || 0), ty = target.y + (v.py || 0);
-      zoomCam.copy(camera); zoomCam.position.set(tx + r * sp * Math.sin(v.az), ty + r * Math.cos(v.pol), tz + r * sp * Math.cos(v.az)); zoomCam.lookAt(tx, ty, tz); zoomCam.updateMatrixWorld();
+      const r = baseR * z0, sp = Math.sin(v.pol), tx = target.x + (v.px || 0), tz = target.z + (v.pz || 0), ty = lookY(v);
+      zoomCam.copy(camera); zoomCam.position.set(tx + r * sp * Math.sin(v.az), camY(v, ty + r * Math.cos(v.pol)), tz + r * sp * Math.cos(v.az)); zoomCam.lookAt(tx, ty, tz); zoomCam.updateMatrixWorld();
       const rc = cvs.getBoundingClientRect(); ndc.set((e.clientX - rc.left) / rc.width * 2 - 1, -(e.clientY - rc.top) / rc.height * 2 + 1);
       ray.setFromCamera(ndc, zoomCam);
       if (ray.ray.intersectPlane(groundPlane, groundHit)) {
@@ -2112,7 +2178,7 @@ function start(saved) {
     const v = V(), sg = state.mode === 'cab' ? -1 : 1;
     const pan = e.shiftKey && {ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40]}[e.key];
     if (pan && state.mode === 'overview') { e.preventDefault(); panBy(...pan); placeCamera(); return; }
-    const k = {ArrowLeft: () => v.az += .1, ArrowRight: () => v.az -= .1, ArrowUp: () => v.pol -= .08 * sg, ArrowDown: () => v.pol += .08 * sg, '+': () => v.zoom *= .9, '=': () => v.zoom *= .9, '-': () => v.zoom *= 1.1}[e.key];
+    const k = {ArrowLeft: () => v.az += .1, ArrowRight: () => v.az -= .1, ArrowUp: () => tilt(v, -.08 * sg), ArrowDown: () => tilt(v, .08 * sg), '+': () => v.zoom *= .9, '=': () => v.zoom *= .9, '-': () => v.zoom *= 1.1}[e.key];
     if (k) { e.preventDefault(); k(); placeCamera(); }
   });
   document.getElementById('reset').onclick = () => {
@@ -2141,7 +2207,8 @@ function start(saved) {
     spotView('The Lake', 6.5, -31, 0, -1, 15, 1.12, 0),
     spotView('The Bridge', 25.5, 0, -.6, .8, 8, 1.25, .4),
     spotView('East End Store', 42.4, -4, 1, -.35, 7, 1.25, .7),
-    spotView('The Grove Pods', -13.3, -38.6, .75, .66, 7.5, 1.02, .4));
+    spotView('The Grove Pods', -13.3, -38.6, .75, .66, 7.5, 1.02, .4),
+    spotView(UNDER.name, -1.8, -1.2, .12, 1, 9.5, 2.2, 0));
   const stepView = dir => { const i = VIEWS.findIndex(v => v.label === viewLabel()); VIEWS[((i < 0 ? 0 : i + dir) + VIEWS.length) % VIEWS.length].go(); syncRide(); };
   vName.onclick = () => stepView(1);
   document.getElementById('vNext').onclick = () => stepView(1);
@@ -2248,6 +2315,7 @@ function start(saved) {
     if (tr) { rideOn(tr); return; }
     let spot = null, sd = 9; for (const pts of dLines) for (const [px, pz] of pts) { const d = Math.hypot(dX(px) - x, dY(pz) - y); if (d < sd) { sd = d; spot = [px, pz]; } }
     if (state.mode !== 'overview') setMode('overview');
+    if (isUnder(V())) { VIEWS[0].go(); syncRide(); if (!spot) return; const v = V(); Object.assign(v, {pol: .82, zoom: .3, px: spot[0] - target.x, pz: spot[1] - target.z, py: 0}); return; }   // back up first
     const v = V(); spin = 0;
     if (spot) glide = {v, from: {...v}, to: {az: v.az, pol: Math.min(v.pol, 1.05), zoom: .3, px: spot[0] - target.x, pz: spot[1] - target.z, py: 0}, t: 0};
     else { state.spot = null; syncRide(); document.getElementById('reset').click(); }
@@ -2345,6 +2413,7 @@ function start(saved) {
     if ((wearT -= dt) < 0) { wearT = .2; paintWear(); }
     if ((sigT -= dt) < 0) { sigT = .15; updateSignals(); }
     if ((vergeT -= dt) < 0) { vergeT = .25; growVerges(); }
+    if (camera.position.y < 0) { const t = now / 1000 % 7.3, near = camera.position.distanceTo(underEyes[0].getWorldPosition(stackWorld)) < 15, k = near || t < .16 || (t > .5 && t < .62) ? .06 : 1; underEyes.forEach(e => e.scale.y += (k - e.scale.y) * .5); }
     { const L = fibre.getLength(); for (const f of fibreLights) { f.u = ((f.u + f.dir * dt * 7 / L) % 1 + 1) % 1; fibre.getPointAt(f.u, f.m.position); f.m.position.y = .14; } }
     dispatchFlash = Math.max(0, dispatchFlash - dt * 1.5);
     for (const m of thinkLamps) m.color.setRGB(.27 + .73 * dispatchFlash, .77 + .23 * dispatchFlash, .42 + .58 * dispatchFlash);   // green, flashing white when a switch is set

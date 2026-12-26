@@ -2,7 +2,7 @@
 
 Railspike cycles for the Ringhallow train set, newest first.
 
-- [under_tables](./under_tables/under_tables_one_shot.md): one-shot; a view under the tables, with things to find.
+- [under_tables](./under_tables/under_tables_one_shot.md): one-shot; a view under the tables, with things to find. Built on `feat/under-tables`; awaiting merge.
 - [road_ends](./road_ends/road_ends_one_shot.md): one-shot; the road ends at the Hill House door, and the Depot Hall gets a rounder car park. Built on `feat/road-ends`; awaiting merge.
 - [town_life_epic](./town_life_epic/town_life_epic_one_shot.md): one-shot, documentation only; writes the [town life epic checklist](./town_life_checklist.md). Done on `docs/town_life_epic`; awaiting merge.
 - [pollinator_plants](./pollinator_plants/pollinator_plants_one_shot.md): one-shot; wild pollinator plants in five places, nothing else. Merged in PR #1.
