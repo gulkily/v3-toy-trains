@@ -118,6 +118,7 @@ output{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;min
       <button id="vNext" type="button" aria-label="Next view">&#9654;</button>
     </div>
     <button id="reset" class="ghost" type="button">Reset view</button>
+    <button id="startOver" class="ghost" type="button">Start over</button>
   </div>
 </div>
 
@@ -199,9 +200,14 @@ const stage = document.getElementById('stage');
 if (!window.THREE) { document.getElementById('msg').textContent = 'Could not load the 3D library.'; }
 else start(window.claude?.hot?.data ?? {});
 
+// where the layout is kept between visits: inside v3 the site keeps one text per toy and hands it back as window.toyState
+// (v3's docs/reference/toy_pack.md); anywhere else, this page's own storage, if it has any
+function loadKept() { if ('toyState' in window) return window.toyState; try { return localStorage.getItem('trainState'); } catch (e) { return null; } }
+function keep(text) { if ('toyState' in window) { parent.postMessage({type: 'toy-state', state: text}, '*'); return; } try { localStorage.setItem('trainState', text); } catch (e) {} }
+
 function start(saved) {
   document.getElementById('msg').hidden = true;
-  const state = {ride: saved.ride || 0, mode: saved.mode || 'overview', running: saved.running ?? true, speed: saved.speed ?? 45, auto: saved.auto ?? true, stops: saved.stops ?? true, wobble: saved.wobble ?? true, park: saved.park ?? true, switches: saved.switches || {}};
+  const state = {ride: saved.ride || 0, mode: saved.mode || 'overview', running: saved.running ?? true, speed: saved.speed ?? 45, auto: saved.auto ?? true, stops: saved.stops ?? true, wobble: saved.wobble ?? true, park: saved.park ?? true, spot: null, switches: saved.switches || {}};
   window.claude?.hot?.snapshot?.(() => state);
 
   const renderer = new THREE.WebGLRenderer({antialias:true});
@@ -1744,6 +1750,17 @@ function start(saved) {
       if (room - ds < .003) { m.ph = 'up'; m.t = 0; T.vel = 0; }
     }
     T.step = step; T.moves = [{k: 'park', t: 6, at: 'hill'}];
+    // the pickup's place, for coming back later: its trip is planned again from its number, then it goes on from where it was
+    T.save = () => { const m = T.moves[T.mi]; return {trip: T.trip, mi: T.mi, d: T.d, vel: T.vel, onRail: T.onRail, onTrack: T.onTrack, guide: T.guides[0].position.y, wheel: T.wheels[0].rotation.z,
+      m: m && {t: m.t, ph: m.ph, s: m.s, from: m.from && {p: m.from.p.toArray(), h: m.from.h}, zones: m.zones && m.zones.map(z => [z.clearT, !!z.go])}}; };
+    T.load = o => {
+      if (o.trip) { T.trip = o.trip - 1; planTrip(); } else { T.trip = 0; T.moves = [{k: 'park', t: 6, at: 'hill'}]; }
+      Object.assign(T, {mi: o.mi, d: o.d, vel: o.vel, onRail: o.onRail, onTrack: o.onTrack}); T.guides.forEach(g => g.position.y = o.guide); T.wheels.forEach(w => w.rotation.z = o.wheel);
+      const m = T.moves[T.mi]; if (!m || !o.m) return;
+      for (const k of ['t', 'ph', 's']) if (o.m[k] !== undefined) m[k] = o.m[k];
+      if (o.m.from) m.from = {p: new THREE.Vector3(...o.m.from.p), h: o.m.from.h};
+      if (o.m.zones && m.zones) o.m.zones.forEach(([clearT, go], i) => { if (m.zones[i]) Object.assign(m.zones[i], {clearT, go}); });
+    };
   }
   function stepTruck(dt) {
     truck.step(dt);
@@ -2216,6 +2233,49 @@ function start(saved) {
     if (spot) glide = {v, from: {...v}, to: {az: v.az, pol: Math.min(v.pol, 1.05), zoom: .3, px: spot[0] - target.x, pz: spot[1] - target.z, py: 0}, t: 0};
     else { state.spot = null; syncRide(); document.getElementById('reset').click(); }
   });
+  // ---------- coming back: the whole layout as text, written every second and put back when the page opens ----------
+  // Everything the trains, the pickup, the track, the flowers and the camera go by. New state that should survive a visit
+  // belongs in snapshot() and restore(). When the track plan has changed since, only the settings and the camera come back.
+  const TRACK = JSON.stringify([Object.values(segs).map(S => [S.id, +S.len.toFixed(2)]), stops.map(st => [st.name, st.seg]), trains.map(t => [t.name, t.cars.length])]);
+  const TRAIN_KEYS = ['vel', 'parked', 'resting', 'skipOdo', 'status', 'parkMsg', 'batt', 'hyb', 'vPrev', 'lastBin', 'skips', 'arrivedAt', 'held', 'job', 'next', 'jobsDone', 'jobDist', 'jobSeen', 'jobOdo', 'working', 'cruiseNow', 'elec', 'pk', 'modeMsg', 'modeT', 'puffClock', 'T', 'lean'];
+  const SETTINGS = ['ride', 'mode', 'running', 'speed', 'stops', 'wobble', 'park', 'spot'];
+  const r2 = x => Math.round(x * 100) / 100;
+  function snapshot() {
+    const sown = {}; for (const id in verges) if (verges[id].plants.some(p => p.born !== undefined)) sown[id] = verges[id].plants.map(p => p.born === undefined ? 0 : [r2(p.born), r2(p.until)]);
+    return {v: 1, track: TRACK, clock, visited, dirt, ageAcc, gateK, sown, truck: truck.save(),
+      state: Object.fromEntries(SETTINGS.map(k => [k, state[k]])), views: {overview: views.overview, follow: views.follow, cab: views.cab},
+      switches: Object.fromEntries(switches.map(l => [l.id, [l.cross, !!l.manual]])),
+      trains: trains.map(t => ({...Object.fromEntries(TRAIN_KEYS.map(k => [k, t[k]])), dwell: t.dwell === Infinity ? 'held' : t.dwell, at: stops.indexOf(t.atStop), skipAt: stops.indexOf(t.skip)}))};
+  }
+  function restore(o) {
+    const same = o.track === TRACK;
+    for (const k of SETTINGS) if (o.state[k] !== undefined && (same || k !== 'park')) state[k] = o.state[k];
+    if (same) {
+      clock = o.clock; ageAcc = o.ageAcc; gateK = o.gateK; Object.assign(visited, o.visited);
+      for (const k in dirt) delete dirt[k]; Object.assign(dirt, o.dirt);
+      for (const l of switches) { const [cross, manual] = o.switches[l.id] || [l.cross, l.manual]; Object.assign(l, {cross, manual}); syncSwitch(l); }
+      claims.clear();
+      trains.forEach((t, i) => { const q = o.trains[i]; for (const k of TRAIN_KEYS) t[k] = q[k];
+        Object.assign(t, {dwell: q.dwell === 'held' ? Infinity : q.dwell, atStop: stops[q.at] || null, skip: stops[q.skipAt] || null, sownLast: null});
+        if (t.panto) setPanto(t.panto, t.pk); placeTrain(t); });
+      for (const id in verges) { const V = verges[id]; V.plants.forEach((p, i) => { const q = o.sown[id]?.[i]; if (p.born !== undefined && !q) growPlant(p, 0, 0); p.born = q ? q[0] : undefined; p.until = q ? q[1] : undefined; }); V.redraw = o.sown[id] ? 0 : undefined; }
+      growVerges(); truck.load(o.truck); stepTruck(0); paintWear(); updateSignals();
+    }
+    syncAuto(); syncPark(); syncUI(); stopsBox.checked = state.stops; wobBox.checked = state.wobble;
+    const {mode, spot} = state; setMode(mode, true); state.spot = spot || null;
+    for (const k in views) Object.assign(views[k], o.views[k]);
+    syncRide(); placeCamera(); if (diag.classList.contains('open')) drawDiagram();
+  }
+  const fresh = JSON.stringify(snapshot());
+  { const text = loadKept(); if (text) try { const o = JSON.parse(text); if (o.v === 1) restore(o); } catch (e) { console.warn('The kept layout could not be used.', e); restore(JSON.parse(fresh)); } }
+  let kept = '';
+  const keepNow = () => { const text = JSON.stringify(snapshot()); if (text !== kept) keep(kept = text); };
+  setInterval(keepNow, 1000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) keepNow(); }); addEventListener('pagehide', keepNow);
+  // the first tap asks, the second within 3 seconds puts everything back to the beginning
+  { const b = document.getElementById('startOver'); let asked = 0; const ask = on => { clearTimeout(asked); asked = on ? setTimeout(() => ask(false), 3000) : 0; b.textContent = on ? 'Sure?' : 'Start over'; };
+    b.onclick = () => { if (!asked) { ask(true); return; } ask(false); restore(JSON.parse(fresh)); keepNow(); }; }
+
   let diagT = 0;
   let last = performance.now();
   function loop(now) {
