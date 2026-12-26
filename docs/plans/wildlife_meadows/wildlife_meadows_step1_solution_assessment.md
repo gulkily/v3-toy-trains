@@ -2,7 +2,7 @@
 
 Debug mode: disabled
 
-Status: Step 1 written 2026-12-26; revised 2026-12-26; awaiting approval
+Status: Step 1 written 2026-12-26; revised 2026-12-26; approved 2026-12-26 by Ilya ("yes, please add, and approved step 1"), Option D with the list of places the train doesn't sow
 
 Epic: [town life checklist](../town_life_checklist.md), item 2
 
@@ -88,6 +88,27 @@ Option C added moving animals. They are now item 4 of the checklist.
 ## Recommendation
 
 Option D. You can see the sowing happen, and the trains' routes don't change. It works as one cycle: sowing on one line first, then the other lines, then the homes. If it proves too big, the homes can ship on their own.
+
+*— Revised by Claude · 2026-12-26 UTC · Model: claude-opus-5-6*
+
+## Where the train doesn't sow
+
+Added after Ilya asked "are there any places the train shouldn't sow?" and agreed to this list.
+
+Never sown:
+
+- The track bed, because plants clog its drainage.
+- Level crossings, roads and car parks, with a short gap each side of a crossing so the pickup can see trains.
+- Bridges.
+- Station platforms, and the depot yard with its shed and charger.
+- The lake and its sandy shore, so ducks, frogs and newts can get in and out.
+- The mouths of the hedgehog culverts.
+
+Left alone by choice:
+
+- The Stones. Where the inner line bends round them, the train sows only the side facing away.
+- Item 1's other meadows, where they come close to the track.
+- A long strip of plain grass in front of the owl box, and a few small bare patches near the bee hotels.
 
 *— Revised by Claude · 2026-12-26 UTC · Model: claude-opus-5-6*
 
