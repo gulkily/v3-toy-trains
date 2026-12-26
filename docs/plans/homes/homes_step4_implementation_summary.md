@@ -47,3 +47,13 @@ The scripts stay outside the repo. They open a copy of the page in a test browse
 - Notes: the cabin is hard to see from the dirt road, through the trees. From the lake side it stands in the open.
 
 *— Claude · 2026-12-26 UTC · Model: claude-opus-5-6*
+
+## Stage 4 - Picnic tables
+
+- Changes: four wooden tables with benches on the grass between the Store and East End station, round a tree that already stood there.
+- Verification:
+  - Trees, signals and all existing objects unmoved. Passed.
+  - Every table is at least 0.4 from the nearest foliage, 2.2 from the nearest track and 1.6 from the Store's wall, so item 5 keeps its space. Passed.
+  - Close screenshots, and the East End Store view, where two of them show; no page errors. Passed.
+
+*— Claude · 2026-12-26 UTC · Model: claude-opus-5-6*

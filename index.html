@@ -1692,6 +1692,11 @@ function start(saved) {
     many(g, new THREE.CylinderGeometry(.05, .05, .32, 7).rotateZ(Math.PI / 2), darkWoodM, pile, true); many(g, new THREE.CircleGeometry(.042, 7), mat(0xc9a877), ends); [-.42, .42].forEach(z => put(g, box(.03, .46, .03, woodM), -1.02, .23, z));
   }
 
+  // picnic tables on the grass between the East End Store and the station. The strip along the Store's walls stays clear, for the weekly standup's long table
+  for (const [x, z, a] of [[39.2, .15, .25], [41.7, .1, -.2], [39.1, 1.75, -.5], [42.1, 1.75, .45]]) { const g = homeAt(x, z, a);
+    many(g, slab(.78, .025, .095), woodM, [-.105, 0, .105].map(dz => [0, .3, dz]), true); many(g, slab(.78, .025, .12), woodM, [-.31, .31].map(dz => [0, .17, dz]), true);
+    [-.27, .27].forEach(dx => { put(g, box(.035, .025, .66, darkWoodM), dx, .15, 0); [-1, 1].forEach(sg => put(g, box(.035, .35, .035, darkWoodM), dx, .15, sg * .15, -sg * .5)); }); }
+
   // distance from a point along the track, following the switches as set, to the first train in the way (or Infinity)
   function trainAhead(segId, s0, dist) {
     let seg = segs[segId], s = s0;
