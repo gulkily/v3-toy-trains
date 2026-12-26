@@ -1842,10 +1842,9 @@ function start(saved) {
     if (k) { e.preventDefault(); k(); placeCamera(); }
   });
   document.getElementById('reset').onclick = () => {
-    spin = 0;
-    if (state.mode === 'overview' && state.spot) { VIEWS.find(x => x.label === state.spot)?.go(); return; }
-    const v = V(), home = HOMES[state.mode];
-    const turns = state.mode === 'cab' ? 0 : Math.round((v.az - home.az) / (2 * Math.PI)) * 2 * Math.PI;
+    spin = 0;   // always back to the whole layout: fly there from any view, or ease home if already in the overview
+    if (state.mode !== 'overview' || state.spot) { VIEWS[0].go(); syncRide(); return; }
+    const v = V(), home = HOMES.overview, turns = Math.round((v.az - home.az) / (2 * Math.PI)) * 2 * Math.PI;
     glide = {v, from: {...v}, to: {...home, az: home.az + turns}, t: 0};
   };
 
