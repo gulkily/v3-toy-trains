@@ -35,16 +35,25 @@ Open `index.html` in a browser. It works straight from the file, or from any sta
 
 ## As a v3 toy pack
 
-This repository is a [v3](https://github.com/gulkily/v3) toy pack; `pack.txt` describes the toy. v3 runs toys in a sandboxed frame and keeps them for offline use. To install it on a v3 server:
+This repository is a [v3](https://github.com/gulkily/v3) toy pack; `pack.txt` describes the toy. v3 runs toys in a sandboxed frame and keeps them for offline use.
+
+**Install or update.** On the server, in the v3 folder:
 
 ```bash
-git clone https://github.com/gulkily/v3-toy-trains /home/forum/v3-toy-trains
-cd /path/to/v3
-./v3 toys check /home/forum/v3-toy-trains
-./v3 private-config edit      # FORUM_TOY_PACKS => '/home/forum/v3-toy-trains'
+./v3 toys add https://github.com/gulkily/v3-toy-trains
 ```
 
-Then turn on Toys in Tools → Feature flags. v3 hands the toy only the files `index.html` names, so a new file must be named there in a `src` or `href`, not loaded by a script.
+It fetches the latest `main`, checks it and shows it at `/toys/`. If the new version has mistakes, the working one stays.
+
+Run it again after each merge here. Deploying v3 doesn't update the toy.
+
+**See which version is installed:** `./v3 toys check` prints its commit.
+
+**Remove:** `./v3 toys remove v3-toy-trains`
+
+More, including working on a pack in place: [Toy packs](https://github.com/gulkily/v3/blob/main/docs/reference/toy_pack.md) in v3.
+
+**When changing the toy:** v3 hands the toy only the files `index.html` names, so a new file must be named there in a `src` or `href`, not loaded by a script.
 
 ## Put away
 
