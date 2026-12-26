@@ -2,8 +2,9 @@
 
 Railspike cycles for the Ringhallow train set, newest first.
 
+- [follow_view_fixes](./follow_view_fixes/follow_view_fixes_one_shot.md): a calmer Follow camera, and a selector that follows taps. One-shot, 2026-12-26.
 - [readme_install](./readme_install/readme_install_one_shot.md): the README's install and update steps. One-shot, 2026-12-26.
-- [homes](./homes/homes_step1_solution_assessment.md): an apartment building with one emergency office beside it, and the ranger's cabin. Step 1 approved 2026-12-26 (Option A). [Step 2](./homes/homes_step2_feature_description.md) approved 2026-12-26. [Step 3](./homes/homes_step3_development_plan.md) approved 2026-12-26. [Step 4](./homes/homes_step4_implementation_summary.md) complete 2026-12-26 on `feat/homes`; awaiting merge.
+- [homes](./homes/homes_step1_solution_assessment.md): an apartment building with one emergency office beside it, and the ranger's cabin. Step 1 approved 2026-12-26 (Option A). [Step 2](./homes/homes_step2_feature_description.md) approved 2026-12-26. [Step 3](./homes/homes_step3_development_plan.md) approved 2026-12-26. [Step 4](./homes/homes_step4_implementation_summary.md) complete. Merged in PR #9.
 - [under_tables](./under_tables/under_tables_one_shot.md): one-shot; a view under the tables, with things to find. Merged in PR #8.
 - [road_ends](./road_ends/road_ends_one_shot.md): one-shot; the road ends at the Hill House door, and the Depot Hall gets a rounder car park. Merged in PR #7.
 - [town_life_epic](./town_life_epic/town_life_epic_one_shot.md): one-shot, documentation only; writes the [town life epic checklist](./town_life_checklist.md). Done on `docs/town_life_epic`; awaiting merge.
