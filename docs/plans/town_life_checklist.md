@@ -4,7 +4,7 @@ Coordination record for bringing Ringhallow to life: plants, animals, the town's
 
 ## Resume here
 
-Next: item 11 `homes` (staged): [Step 1](./homes/homes_step1_solution_assessment.md) is written and awaits Ilya's approval; nothing past it is approved. Items 1, 2, 10 and 13 are merged. Work from `main`. Last session: 2026-12-26.
+Next: item 11 `homes` (staged): [Step 1](./homes/homes_step1_solution_assessment.md) is approved (Option A). [Step 2](./homes/homes_step2_feature_description.md) is written and awaits Ilya's approval, picnic tables included; nothing past it is approved. Items 1, 2, 10 and 13 are merged. Work from `main`. Last session: 2026-12-26.
 
 Not checked on a real phone: how smoothly it runs, and two-finger gestures under the tables.
 
@@ -82,7 +82,7 @@ Read at `06e2a43` (main) and `cc4c20b` (`feat/pollinator_plants`). Each item re-
 2. Should the population estimate (about 70: some 56 adults and 15 children) go into `TOWN.md`? (item 7)
 3. Does night dim the whole layout, or only light the lamps? (item 3)
 4. Does snow come and go on its own, or does someone turn it on? (item 8)
-5. Is the "less populated area" for the cabins the woods on the Lake Board? (item 11)
+5. Is the "less populated area" for the cabins the woods on the Lake Board? (item 11) Yes: assumed in the approved Step 1.
 6. A thermal network carries heat and cold, not electricity. Does it only heat and cool the town, or does something make the electricity too? (item 12)
 7. Is there an old, flooded coal mine at floor level, whose warm water feeds the network later? (item 12; Claude's suggestion, from Ilya's joke) Or is the heat source a hot radiator on the wall of the room (Ilya's later idea)?
 

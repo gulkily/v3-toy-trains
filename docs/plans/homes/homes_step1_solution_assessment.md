@@ -1,4 +1,4 @@
-> **Feature plan:** [Step 1](./homes_step1_solution_assessment.md) · Step 2 (pending) · Step 3 (pending) · Step 4 (pending)
+> **Feature plan:** [Step 1](./homes_step1_solution_assessment.md) · [Step 2](./homes_step2_feature_description.md) · Step 3 (pending) · Step 4 (pending)
 
 Debug mode: disabled
 
