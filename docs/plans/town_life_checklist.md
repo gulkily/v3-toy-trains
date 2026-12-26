@@ -4,7 +4,22 @@ Coordination record for bringing Ringhallow to life: plants, animals, the town's
 
 ## Resume here
 
-Next: review and merge item 2 `wildlife_meadows` ([Step 4](./wildlife_meadows/wildlife_meadows_step4_implementation_summary.md)), built on `feat/wildlife_meadows`. Its PR carries PR #2's documents too, so merging it covers both. After that, item 3 `day_night`, Step 1 (open question 3 belongs to it). Work from `main` once merged. Last session: 2026-12-26.
+Next: item 13 `road_ends`, then item 10 `under_tables`, both one-shots, approved to start 2026-12-26. Items 1 and 2 are merged. Work from `main`. Last session: 2026-12-26.
+
+## Proposed order (2026-12-26, awaiting Ilya)
+
+Ilya found the list "very hefty", added items 10 to 12 and asked how to prioritize. Items keep their numbers; this is the order to build them in.
+
+| Order | Item | Size | Why here |
+| --- | --- | --- | --- |
+| 1 | 13 `road_ends` | small | Visual fixes to what is there now |
+| 2 | 10 `under_tables` | small | Quick and funny, and the thermal network needs the view |
+| 3 | 11 `homes` | medium | Gives the network buildings to serve and the ranger a base; takes in item 7 `town_ways` |
+| 4 | 14 `ranger_truck` | medium to large | Starts from the ranger's cabin built in item 11 |
+| 5 | 12 `thermal_network` | large | The centerpiece |
+| 6 | 9 `reduced_motion` | small | The toy is public now, so this shouldn't wait behind the large items |
+| 7 | 3 `day_night` | large | Windows, lamps and night animals depend on it |
+| Later | 5 `weekly_standup` with 6 `drone_deliveries`, 4 `moving_animals`, 8 `snow` | large each | Nothing above waits on them |
 
 ## Reuse inventory
 
@@ -26,7 +41,7 @@ Read at `06e2a43` (main) and `cc4c20b` (`feat/pollinator_plants`). Each item re-
 - [x] **1. `pollinator_plants`** (one-shot) — static wildflower meadows round the Stones, in the road wye, on the hill, by the lake at Lakeside, and between the Grove Pods. [Record](./pollinator_plants/pollinator_plants_one_shot.md)
   - Status: built 2026-12-26 · PR [#1](https://github.com/gulkily/v3-toy-trains/pull/1) · merged 2026-12-26 · live page updated 2026-12-26 · checked — · accepted —
 - [x] **2. `wildlife_meadows`** (staged) — the Service train sometimes sows the lineside verges, which then grow and flower; homes for the animals agreed on 2026-12-26. [Step 1](./wildlife_meadows/wildlife_meadows_step1_solution_assessment.md)
-  - Status: Steps 1 to 3 approved 2026-12-26 · built 2026-12-26 · PR [#3](https://github.com/gulkily/v3-toy-trains/pull/3) · merged — · live page updated 2026-12-26 · checked — · accepted —
+  - Status: Steps 1 to 3 approved 2026-12-26 · built 2026-12-26 · PR [#3](https://github.com/gulkily/v3-toy-trains/pull/3) · merged 2026-12-26 · live page updated 2026-12-26 · checked — · accepted —
 - [ ] **3. `day_night`** (staged) — day and night on the layout, so the station lamps, cab lamps and night animals have a time to shine.
 - [ ] **4. `moving_animals`** (staged) — bats round the bridges, swallows over the stations, a hedgehog through a culvert, the owl hunting the verges, ducks and moorhens at their house. Waits on items 2 and 3.
 - [ ] **5. `weekly_standup`** (staged) — once a town "week", at lunchtime, the dispatcher calls Park all. The pickup parks at the Depot Hall, and the crews meet over lunch at the East End Store. Build the space only: a long table and benches against the Store's warm wall. No figures.
@@ -34,7 +49,15 @@ Read at `06e2a43` (main) and `cc4c20b` (`feat/pollinator_plants`). Each item re-
 - [ ] **7. `town_ways`** (one-shot) — add to `TOWN.md` what Ilya said about the town: drones deliver most necessities, it exports very little, its income comes from the secure datacenters, and most adults work on its infrastructure.
 - [ ] **8. `snow`** (staged) — snow falls and settles; the plough on the repair car clears the track.
 - [ ] **9. `reduced_motion`** (staged; documentation first) — a study of what to do for people who prefer no animation, from `todo.txt`.
-- MVP line: items 1–2. Items 3–9 are candidates, not commitments.
+- [ ] **10. `under_tables`** (one-shot) — the camera can go below the tabletops, with a view of its own, and there are things to find there, such as gum.
+- [ ] **11. `homes`** (staged) — an apartment building with one office beside it for all the emergency services, and one cabin in the less populated area to start with, the ranger's (item 14); more cabins can follow. No figures. Record the town facts of item 7 in `TOWN.md` in the same cycle.
+- [ ] **12. `thermal_network`** (staged) — a thermal energy network that serves the whole town: a pipe loop and a connection to each building, hidden under the tables until you look down there. The Depot Hall already warms the Store (Charter, Article 9); the network extends that. Geothermal is not in the first version (see Decisions). Waits on items 10 and 11.
+- [ ] **13. `road_ends`** (one-shot) — two changes; everything else on the roads stays as it is.
+  - The Hill House loses its car park. The road goes right up to the entrance and ends there. The pickup pulls up to the door, then backs out and turns round, on a small turnaround or just on the grass. Today its car park (`PADS.hill`) is across the inner line from the door, so this also removes that level crossing.
+  - The Depot Hall's car park (`PADS.hall`) gets a more natural shape, with smooth curves instead of sharp corners, above all at its entrance.
+  - The pickup's kept place (`snapshot()`, PR #6) goes by distance along its road, so the changed roads must make an old one start fresh.
+- [ ] **14. `ranger_truck`** (staged) — a second truck, a ranger's more than a police car, that looks after the whole town: it patrols everywhere and goes off-road a little. The pickup's code is written for one vehicle, so this needs: two vehicles on one-lane roads giving way to each other, off-road routes clear of trees, the Stones and the animals' homes, level crossings, its own Follow and Cab views, and a place in `snapshot()`. Its base is the ranger's cabin from item 11.
+- MVP line: items 1–2. Items 3–14 are candidates, not commitments.
 
 ## Decisions so far
 
@@ -44,6 +67,10 @@ Read at `06e2a43` (main) and `cc4c20b` (`feat/pollinator_plants`). Each item re-
 - Start with "a most basic just putting some pollinator plants in the best places and nothing else", as a one-shot (2026-12-26). That became item 1.
 - The town: "80% of the adult population works on the town's infrastructure"; "most of the town's necessities are delivered by drones. the town exports very little, most of its income is from the secure datacenters" (2026-12-25).
 - The standup: "once a 'week', the truck driver has to meet with the maintenance train driver and all the other drivers for a standup, and they need to do it over lunch" (2026-12-25).
+- More for the town: "an apartment building and some cabins in the less populated area. coupled with the apartment building, one office for all emergency services. and ... a thermal energy network to power everything, that sort of hides under the tables until you look down there (we would also need to be able to see under the tables. also some easter eggs under the tabletops, like gum?" and "(thermal energy network with geothermal)" (2026-12-26).
+- Geothermal may be reconsidered later, perhaps as "an additional floor-level installation", "but maybe not for now. maybe a coal mine? lol" (2026-12-26). The mine is an idea, not a decision.
+- Roads and vehicles: at the Hill House, "we can make do without a parking space there ... the truck can just like pull all the way up to the entrance and the road will just end there, and then it can back out to get out, and then there can be a little turnaround for it, or it can just turn around on the grass"; "a second truck that is like a security and police truck, and it should just patrol the entire town, and that means it will have to go off-road a little bit"; the Depot Hall's car park "a little more like naturally shaped ... it has a lot of sharp corners, maybe at the entrance if it could be more smooth"; "leave everything else as is" (2026-12-26). Then, about the second truck: "Maybe it's more like a ranger than police", and about basing the ranger in a cabin in the woods: "I love the cabin idea. We can start with just one cabin" (2026-12-26).
+- Items 13 and 10: "Yes, please start on the one-shots" (2026-12-26).
 - Item 2 sows on working laps (Option D), and leaves alone the places listed in its Step 1: "yes, please add, and approved step 1" (2026-12-26).
 
 ## Open questions
@@ -52,6 +79,9 @@ Read at `06e2a43` (main) and `cc4c20b` (`feat/pollinator_plants`). Each item re-
 2. Should the population estimate (about 70: some 56 adults and 15 children) go into `TOWN.md`? (item 7)
 3. Does night dim the whole layout, or only light the lamps? (item 3)
 4. Does snow come and go on its own, or does someone turn it on? (item 8)
+5. Is the "less populated area" for the cabins the woods on the Lake Board? (item 11)
+6. A thermal network carries heat and cold, not electricity. Does it only heat and cool the town, or does something make the electricity too? (item 12)
+7. Is there an old, flooded coal mine at floor level, whose warm water feeds the network later? (item 12; Claude's suggestion, from Ilya's joke)
 
 ## Later, not planned
 
