@@ -1,6 +1,6 @@
 Cycle: phone_panels; Mode: one-shot; Record/index: [this record](./phone_panels_one_shot.md) · [plans index](../README.md)
 Debug mode: disabled
-Status: plan written 2026-12-26; awaiting Ilya's approval before any building
+Status: built and checked 2026-12-26 on `feat/phone-panels`; next: Ilya reviews and merges the PR
 
 ## Original request
 
@@ -8,7 +8,7 @@ Status: plan written 2026-12-26; awaiting Ilya's approval before any building
 
 ## Authorization
 
-The request asks for the plan. Building waits for Ilya's approval. After it: build on `feat/phone-panels`, push and open a PR; merging stays with Ilya.
+The request asks for the plan. Building waits for Ilya's approval. After it: build on `feat/phone-panels`, push and open a PR; merging stays with Ilya. Approved 2026-12-26: "approved".
 
 ## The problem
 
@@ -52,6 +52,20 @@ Each state at 320 × 568, 360 × 640, 375 × 667, 390 × 844 and 667 × 375, and
 
 Not included: the text size, the v3 page around the toy, and what the controls do.
 
-Base: `main` at `d1599f3`. Planning commit: pending.
+Base: `main` at `d1599f3`. Planning commit: `9a13931`.
+
+## Built and checked
+
+- The two strips cover 114 of the height on every phone size, against 370 before on the small iPhone. With ⋯ open the total is 218, or 268 at 320 wide.
+- The strips sit 8 from the edges, not 16, to line up with v3's back button.
+- At 320 wide the lamps on Run and Park are left out to make room; the chosen one turns amber instead.
+- The view is now centred between the strips, and again whenever they change.
+- Checked at all five sizes, and after turning the phone: nothing runs off the screen, overlaps or is cut off. The exception is the opened signal box, which scrolls on small screens and lies under ✕.
+- Every control in the bar works by tap, and ⋯ by keyboard too. Hiding is kept after reopening. A layout kept before this change opens with the strips showing.
+- At 1200 × 750 the picture is the same as on `main`, apart from a few pixels where the ducks swim.
+- An hour's 1,133 events are identical to `main`; no page errors.
+- Run inside v3's own toy page at 375 × 667 with touch: the back button stays clear, and ✕, ☰ and the signal box work after a reload.
+- Not checked: a real phone.
+- New request while building: "i'm seeing trains go past red signals all the time, how to fix?" Logged as item 16 of the [checklist](../town_life_checklist.md), not changed here.
 
 *— Claude · 2026-12-26 UTC · Model: claude-opus-5-6*
