@@ -2,7 +2,7 @@
 
 Debug mode: disabled
 
-Status: Step 1 written 2026-12-26; awaiting approval
+Status: Step 1 written 2026-12-26; approved 2026-12-26 by Ilya ("Option A is good for me, perhaps add some picnic tables around the store? Approved Step 1"), Option A; the picnic tables go into Step 2
 
 Epic: [town life checklist](../town_life_checklist.md), item 11 (takes in item 7)
 

@@ -2,7 +2,7 @@
 
 Railspike cycles for the Ringhallow train set, newest first.
 
-- [homes](./homes/homes_step1_solution_assessment.md): an apartment building with one emergency office beside it, and the ranger's cabin. Step 1 written 2026-12-26; awaiting approval.
+- [homes](./homes/homes_step1_solution_assessment.md): an apartment building with one emergency office beside it, and the ranger's cabin. Step 1 approved 2026-12-26 (Option A).
 - [under_tables](./under_tables/under_tables_one_shot.md): one-shot; a view under the tables, with things to find. Merged in PR #8.
 - [road_ends](./road_ends/road_ends_one_shot.md): one-shot; the road ends at the Hill House door, and the Depot Hall gets a rounder car park. Merged in PR #7.
 - [town_life_epic](./town_life_epic/town_life_epic_one_shot.md): one-shot, documentation only; writes the [town life epic checklist](./town_life_checklist.md). Done on `docs/town_life_epic`; awaiting merge.
