@@ -48,3 +48,15 @@ The scripts stay outside the repo. They open a copy of the page in a test browse
 - Notes: withered stems first left tiny flat specks; fixed in this stage. Correction to Stage 2: eight runs are in flower at the start, not nine.
 
 *— Claude · 2026-12-26 UTC · Model: claude-opus-5-6*
+
+## Stage 4 - Sowing laps
+
+- Changes: every third finished job is followed by a sowing lap of the next job's own line. The verge beside the back of the repair car is sown as it passes. The signal box says "sowing lake" instead of "works lake".
+- Verification:
+  - Event log identical: 1,698 events in 90 minutes. Passed.
+  - First sowing at 244 seconds. Lake line, inner loop, outer loop and depot table are all sown within 20 minutes. Passed.
+  - Park all during a sowing lap: no more seed, and the train parks. After Run, its next job sows the lake line again. Passed.
+  - Lake switch held straight by hand: nothing on the lake line is sown. Passed.
+- Notes: Step 3 said sowing starts at about 3.5 minutes. That is when the lap starts; the first seed falls once the train reaches the lake line, about half a minute later. A lap cut short doesn't count as finished, which is why sowing resumes at once. The depot table is sown only where the train runs on its main line, about 62 of 89 stretches.
+
+*— Claude · 2026-12-26 UTC · Model: claude-opus-5-6*

@@ -1036,6 +1036,14 @@ function start(saved) {
   const jobScore = j => jobDirt(j) + (clock - visited[j]) / SERVICE_AGE;
   // the works train plans one job ahead: it commits to its next job when it starts the current one, so the plan doesn't flicker
   const bestJob = except => JOBS.filter(j => j !== except).sort((a, b) => jobScore(b) - jobScore(a))[0];
+  // every third job is also a sowing lap: the works train sows the verges of that job's own line as it cleans. Only finished
+  // jobs count, so a sowing lap cut short by Park all is taken up again on the next run
+  const SOW_EVERY = 3;
+  const sowing = tr => tr.service && !tr.parked && !state.park && !!tr.job && tr.job !== 'rest' && (tr.jobsDone || 0) % SOW_EVERY === SOW_EVERY - 1;
+  const endJob = tr => { visited[tr.job] = clock; tr.jobsDone = (tr.jobsDone || 0) + 1; nextJob(tr); };
+  // the verge beside the back of the repair car, if this lap sows it
+  const vergeAt = tr => { const {seg, s} = tr.T, S = segs[seg], at = s - CAR_LEN; return sowing(tr) && seg === tr.job && (S.loop || at >= 0) ? verges[seg + ':' + Math.floor((S.loop ? wrap(at / S.len) * S.len : at) / VERGE)] : null; };
+  function sowAsYouGo(tr) { const V = vergeAt(tr); if (V && V !== tr.sownLast) { tr.sownLast = V; sowVerge(V); } }
   function nextJob(tr) {
     tr.job = !needsWork(REST) ? 'rest' : tr.next && tr.next !== tr.job ? tr.next : bestJob();
     tr.next = tr.job === 'rest' ? null : bestJob(tr.job);
@@ -1049,8 +1057,8 @@ function start(saved) {
     if (!tr.job) nextJob(tr);
     if (tr.job === 'rest') { if (needsWork(WAKE)) nextJob(tr); return; }
     const moved = tr.T.odo - tr.jobOdo; tr.jobOdo = tr.T.odo;
-    if (tr.job === 'east' || tr.job === 'lake') { const L = tr.job === 'east' ? eastLink : lakeLink; if (inBlock(tr, L)) tr.jobSeen = true; else if (tr.jobSeen) { visited[tr.job] = clock; nextJob(tr); } }
-    else if (tr.T.seg === tr.job && (tr.jobDist += moved) >= segs[tr.job].len) { visited[tr.job] = clock; nextJob(tr); }
+    if (tr.job === 'east' || tr.job === 'lake') { const L = tr.job === 'east' ? eastLink : lakeLink; if (inBlock(tr, L)) tr.jobSeen = true; else if (tr.jobSeen) endJob(tr); }
+    else if (tr.T.seg === tr.job && (tr.jobDist += moved) >= segs[tr.job].len) endJob(tr);
   }
   function serviceWant(tr, l) {
     if (l.road || l.id === 'loop') {
@@ -1158,7 +1166,7 @@ function start(saved) {
     tr.batt = Math.max(0, Math.min(1, tr.batt));
   }
   const pct = tr => Math.round(tr.batt * 100) + '%';
-  function afterDrive(dt) { applyClaims(); stepWear(dt); trains.forEach(stepJob); trains.forEach(t => stepBattery(t, dt)); }
+  function afterDrive(dt) { applyClaims(); stepWear(dt); trains.forEach(stepJob); trains.forEach(sowAsYouGo); trains.forEach(t => stepBattery(t, dt)); }
   function prune(tr) { const h = tr.T.hist; while (h.length > 2 && h[1].odo < tr.T.odo - tr.LEN - 3) h.shift(); }
 
   // walk this train's coming route (as the switches are set now) and report the first spot another train's car is on
@@ -2081,7 +2089,7 @@ function start(saved) {
     }
     // describer rows: what each train is doing, and the bridge block
 
-    const duty = tr => tr.parked ? (onCharger(tr) && tr.batt < 1 ? 'charging in the depot' : tr.resting ? 'resting · track in good shape' : 'parked in the depot') : state.park ? 'heading for the depot' : tr.service ? (tr.job === 'rest' ? 'off to rest' : 'works ' + (JOB_SHORT[tr.job] || '…')) + (tr.next ? ' · then ' + JOB_SHORT[tr.next] : '') : tr.electric ? (inEast(tr) ? 'to or from the depot' : 'inner loop') : inEast(tr) ? 'out to East End' : inBlock(tr, lakeLink) ? 'out to Lakeside' : 'outer loop';
+    const duty = tr => tr.parked ? (onCharger(tr) && tr.batt < 1 ? 'charging in the depot' : tr.resting ? 'resting · track in good shape' : 'parked in the depot') : state.park ? 'heading for the depot' : tr.service ? (tr.job === 'rest' ? 'off to rest' : (sowing(tr) ? 'sowing ' : 'works ') + (JOB_SHORT[tr.job] || '…')) + (tr.next ? ' · then ' + JOB_SHORT[tr.next] : '') : tr.electric ? (inEast(tr) ? 'to or from the depot' : 'inner loop') : inEast(tr) ? 'out to East End' : inBlock(tr, lakeLink) ? 'out to Lakeside' : 'outer loop';
     // a train's live message shows under its line only when it says something the line doesn't already
     const extra = tr => { const m = (tr.status || (tr.modeT > 0 ? tr.modeMsg : '')).replace(/(?:for )?the (\w+) train/, 'for $1').replace('for for', 'for'), d = duty(tr); return !m || tr.parked || d.includes(m.split(',')[0]) ? '' : m; };
     const rows = trains.map(tr => [TAG[tr.name][0], tr.name, duty(tr), extra(tr), tr.batt]);
