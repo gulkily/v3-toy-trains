@@ -2,7 +2,7 @@
 
 Debug mode: disabled
 
-Status: Step 4 in progress on `feat/wildlife_meadows`, branched from `docs/town_life_epic` at `f7838c5` (Step 3 approval) because PR #2 was still open.
+Status: Step 4 complete 2026-12-26; awaiting merge. Built on `feat/wildlife_meadows`, branched from `docs/town_life_epic` at `f7838c5` (Step 3 approval) because PR #2 was still open.
 
 Storage changes: none.
 
@@ -93,5 +93,21 @@ The scripts stay outside the repo. They open a copy of the page in a test browse
   - Trees: all in their old places. Event log identical, no page errors. Passed.
   - With every verge in full flower and all homes in place, frame time is 8% above the baseline. Passed.
 - Notes: homes were placed in gaps, so no tree had to move. The fox den's mouth was first hidden inside its mound; fixed. The homes add 72 draw calls here and 85 in Stage 6.
+
+*— Claude · 2026-12-26 UTC · Model: claude-opus-5-6*
+
+## Stage 8 - Documents, full check and handover
+
+- Changes: a passage in `TOWN.md`, two in `README.md`, and `docs/concepts/README.md` with four entries. The live page has the same script as the repo's page, with its own header and three.js address. Its search description now mentions the verges and homes.
+- Verification, against Step 2's success criteria:
+  - Sowing starts within about five minutes (244 seconds) and reaches all four lines. Passed.
+  - No plant stands anywhere on the "doesn't sow" list: all 4,599 checked. Passed.
+  - All eight kinds of home show in close screenshots. Passed.
+  - 90-minute event log identical to the baseline: 1,698 events, pickup included; no page errors. Passed.
+  - Frame time with every verge in flower: 8% over the baseline. Passed, limit 10%.
+  - The live page's exact file, with only the three.js address swapped for the local copy, ran for 7.5 minutes at phone size (390 × 844) without errors. Passed.
+  - The updated live page opened on claude.ai: pending Ilya's look. The stored file matches the one tested, by checksum.
+  - A real phone: pending. This matters most for speed, since the test browser has no graphics card.
+- Final review: the diff touches `index.html`, `TOWN.md`, `README.md`, `docs/concepts/` and this cycle's records. Verges and meadows share one set of planting code. The concept entries match the names in the code.
 
 *— Claude · 2026-12-26 UTC · Model: claude-opus-5-6*
