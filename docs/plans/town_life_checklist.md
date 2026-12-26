@@ -4,7 +4,7 @@ Coordination record for bringing Ringhallow to life: plants, animals, the town's
 
 ## Resume here
 
-Next: item 11 `homes` (staged): write its Step 1. Ilya has not asked for it yet, so it starts with his go-ahead. Items 1, 2, 10 and 13 are merged. Work from `main`. Last session: 2026-12-26.
+Next: item 11 `homes` (staged): [Step 1](./homes/homes_step1_solution_assessment.md) is written and awaits Ilya's approval; nothing past it is approved. Items 1, 2, 10 and 13 are merged. Work from `main`. Last session: 2026-12-26.
 
 Not checked on a real phone: how smoothly it runs, and two-finger gestures under the tables.
 
