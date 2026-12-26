@@ -805,6 +805,51 @@ function start(saved) {
     const cw = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wire, true), n * SUB * 2, .018, 4, true), new THREE.MeshBasicMaterial({color:0x2a2c30}));
     scene.add(cw);
   }
+  // wild pollinator meadows in the places the town leaves alone: round the Stones, inside the road wye, on the hill over the
+  // Hill House, along the lake shore by Lakeside, and between the Grove Pods. Flowers grow in patches of one kind, as they do
+  // in a real meadow: clover, bee balm, aster, coneflower, goldenrod and milkweed, with low green tufts between them
+  { const FLOWERS = [0xf3efe4, 0xc8312b, 0x8a6fd1, 0xd9608f, 0xe8c22a, 0xc98bb0];
+    const roadPts = []; for (const r of Object.values(ROADS)) for (let d = 0; d <= r.L; d += .1) roadPts.push(r.curve.getPointAt(d / r.L));
+    const nearRoad = (x, z, m) => roadPts.some(p => Math.abs(p.x - x) < m && Math.abs(p.z - z) < m && Math.hypot(p.x - x, p.z - z) < m);
+    const inPad = (x, z) => Object.values(PADS).some(P => { const dx = x - P.E.x, dz = z - P.E.z, u = dx * P.f.x + dz * P.f.z, v = dx * P.l.x + dz * P.l.z; return u > -.15 && u < PAD_L + .15 && Math.abs(v) < PAD_W / 2 + .15; });
+    const clear = (x, z) => onTable(x, z, .3) && trackDist(x, z) > .65 && !nearRoad(x, z, RW / 2 + .08) && !inPad(x, z)
+      && obstacles.every(([a, b]) => Math.hypot(a - x, b - z) > .16) && stationViews.every(s => Math.hypot(s.x - x, s.z - z) > 2.3);
+    const PODS = [-16.2, -14.3, -12.4, -10.5].map((x, i) => [x, -39.4 + (i % 2) * .5]);
+    const VENTS = [[-6.9, -.3], [-5.3, .35], [-6.2, .75], [-5.6, -.65]];
+    const {x: lx, z: lz, rx, rz} = LAYOUT.lake, lakeside = stationViews.find(s => s.name === 'Lakeside'), aS = Math.atan2((lakeside.z - lz) / rz, (lakeside.x - lx) / rx);
+    // each place: how many patches, how many flowers per patch, a way to pick a patch centre, and its own rule for where flowers may stand
+    const PLACES = [
+      {n: 26, per: 24, spread: .4, pick: () => { const a = rnd() * Math.PI * 2, r = 1.45 + rnd() * 1.9; return [Math.cos(a) * r, 3.3 + Math.sin(a) * r]; },
+        ok: (x, z) => Math.hypot(x, z - 3.3) > 1.32 && Math.hypot(x + .7, z - 4.5) > .5},   // round the Stones, outside the rope, clear of the lectern
+      {n: 8, per: 20, spread: .32, pick: () => { let u = rnd(), v = rnd(); if (u + v > 1) { u = 1 - u; v = 1 - v; } return [-17.3 + 2.1 * u, -8.4 - 2.15 * u - 3.3 * v]; }, ok: () => true},   // inside the road wye
+      {n: 20, per: 22, spread: .36, pick: () => { const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()); return [-6 + Math.cos(a) * r * 2.5, Math.sin(a) * r * 1.85]; },
+        ok: (x, z) => hillY(x, z) > .06 && VENTS.every(([a, b]) => Math.hypot(a - x, b - z) > .3) && !(z > 1.45 && Math.abs(x + 6) < .9), hill: true},   // the hill, between the vents
+      {n: 20, per: 20, spread: .36, pick: () => { const a = aS + (rnd() - .5) * 3.4, d = .6 + rnd() * .9; return [lx + Math.cos(a) * (rx + d), lz + Math.sin(a) * (rz + d)]; },
+        ok: (x, z) => ((x - lx) / (rx + .5)) ** 2 + ((z - lz) / (rz + .5)) ** 2 > 1.02},   // the lake shore on the Lakeside side, beyond the sand
+      {n: 16, per: 20, spread: .34, pick: () => [-16.9 + rnd() * 7.1, -40.3 + rnd() * 2.3],
+        ok: (x, z) => PODS.every(([a, b]) => Math.abs(a - x) > .82 || Math.abs(b - z) > .56)}   // between and behind the Grove Pods
+    ];
+    const heads = [], stems = [], tufts = [];
+    for (const P of PLACES) for (let i = 0, tries = 0; i < P.n && tries < P.n * 5; tries++) {   // keep picking until the place has its patches
+      const [cx, cz] = P.pick(), kind = Math.floor(rnd() * FLOWERS.length), col = FLOWERS[kind];
+      if (!clear(cx, cz) || !P.ok(cx, cz)) continue;
+      i++;
+      keepOut.push([cx, cz, P.spread + .5]);   // no tree grows in a meadow
+      for (let k = 0; k < P.per; k++) {
+        const a = rnd() * Math.PI * 2, r = P.spread * Math.sqrt(rnd()), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+        if (!clear(x, z) || !P.ok(x, z)) continue;
+        const y0 = P.hill ? Math.max(0, hillY(x, z)) - .01 : 0, h = .06 + rnd() * .09;
+        if (rnd() < .3) { tufts.push([x, y0, z, .7 + rnd() * .7]); continue; }
+        stems.push([x, y0, z, h]); heads.push([x, y0 + h, z, rnd() < .15 ? FLOWERS[Math.floor(rnd() * FLOWERS.length)] : col, kind === 4 ? 1.35 : 1]);   // goldenrod heads are larger plumes
+      }
+    }
+    const dm = new THREE.Object3D(), c = new THREE.Color();
+    const inst = (geo, m, list, set) => { const im = new THREE.InstancedMesh(geo, m, list.length); list.forEach((e, i) => { set(e, i, im); dm.updateMatrix(); im.setMatrixAt(i, dm.matrix); }); im.receiveShadow = true; scene.add(im); return im; };
+    inst(new THREE.CylinderGeometry(.006, .008, 1, 4), mat(0x4f7a32), stems, ([x, y, z, h]) => { dm.position.set(x, y + h / 2, z); dm.rotation.set((rnd() - .5) * .2, 0, (rnd() - .5) * .2); dm.scale.set(1, h, 1); });
+    inst(new THREE.ConeGeometry(.045, .08, 5), mat(0x4a7a34, {flatShading: true}), tufts, ([x, y, z, s]) => { dm.position.set(x, y + .03 * s, z); dm.rotation.set(0, rnd() * 3, 0); dm.scale.set(s, s, s); });
+    const hm = inst(new THREE.IcosahedronGeometry(.032, 0), mat(0xffffff, {roughness: .8}), heads, ([x, y, z, col, s], i, im) => { dm.position.set(x, y, z); dm.rotation.set(rnd() * 3, rnd() * 3, 0); dm.scale.set(s, s * .8, s); im.setColorAt(i, c.setHex(col)); });
+    if (hm.instanceColor) hm.instanceColor.needsUpdate = true;
+  }
   const leaf = [0x2f5e2c, 0x3c7334, 0x25502a].map(c => mat(c, {flatShading:true})), trunk = mat(0x6b4a2f);
   for (let n = 0, tries = 0; n < LAYOUT.trees && tries < 1500; tries++) {
     const r0 = rnd(), tb = LAYOUT.tables[r0 < .45 ? 0 : r0 < .65 ? 1 : 2], x = tb.cx + (rnd() - .5) * (tb.w - 1.6), z = tb.cz + (rnd() - .5) * (tb.d - 1.6);
