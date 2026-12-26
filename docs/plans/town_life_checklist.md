@@ -49,7 +49,7 @@ Read at `06e2a43` (main) and `cc4c20b` (`feat/pollinator_plants`). Each item re-
 - [ ] **9. `reduced_motion`** (staged; documentation first) — a study of what to do for people who prefer no animation, from `todo.txt`.
 - [ ] **10. `under_tables`** (one-shot) — the camera can go below the tabletops, with a view of its own, and there are things to find there, such as gum.
 - [ ] **11. `homes`** (staged) — an apartment building with one office beside it for all the emergency services, and some cabins in the less populated area. No figures. Record the town facts of item 7 in `TOWN.md` in the same cycle.
-- [ ] **12. `thermal_network`** (staged) — a geothermal thermal energy network that serves the whole town: boreholes, a pipe loop and a connection to each building, hidden under the tables until you look down there. The Depot Hall already warms the Store (Charter, Article 9); the network extends that. Waits on items 10 and 11.
+- [ ] **12. `thermal_network`** (staged) — a thermal energy network that serves the whole town: a pipe loop and a connection to each building, hidden under the tables until you look down there. The Depot Hall already warms the Store (Charter, Article 9); the network extends that. Geothermal is not in the first version (see Decisions). Waits on items 10 and 11.
 - MVP line: items 1–2. Items 3–12 are candidates, not commitments.
 
 ## Decisions so far
@@ -61,6 +61,7 @@ Read at `06e2a43` (main) and `cc4c20b` (`feat/pollinator_plants`). Each item re-
 - The town: "80% of the adult population works on the town's infrastructure"; "most of the town's necessities are delivered by drones. the town exports very little, most of its income is from the secure datacenters" (2026-12-25).
 - The standup: "once a 'week', the truck driver has to meet with the maintenance train driver and all the other drivers for a standup, and they need to do it over lunch" (2026-12-25).
 - More for the town: "an apartment building and some cabins in the less populated area. coupled with the apartment building, one office for all emergency services. and ... a thermal energy network to power everything, that sort of hides under the tables until you look down there (we would also need to be able to see under the tables. also some easter eggs under the tabletops, like gum?" and "(thermal energy network with geothermal)" (2026-12-26).
+- Geothermal may be reconsidered later, perhaps as "an additional floor-level installation", "but maybe not for now. maybe a coal mine? lol" (2026-12-26). The mine is an idea, not a decision.
 - Item 2 sows on working laps (Option D), and leaves alone the places listed in its Step 1: "yes, please add, and approved step 1" (2026-12-26).
 
 ## Open questions
@@ -70,7 +71,8 @@ Read at `06e2a43` (main) and `cc4c20b` (`feat/pollinator_plants`). Each item re-
 3. Does night dim the whole layout, or only light the lamps? (item 3)
 4. Does snow come and go on its own, or does someone turn it on? (item 8)
 5. Is the "less populated area" for the cabins the woods on the Lake Board? (item 11)
-6. A thermal network carries heat and cold, not electricity. Does it only heat and cool the town, or does a geothermal plant make the electricity too? (item 12)
+6. A thermal network carries heat and cold, not electricity. Does it only heat and cool the town, or does something make the electricity too? (item 12)
+7. Is there an old, flooded coal mine at floor level, whose warm water feeds the network later? (item 12; Claude's suggestion, from Ilya's joke)
 
 ## Later, not planned
 
