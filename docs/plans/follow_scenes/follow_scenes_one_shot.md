@@ -27,7 +27,7 @@ The request sets the direction. Two choices below are Ilya's, so building waits 
 
 A throwaway copy, following each train for 200 to 300 seconds at 45 km/h:
 
-- 67 of 69 scenes lasted between 5 and 15 seconds; the shortest was 4.4.
+- 66 of 68 scenes lasted between 5 and 15 seconds; the shortest was 4.4.
 - The vehicle was hidden in no more than 11% of the points checked in any scene.
 - The preview video follows Red for about a minute, with a different transition at each change.
 - Not tried yet: the pickup, other speeds, phones held upright, and how long choosing a scene takes on a phone.
