@@ -21,6 +21,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Archivo,system
 #stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 #stage canvas.drag{cursor:grabbing}
 #stage canvas.over{cursor:pointer}
+.veil{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.veil canvas{position:absolute;inset:0}
+.veil div{position:absolute;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 300vmax #000}
 .title{position:fixed;top:calc(env(safe-area-inset-top,0px) + 18px);left:max(4vw,16px,env(safe-area-inset-left,0px));right:max(4vw,16px,env(safe-area-inset-right,0px));pointer-events:none}
 .title h1{margin:0;font-weight:800;font-size:clamp(28px,4vw,44px);line-height:1.05;letter-spacing:-.02em}
 .title p{margin:6px 0 0;color:var(--dim);font-size:14px;max-width:46em}
@@ -1274,6 +1277,26 @@ function start(saved) {
 
   // walk this train's coming route (as the switches are set now) and report the first spot another train's car is on
   // the hi-rail pickup joins the trains' view of the railway while it is on the rails or on a crossing
+  // where a train's loco should be over the coming n steps of AHEAD_STEP seconds: the way its switches are set for, at its own pace, with
+  // its station stops. A copy of the train is walked along, so nothing on the layout is touched. Other trains and signals are left out
+  const AHEAD_STEP = .5;
+  function trainAheadPath(tr, n) {
+    const g = Object.assign(Object.create(tr), {T: {...tr.T, hist: [...tr.T.hist]}, skip: tr.dwell > 0 ? tr.atStop : tr.skip}), out = [], dt = AHEAD_STEP / 2, back = tr.loco * (CAR_LEN + GAP);
+    let v = tr.vel, hold = tr.parked ? Infinity : Math.max(0, tr.dwell); const cruise = tr.service ? tr.cruiseNow || state.speed * KMH : state.speed * KMH;
+    for (let i = 0; i <= n * 2; i++) {
+      if (i % 2 === 0) out.push(posAt(g, g.T.odo - back, new THREE.Vector3()));
+      if (hold > 0) { hold -= dt; continue; }
+      const nx = state.stops || state.park || (tr.service && tr.job === 'rest') ? nextStop(g) : null;
+      v = Math.min(cruise, v + ACC * dt); if (nx) v = Math.min(v, Math.sqrt(2 * DEC * nx.d));
+      if (nx && nx.d < Math.max(.15, v * dt)) { hold = parksAt(tr, nx.st) && (state.park || tr.job === 'rest') ? Infinity : DWELL; g.skip = nx.st; v = 0; continue; }
+      const T = g.T, seg = segs[T.seg], ds = v * dt, s = T.s + ds; T.odo += ds; let turned = false;
+      for (const l of links) { if (l.from !== seg.id || l.road > 1) continue; let j = l.sFrom; if (seg.loop && j < T.s) j += seg.len;
+        if (j >= T.s && j < s) { const go = route(tr, l); if (go) { enter(g, go.id, 0, s - j); turned = true; break; } } }
+      if (turned) continue;
+      if (seg.loop) T.s = s % seg.len; else if (s >= seg.len) { enter(g, seg.to, seg.sTo, s - seg.len); T.s %= segs[seg.to].len; } else T.s = s;
+    }
+    return out;
+  }
   const railTruck = {on: false, proxy: null, both: null}, railUsers = () => railTruck.on ? railTruck.both : trains;
   function blockAhead(tr, dist) {
     let seg = segs[tr.T.seg], s = tr.T.s; tr.red = Infinity;
@@ -2031,6 +2054,15 @@ function start(saved) {
       T.status = msg; T.onRail = true;
       if (room - ds < .003) { m.ph = 'up'; m.t = 0; T.vel = 0; T.railAt = null; }
     }
+    // where the pickup should be over the coming seconds, one point every AHEAD_STEP; past the end of this trip it is taken to stand still
+    T.ahead = n => { const out = [], dt = AHEAD_STEP / 2; let mi = T.mi, d = T.d, v = T.vel, wait = null, s = T.moves[mi]?.s || 0; const here = T.g.position.clone();
+      for (let i = 0; i <= n * 2; i++) { if (i % 2 === 0) out.push(here.clone());
+        const m = T.moves[mi]; if (!m) continue; const on = () => { mi++; d = 0; s = 0; wait = null; };
+        if (m.k === 'park') { wait = (wait ?? m.t) - dt; if (wait <= 0) on(); }
+        else if (m.k === 'rail') { if (wait === null) wait = m.ph === 'run' && mi === T.mi ? 0 : 1.6; if (wait > 0) { wait -= dt; continue; }
+          v = Math.min(CRUISE.rail(), v + TACC * dt); s += v * dt; railPos(m.seg, m.s0 + s, here); if (s >= segs[m.seg].len) { on(); v = 0; } }
+        else { const left = m.L - d; v = Math.min(CRUISE[m.speed](), v + TACC * dt, m.stopAtEnd ? Math.sqrt(2 * TDEC * left) + .05 : 99); d += v * dt; at(m, d, here); if (d >= m.L) on(); } }
+      return out; };
     T.step = step; T.moves = [{k: 'park', t: 6, at: 'hill'}];
     const ROAD_KEY = JSON.stringify(Object.values(ROADS).map(r => +r.L.toFixed(2)));
     // the pickup's place, for coming back later: its trip is planned again from its number, then it goes on from where it was
@@ -2230,12 +2262,14 @@ function start(saved) {
   const puffs = [], puffM = new THREE.MeshStandardMaterial({color:0xeeeeee, transparent:true, opacity:.6, roughness:1});
   const stackWorld = new THREE.Vector3();
 
-  // ---------- views: overview orbits the board, follow chases the loco, cab rides on it ----------
+  // ---------- views: overview orbits the board, follow shows its vehicle in still scenes, cab rides on it ----------
+  const CABS = false;   // the cab insides aren't finished, so nothing leads into a cab for now; true brings the Cab views back
   const portrait = stage.clientWidth / stage.clientHeight < .9;
   const HOMES = {overview: {az: portrait ? Math.PI / 2 : 0, pol: Math.atan2(.78, .72), zoom: 1, px: 0, pz: 0, py: 0}, follow: {az: .45, pol: 1.0, zoom: 1}, cab: {az: 0, pol: -.12, zoom: 1}};
   const views = {overview: {...HOMES.overview, ...(saved.views?.overview || {})}, follow: {...HOMES.follow, ...(saved.views?.follow || {})}, cab: {...HOMES.cab}};
   state.views = views;
   const V = () => views[state.mode];
+  const cvs = renderer.domElement, pts = new Map();   // pts: the pointers now pressed
   let baseR = 40, glide = null, spin = 0;
   // the overview has a second range of tilt, below the tabletops: past level, the camera is under them looking up. It never
   // sinks into the floor or rises into a table, and looks lower the flatter it lies, so the floor comes into view
@@ -2256,16 +2290,89 @@ function start(saved) {
     v.zoom = Math.max(state.mode === 'follow' ? .4 : .01, Math.min(state.mode === 'follow' ? 3 : 2, v.zoom));
   };
   const desP = new THREE.Vector3(), desL = new THREE.Vector3(), curLook = target.clone(), cabEye = new THREE.Vector3(), h1 = new THREE.Vector3(), h2 = new THREE.Vector3();
-  const fol = {h: 0, lead: 0, t: new THREE.Vector3()};
+  const fol = {h: 0};
   let blend = null;
-  // the camera can ride any train, or the pickup (last in the Ride order); tap the pickup to follow it, again to ride in its cab
+  // the camera can ride any train, or the pickup (last in the Ride order); tap the pickup to follow it, again to ride in its cab (when CABS is on)
   const truckRider = {name: 'Pickup', idx: trains.length, cars: [truck.g], isTruck: true};
   { const h = new THREE.Mesh(new THREE.BoxGeometry(1.1, .7, .7), new THREE.MeshBasicMaterial({visible: false})); h.position.y = .3; h.userData.train = truckRider; truck.g.add(h); trainHits.push(h); }
   const rider = () => { const i = state.ride % (trains.length + 1); return i < trains.length ? trains[i] : truckRider; };
   const locoCar = r => r.cars[r.loco || 0];
   const locoHeading = () => { const r = rider(); if (r.isTruck) { const t = -truck.g.rotation.y; return Math.atan2(Math.cos(t), Math.sin(t)); } const o = r.T.odo - (r.loco || 0) * (CAR_LEN + GAP); posAt(r, o + .6, h1); posAt(r, o - .6, h2); return Math.atan2(h1.x - h2.x, h1.z - h2.z); };
   const lerpAngle = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
-  const CALM = 1.4;   // how quickly the Follow camera comes round behind its vehicle; lower is calmer
+
+  // ---------- Follow: still scenes. The camera stands where the vehicle will cross the picture in about ten seconds, then the picture
+  // changes to another place. It looks from the same side as the Overview, so left and right keep their meaning ----------
+  const SCENE = {min: 5, aim: 10, max: 15, side: Math.PI / 3, r: 13};   // seconds; how far round from the Overview; what zoom 1 is
+  let shot = null, free = {x0: -1, x1: 1, y0: -1, y1: 1}, solids = null;   // free: the part of the picture no panel covers (set in frame)
+  const probe = new THREE.PerspectiveCamera(), sight = new THREE.Raycaster(), sp1 = new THREE.Vector3(), sp2 = new THREE.Vector3();
+  // everything big enough to hide a vehicle: trees, buildings, the hill. Not rails, wires, or anything that moves
+  function findSolids() {
+    const moving = new Set([...trains.flatMap(t => t.cars), truck.g, underThings, ...puffs]), list = []; scene.updateMatrixWorld();
+    const walk = o => { if (moving.has(o)) return; if (o.isMesh && !o.isInstancedMesh && o.visible && o.material.visible !== false && !(o.material.opacity < .5) && o.geometry.type !== 'TubeGeometry') {
+        const b = new THREE.Box3().setFromObject(o), d = b.getSize(sp1), by = [d.x, d.y, d.z].sort((a, c) => a - c); if (b.max.y > .4 && by[1] > .3 && by[0] > .02) list.push({o, b}); }
+      o.children.forEach(walk); };
+    walk(scene); return list;
+  }
+  function hidden(from, p) {
+    sight.set(from, sp1.set(p.x, .5, p.z).sub(from).normalize()); const far = Math.hypot(p.x - from.x, .5 - from.y, p.z - from.z) - .5; sight.far = far;
+    return solids.some(({o, b}) => b.containsPoint(from) || (sight.ray.intersectBox(b, sp2) && sp2.distanceTo(from) < far && sight.intersectObject(o, false).length > 0));
+  }
+  const inPicture = (cam, p, edge) => { sp1.set(p.x, .5, p.z).project(cam); return sp1.z < 1 && sp1.x > free.x0 + edge && sp1.x < free.x1 - edge && sp1.y > free.y0 + edge && sp1.y < free.y1 - edge; };
+  const lookFrom = (cam, at, az, pol, r) => { const sp = Math.sin(pol); cam.position.set(at.x + r * sp * Math.sin(az), at.y + r * Math.cos(pol), at.z + r * sp * Math.cos(az)); cam.lookAt(at); cam.updateMatrixWorld(); };
+  function chooseScene() {
+    solids = solids || findSolids(); if (camera.fov !== 38) { camera.fov = 38; camera.updateProjectionMatrix(); }
+    probe.copy(camera, false);
+    const N = SCENE.max / AHEAD_STEP, way = rider().isTruck ? truck.ahead(N) : trainAheadPath(rider(), N), last = shot, found = [];
+    for (const span of [SCENE.aim, 7]) {   // the stretch it covers in that many seconds has to fit
+      const some = way.slice(0, span / AHEAD_STEP + 1), box = new THREE.Box3().setFromPoints(some), at = box.getCenter(new THREE.Vector3()).setY(.5);
+      for (let i = 0; i < 9; i++) for (const pol of [.7, .95, 1.15, 1.32]) {
+        const az = HOMES.overview.az + SCENE.side * (i / 4 - 1);
+        let r = SCENE.r * .4; for (; r < SCENE.r * 3; r *= 1.15) { lookFrom(probe, at, az, pol, r); if (some.every(p => inPicture(probe, p, .14))) break; }
+        for (const more of [1, 1.6]) { const R = Math.min(SCENE.r * 3, r * more); lookFrom(probe, at, az, pol, R);
+          let out = way.findIndex(p => !inPicture(probe, p, .06)); if (out < 0) out = N + 1; const stay = out * AHEAD_STEP;
+          const alike = last && Math.abs(az - last.az) < .5 && Math.abs(Math.log(R / last.r)) < .35;
+          found.push({at, az, pol, r: R, out, score: (stay < SCENE.min ? stay / SCENE.min * 2 - 3 : 1 - Math.abs(Math.min(stay, SCENE.max) - SCENE.aim) / 12) + Math.min(1.3, 11 / R) - (alike ? 1.5 : 0) + Math.random() * .7}); }
+      }
+    }
+    found.sort((a, b) => b.score - a.score);
+    let best = null;
+    for (const f of found.slice(0, 40)) { if (best && f.score <= best.score) break;   // hiding only ever lowers a score
+      lookFrom(probe, f.at, f.az, f.pol, f.r); if (solids.some(({b}) => b.distanceToPoint(probe.position) < .4)) continue;
+      const seen = way.slice(0, Math.max(1, Math.min(f.out, N))), k = seen.filter((p, i) => i % 2 === 0); f.score -= 6 * k.filter(p => hidden(probe.position, p)).length / k.length;
+      if (!best || f.score > best.score) best = f; }
+    best = best || found[0];
+    shot = {at: best.at, az: best.az, pol: best.pol, r: best.r, age: 0, touched: -9, hid: 0, look: 0};
+    Object.assign(views.follow, {az: best.az, pol: best.pol, zoom: best.r / SCENE.r});
+  }
+  // the change from one scene to the next: a still copy of the last picture lies over the layout and goes away in one of a few ways,
+  // while the layout keeps running underneath. Mostly dissolves, with the others taking turns in between
+  const CHANGES = ['dissolve', 'wipe', 'dissolve', 'iris', 'dissolve', 'dark']; let turn = 0;
+  const veil = document.createElement('div'), still = document.createElement('canvas'), hole = document.createElement('div'); veil.className = 'veil'; veil.append(still, hole); stage.append(veil); veil.hidden = true;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const onScreen = () => { const p = sp1.copy(locoCar(rider()).position).setY(.5).project(camera), W = stage.clientWidth, H = stage.clientHeight; return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; };
+  function change(kind, act) {
+    if (calm.matches) { act(); return; }   // a plain cut
+    renderer.render(scene, camera); still.width = cvs.width; still.height = cvs.height; still.getContext('2d').drawImage(cvs, 0, 0);
+    const from = onScreen(); act(); placeCamera(); camera.updateMatrixWorld();
+    [veil, still, hole].forEach(e => e.getAnimations().forEach(a => a.cancel())); veil.hidden = false; hole.hidden = kind !== 'iris'; veil.style.background = kind === 'dark' ? '#000' : 'none';
+    const run = (e, frames, ms, delay = 0) => e.animate(frames, {duration: ms, delay, easing: 'ease-in-out', fill: 'both'});
+    let end;
+    if (kind === 'wipe') end = run(still, [{clipPath: 'inset(0 0 0 0)'}, {clipPath: 'inset(0 0 0 100%)'}], 900);
+    else if (kind === 'dark') { run(still, [{opacity: 1}, {opacity: 0}], 500); end = run(veil, [{opacity: 1}, {opacity: 0}], 600, 500); }
+    else if (kind === 'iris') { const big = 2.2 * Math.hypot(stage.clientWidth, stage.clientHeight), at = ([x, y], d) => ({left: x + 'px', top: y + 'px', width: d + 'px', height: d + 'px'}), to = onScreen();
+      run(hole, [at(from, big), at(from, 0)], 550).onfinish = () => { still.style.visibility = 'hidden'; }; end = hole.animate([at(from, 0), {...at(to, 0), offset: .08}, at(to, big)], {duration: 750, delay: 550, easing: 'ease-in-out', fill: 'forwards'}); }
+    else end = run(still, [{opacity: 1}, {opacity: 0}], 700);
+    still.style.visibility = ''; end.onfinish = () => { veil.hidden = true; };
+  }
+  // is it time for another scene? Never while someone is moving the picture, or just after
+  function watchScene(dt) {
+    const v = views.follow; if (v.az !== shot.az || v.pol !== shot.pol || v.zoom !== shot.r / SCENE.r) Object.assign(shot, {az: v.az, pol: v.pol, r: v.zoom * SCENE.r, touched: shot.age});
+    if (!dt || !state.running) return;
+    shot.age += dt; if (pts.size || shot.age - shot.touched < SCENE.min || shot.age < 2) return;
+    const p = locoCar(rider()).position;
+    if ((shot.look -= dt) < 0) { shot.look = .5; shot.hid = hidden(camera.position, p) ? shot.hid + .5 : 0; }
+    if (shot.age >= SCENE.max || !inPicture(camera, p, .02) || (shot.age >= SCENE.min && shot.hid > 1.5)) change(CHANGES[turn++ % CHANGES.length], chooseScene);
+  }
   function placeCamera(dt = 0) {
     const v = V(); clampView(v);
     if (state.mode === 'overview') {
@@ -2273,14 +2380,12 @@ function start(saved) {
       desP.set(tx + r * sp * Math.sin(v.az), camY(v, ty + r * Math.cos(v.pol)), tz + r * sp * Math.cos(v.az));
       desL.set(tx, ty, tz);
     } else {
-      if (state.mode === 'cab') fol.h = lerpAngle(fol.h, locoHeading(), 1 - Math.exp(-dt * 8));
-      else { const k = 1 - Math.exp(-dt * CALM); fol.lead = lerpAngle(fol.lead, locoHeading(), k); fol.h = lerpAngle(fol.h, fol.lead, k); }   // eased twice, so the camera never starts or stops turning suddenly
       if (state.mode === 'follow') {
-        fol.t.lerp(locoCar(rider()).position, 1 - Math.exp(-dt * 6)); fol.t.y = .6;
-        const r = 13 * v.zoom, sp = Math.sin(v.pol), az = fol.h + Math.PI + v.az;
-        desP.set(fol.t.x + r * sp * Math.sin(az), fol.t.y + r * Math.cos(v.pol), fol.t.z + r * sp * Math.cos(az));
-        desL.copy(fol.t);
+        if (!shot) { chooseScene(); clampView(v); }
+        const r = SCENE.r * v.zoom, sp = Math.sin(v.pol), at = shot.at;
+        desP.set(at.x + r * sp * Math.sin(v.az), at.y + r * Math.cos(v.pol), at.z + r * sp * Math.cos(v.az)); desL.copy(at);
       } else {
+        fol.h = lerpAngle(fol.h, locoHeading(), 1 - Math.exp(-dt * 8));
         const cab = rider().isTruck ? truck.cab : rider().cab; locoCar(rider()).localToWorld(cabEye.set(...(cab ? cab.eye : [-.25, 1.42, 0]))); desP.copy(cabEye);
         const a = fol.h + v.az, c = Math.cos(v.pol);
         desL.set(cabEye.x + Math.sin(a) * c * 6, cabEye.y + Math.sin(v.pol) * 6, cabEye.z + Math.cos(a) * c * 6);
@@ -2304,11 +2409,17 @@ function start(saved) {
     underThings.visible = camera.position.y < 0 || !!(blend && blend.way && camera.position.y < 4);   // on the way down, before they come into sight
     { const r = camera.position.distanceTo(curLook); scene.fog.near = Math.max(30, r * 1.4); scene.fog.far = Math.max(85, r * 2.8); }   // fog follows how far the camera is from what it looks at, also mid-flight
     const fovT = cabShown ? 64 : 38; if (Math.abs(camera.fov - fovT) > .05) { camera.fov += (fovT - camera.fov) * Math.min(1, dt * 4 || 1); camera.updateProjectionMatrix(); }
+    if (state.mode === 'follow' && dt) { camera.updateMatrixWorld(); watchScene(dt); }
   }
   const modeBtns = [...document.querySelectorAll('.seg button[data-mode]')];
   function setMode(m, instant) {
-    if (m !== 'overview') { fol.h = fol.lead = locoHeading(); fol.t.copy(locoCar(rider()).position); }
-    blend = instant ? null : {t: 0, p: camera.position.clone(), l: curLook.clone()};
+    if (m === 'cab' && !CABS) m = 'follow';
+    if (m === 'follow' && !instant) { change('dissolve', () => enterMode(m, true)); return; }   // no flight into Follow: the picture changes
+    enterMode(m, instant);
+  }
+  function enterMode(m, instant) {
+    if (m === 'cab') fol.h = locoHeading();
+    shot = null; blend = instant ? null : {t: 0, p: camera.position.clone(), l: curLook.clone()};
     state.mode = m; spin = 0; glide = null; if (m !== 'overview') state.spot = null;
     puffs.forEach(p => p.visible = m !== 'cab');   // new puffs from the other train still show
     if (m === 'cab') Object.assign(views.cab, HOMES.cab, {pol: (rider().isTruck ? truck.cab : rider().cab)?.pol ?? HOMES.cab.pol});
@@ -2328,12 +2439,13 @@ function start(saved) {
     const shift = Math.round((H - bT - tB) / 2);   // positive when there is more below the scene than above it
     const side = document.body.classList.contains('diag-open') && W > 600 ? Math.round((document.getElementById('diag').getBoundingClientRect().width + 18) / 2) : 0;   // make room for the open signal box
     if (shift || side) camera.setViewOffset(W, H, side, shift, W, H); else camera.clearViewOffset();
+    free = {x0: -1, x1: 1 - 4 * side / W, y0: 1 - 2 * bT / H, y1: 1 - 2 * tB / H};
     baseR = a < .9 ? Math.max(108, 96 / a) : Math.max(84, (side ? 180 : 158) / a);   // keep all three tables in frame
     camera.updateProjectionMatrix(); placeCamera();
   }
   const ro = new ResizeObserver(frame); ro.observe(stage); frame();
 
-  const cvs = renderer.domElement, pts = new Map(), ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   const pick = e => { if (camera.position.y < -.4) return null;   // from below, nothing on the tables is in reach
     const r = cvs.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
     ray.setFromCamera(ndc, camera); const h = ray.intersectObjects([...hitTargets, ...trainHits])[0]; return h && h.object.userData; };
@@ -2342,7 +2454,7 @@ function start(saved) {
     const v = V(); spin = 0;
     const az = p.az ?? Math.PI / 2; glide = {v, from: {...v}, to: {az: az + Math.round((v.az - az) / (2 * Math.PI)) * 2 * Math.PI, pol: p.pol ?? 1.4, zoom: (p.r ?? 3.1) / baseR, px: p.x - target.x, pz: p.z - target.z, py: p.py ?? 1.05}, t: 0};
   }
-  function rideOn(tr) { if (state.mode === 'follow' && state.ride % (trains.length + 1) === tr.idx) setMode('cab'); else { state.ride = tr.idx; setMode('follow'); } syncRide(); }   // tap a train to follow it, tap it again to ride in the cab
+  function rideOn(tr) { if (state.mode === 'follow' && state.ride % (trains.length + 1) === tr.idx) { if (CABS) setMode('cab'); } else { state.ride = tr.idx; setMode('follow'); } syncRide(); }   // tap a train to follow it, tap it again to ride in the cab, when CABS is on
   let pinch0 = 0, zoom0 = 1, cen = null;
   const pinchDist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
   const centroid = () => { const [a, b] = [...pts.values()]; return {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2}; };
@@ -2411,7 +2523,7 @@ function start(saved) {
     glide = {v, from: {...v}, to: {...home, az: home.az + turns}, t: 0};
   };
 
-  // ---------- views: one button steps through every way of looking: the overview, follow and cab for each vehicle in turn,
+  // ---------- views: one button steps through every way of looking: the overview, follow (and cab, when CABS is on) for each vehicle in turn,
   // a portrait of each station, and a few scenic places. Each change flies the camera up and over between the two, so you
   // can see where you came from and where you arrive ----------
   const viewLabel = () => state.mode === 'overview' ? (state.spot || 'Overview') : (state.mode === 'follow' ? 'Follow · ' : 'Cab · ') + rider().name;
@@ -2421,7 +2533,7 @@ function start(saved) {
   const VIEWS = [{label: 'Overview', go: () => { state.spot = null; Object.assign(views.overview, HOMES.overview); setMode('overview'); }}];
   [...trains, truckRider].forEach(r => {
     VIEWS.push({label: 'Follow · ' + r.name, go: () => { state.spot = null; state.ride = r.idx; setMode('follow'); }});
-    VIEWS.push({label: 'Cab · ' + r.name, go: () => { state.spot = null; state.ride = r.idx; setMode('cab'); }});
+    if (CABS) VIEWS.push({label: 'Cab · ' + r.name, go: () => { state.spot = null; state.ride = r.idx; setMode('cab'); }});
   });
   // station portraits: from across the track, a little to one side, looking at the building and its name board
   for (const s of stationViews) { const a = s.name === 'East End' ? -.6 : .35, dx = -s.nx * Math.cos(a) + s.tx * Math.sin(a), dz = -s.nz * Math.cos(a) + s.tz * Math.sin(a); const dep = s.name === 'Depot'; VIEWS.push(spotView(s.name + (s.name.includes('Halt') || dep ? '' : ' station'), s.x, s.z, dx, dz, dep ? 10 : 6.2, dep ? 1.12 : 1.22, .6)); }
