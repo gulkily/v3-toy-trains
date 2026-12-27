@@ -67,6 +67,8 @@ A line of light runs between them along the railway, over both bridges. From tha
 
 **The Church.** At second 1798344368 a church was raised at the front of the Lake Board, with white boards, colored windows and a bell in an open tower. A footpath runs from its door, over the lake line and along the shore, to the jetty.
 
+**The Fox.** At second 1798360263 the fox came out of its earth in the woods, in daylight, and sat down to look at the town. It has gone round the clearing ever since, stopping by the lake line to watch the trains, and it has never crossed. The old ones had said to give it time.
+
 **How the Town Lives.** Most of what Ringhallow needs is brought by drone. It sends very little away, and most of its income comes from the secure datacenters. Four in five of its grown people work on the town's own infrastructure.
 
 **What Comes Next.** The old ones end the telling the same way every time. The Great Round Number, second 1800000000, is one million, seven hundred and sixty-four thousand, one hundred and fifty-two seconds after the Charter: twenty turnings and a little more. Nobody knows what will be laid when it comes. The stones will still be there.

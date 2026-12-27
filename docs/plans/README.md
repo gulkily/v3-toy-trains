@@ -2,6 +2,7 @@
 
 Railspike cycles for the Ringhallow train set, newest first.
 
+- [fox](./fox/fox_one_shot.md): a fox comes out of the den in the woods. One-shot, 2026-12-27; awaiting merge.
 - [church](./church/church_one_shot.md): a church by the lake. One-shot, 2026-12-26. Merged in PR #16.
 - [honest_signals](./honest_signals/honest_signals_one_shot.md): trains wait at red signals, and the signals tell the truth. One-shot, 2026-12-26. Merged in PR #15.
 - [phone_panels](./phone_panels/phone_panels_one_shot.md): slimmer panels on phones, and a way to hide them. One-shot, 2026-12-26. Merged in PR #12.
