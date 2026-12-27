@@ -2,7 +2,8 @@
 
 Railspike cycles for the Ringhallow train set, newest first.
 
-- [honest_signals](./honest_signals/honest_signals_one_shot.md): trains wait at red signals, and the signals tell the truth. One-shot, 2026-12-26; awaiting merge.
+- [church](./church/church_one_shot.md): a church by the lake. One-shot, 2026-12-26; awaiting merge.
+- [honest_signals](./honest_signals/honest_signals_one_shot.md): trains wait at red signals, and the signals tell the truth. One-shot, 2026-12-26. Merged in PR #15.
 - [phone_panels](./phone_panels/phone_panels_one_shot.md): slimmer panels on phones, and a way to hide them. One-shot, 2026-12-26. Merged in PR #12.
 - [follow_view_fixes](./follow_view_fixes/follow_view_fixes_one_shot.md): a calmer Follow camera, and a selector that follows taps. One-shot, 2026-12-26.
 - [readme_install](./readme_install/readme_install_one_shot.md): the README's install and update steps. One-shot, 2026-12-26.
