@@ -1,6 +1,6 @@
 Cycle: follow_scenes; Mode: one-shot; Record/index: [this record](./follow_scenes_one_shot.md) · [plans index](../README.md) · [checklist](../town_life_checklist.md) item 17
 Debug mode: disabled
-Status: plan written 2026-12-26; choice 1 settled 2026-12-27; awaiting Ilya's choice of transition and approval before any building
+Status: plan written 2026-12-26; approved 2026-12-27; next: build
 
 ## Original request
 
@@ -8,7 +8,9 @@ Status: plan written 2026-12-26; choice 1 settled 2026-12-27; awaiting Ilya's ch
 
 ## Authorization
 
-The request sets the direction. Two choices below were Ilya's; the first is settled and the transition is still open, so building waits for that and his approval of this plan. After it: build on `feat/follow-scenes`, push and open a PR; merging stays with Ilya.
+Ilya, 2026-12-27, after being told the plan needed only a transition and his approval: "follow_scenes first, please", then "dissolve sounds great" and "you can also rotate a few classics". Build on `feat/follow-scenes`, push and open a PR; merging stays with Ilya.
+
+Added the same day: "please for now disable in-cabin follow scenes, the cabin insides are not yet finished for any of the vehicles." So the Cab views leave the view list, and tapping a followed vehicle no longer goes into its cab. The cab code stays, behind one switch, for when the insides are finished. A layout kept in a cab opens in Follow on the same vehicle.
 
 ## Outcome
 
@@ -36,9 +38,7 @@ A throwaway copy, following each train for 200 to 300 seconds at 45 km/h:
 
 1. **What happens to the moving Follow camera?** Settled: scenes replace it, and the view list stays the same length. Ilya, 2026-12-27: "yes, replace the moving follow camera".
    - Not chosen: keeping both, as "Follow" (scenes) and "Chase" (moving).
-2. **Which transition?** All are in the preview.
-   - Dissolve, 0.7 seconds. *Recommended:* the calmest, and it suits long watching.
-   - Through dark, iris (closes on the train and opens on it again), wipe, or a plain cut.
+2. **Which transition?** Settled: mostly dissolves of 0.7 seconds, with the wipe, the iris and through dark taking turns in between. Choosing Follow or another vehicle always dissolves.
 
 ## Approach, reuse and risks
 
@@ -58,8 +58,8 @@ Concepts touched: views (changed).
 
 An hour with each vehicle at 45 km/h, and shorter runs at 20 and 100: scene lengths, share of time hidden, and proof that the camera is still within every scene. Then: Stops off, Park all, Pause, tapping between vehicles, dragging in a scene, reduced motion, upright phone size, and an hour's events identical to `main`. A real phone is Ilya's check.
 
-Not included: the Cab views, which move with the train by nature; the flights between the other views; a watch mode or sound for the hour-long video. Scenes would be the base for that watch mode.
+Not included: finishing the cab insides; the flights between the other views; a watch mode or sound for the hour-long video. Scenes would be the base for that watch mode.
 
-Base: `main` at `8e7d69b`. Planning commit: this one.
+Base: `main` at `db04c73` (first planned at `8e7d69b`). Planning commits: `59e4b28`, and this one with the approval.
 
 *— Claude · 2026-12-27 UTC · Model: claude-opus-5-6*
