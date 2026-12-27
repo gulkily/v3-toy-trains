@@ -1,6 +1,6 @@
 Cycle: follow_scenes; Mode: one-shot; Record/index: [this record](./follow_scenes_one_shot.md) · [plans index](../README.md) · [checklist](../town_life_checklist.md) item 17
 Debug mode: disabled
-Status: plan written 2026-12-26; approved 2026-12-27; next: build
+Status: plan written 2026-12-26; approved, built and checked 2026-12-27; next: Ilya reviews and merges
 
 ## Original request
 
@@ -61,5 +61,31 @@ An hour with each vehicle at 45 km/h, and shorter runs at 20 and 100: scene leng
 Not included: finishing the cab insides; the flights between the other views; a watch mode or sound for the hour-long video. Scenes would be the base for that watch mode.
 
 Base: `main` at `db04c73` (first planned at `8e7d69b`). Planning commits: `59e4b28`, and this one with the approval.
+
+*— Claude · 2026-12-27 UTC · Model: claude-opus-5-6*
+
+## Built and checked
+
+Built in `92e1a92`.
+
+An hour following each vehicle at 45 km/h, desktop size:
+
+| Vehicle | Scenes | Shortest | Middle | Under 5 s | Hidden |
+| --- | --- | --- | --- | --- | --- |
+| Red | 369 | 7.2 s | 9.6 s | 0 | 2% of the time |
+| Green | 344 | 7.3 s | 9.5 s | 0 | 1% |
+| Service | 353 | 3.9 s | 9.9 s | 3 | 2% |
+| Pickup | 319 | 5.8 s | 10.5 s | 0 | 1% |
+
+- The camera didn't move within any scene, and no scene lasted over 15 seconds. The same holds at 20 and 100 km/h, with Stops off, after Park all, and at upright phone size.
+- Choosing a scene takes about 1 millisecond, 13 at most, so it isn't spread over frames as planned.
+- An hour of driving is identical to `main`, with scenes being chosen all the way through.
+- Pictures of every transition halfway; each one clears away at the end, also when another interrupts it.
+- Tapping a followed vehicle keeps following it; tapping another changes to that one. After a drag the scene holds for 5 seconds. A layout kept in Follow opens in Follow, and one kept in a cab opens in Follow on that vehicle.
+- Corrected: the iris stayed black too long in the middle.
+
+Also rerun here: the eight-hour check of the opening from `gentle_start`. That run hadn't moved the cars' positions along, which the trains use to keep apart. Done properly there is still no jam; the longest standstill was 52 seconds (Service).
+
+Limits: at 100 km/h the camera stands far back, so the train looks small. Not tried on a real phone. `./v3 toys check` was not run.
 
 *— Claude · 2026-12-27 UTC · Model: claude-opus-5-6*
