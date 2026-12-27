@@ -21,6 +21,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Archivo,system
 #stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 #stage canvas.drag{cursor:grabbing}
 #stage canvas.over{cursor:pointer}
+.diag,.bar,.title,#panels{transition:opacity .4s,visibility .4s}
+.quiet .diag,.quiet .bar,.quiet .title,.quiet #panels{opacity:0;visibility:hidden}
+.quiet #stage canvas{cursor:none!important}
 .veil{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .veil canvas{position:absolute;inset:0}
 .veil div{position:absolute;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 300vmax #000}
@@ -1739,7 +1742,7 @@ function start(saved) {
     add((L - at) / PACE + EASE, at, L, 'walk'); add(35, L, L, 'home');
     const smooth = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }, tn = new THREE.Vector3(), near = new THREE.Vector3();
     let look = 0;
-    return dt => {
+    return Object.assign(dt => {
       const t = (clock + T - WAKES) % T, p = plan.find(q => t < q.from + q.t) || plan[plan.length - 1], k = t - p.from, left = p.t - k, going = p.what === 'walk';
       fox.visible = p.what !== 'home'; if (!fox.visible) return;
       // walking: up to pace over EASE seconds, and down again at the end
@@ -1763,7 +1766,7 @@ function start(saved) {
       look += (want - look) * Math.min(1, dt * 4);
       head.rotation.set(0, look, -tilt - .95 * sniff - .5 * low, 'ZYX'); head.position.y = .065 - .07 * sniff - .04 * low - .05 * duck; head.scale.y = 1 - .35 * duck;
       tail.rotation.set(0, Math.sin(clock * 1.7) * .12 * (1 - speed) + Math.sin(stride) * .06 * speed + sit * .9, .28 - .5 * speed * .3 - tilt * 1.25);
-    };
+    }, {left: () => Math.max(0, plan[plan.length - 1].from - (clock + T - WAKES) % T)});   // left: seconds until it goes home, 0 while it is in
   })();
 
   // ---------- homes for the town's people: their spaces, no figures ----------
@@ -2349,7 +2352,7 @@ function start(saved) {
   const CHANGES = ['dissolve', 'wipe', 'dissolve', 'iris', 'dissolve', 'dark']; let turn = 0;
   const veil = document.createElement('div'), still = document.createElement('canvas'), hole = document.createElement('div'); veil.className = 'veil'; veil.append(still, hole); stage.append(veil); veil.hidden = true;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const onScreen = () => { const p = sp1.copy(locoCar(rider()).position).setY(.5).project(camera), W = stage.clientWidth, H = stage.clientHeight; return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; };
+  const onScreen = () => { if (state.mode !== 'follow') return [stage.clientWidth / 2, stage.clientHeight / 2]; const p = sp1.copy(locoCar(rider()).position).setY(.5).project(camera), W = stage.clientWidth, H = stage.clientHeight; return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; };
   function change(kind, act) {
     if (calm.matches) { act(); return; }   // a plain cut
     renderer.render(scene, camera); still.width = cvs.width; still.height = cvs.height; still.getContext('2d').drawImage(cvs, 0, 0);
@@ -2371,7 +2374,44 @@ function start(saved) {
     shot.age += dt; if (pts.size || shot.age - shot.touched < SCENE.min || shot.age < 2) return;
     const p = locoCar(rider()).position;
     if ((shot.look -= dt) < 0) { shot.look = .5; shot.hid = hidden(camera.position, p) ? shot.hid + .5 : 0; }
-    if (shot.age >= SCENE.max || !inPicture(camera, p, .02) || (shot.age >= SCENE.min && shot.hid > 1.5)) change(CHANGES[turn++ % CHANGES.length], chooseScene);
+    if (shot.age >= SCENE.max || !inPicture(camera, p, .02) || (shot.age >= SCENE.min && shot.hid > 1.5)) change(CHANGES[turn++ % CHANGES.length], watching() ? nextUp : chooseScene);
+  }
+
+  // ---------- Watch: wanders the town by itself. Mostly Follow scenes, of each vehicle in turn, with a place in between now and then.
+  // state.spot is 'Watch' all the while, whatever is in the picture ----------
+  const WATCH = 'Watch', watching = () => state.spot === WATCH, shown = {};   // shown: when each thing was last in the picture
+  let place = null, lastUp = '', till = 3;   // place: the place now shown; till: how many vehicles to show before the next place
+  function nextUp() {
+    const since = k => k in shown && shown[k] <= clock ? Math.min(180, clock - shown[k]) : 180, best = (list, score) => list.map(x => [score(x), x]).sort((a, b) => b[0] - a[0])[0]?.[1];
+    const riders = [...trains, truckRider].filter(q => q.name !== lastUp), busy = q => q.isTruck ? truck.vel > .05 : !q.parked && q.vel > .05, awake = riders.filter(q => q.isTruck || !q.parked);
+    const near = v => trains.some(t => !t.parked && Math.hypot(locoCar(t).position.x - v.at[0], locoCar(t).position.z - v.at[1]) < 9);
+    const places = VIEWS.filter(v => v.inWatch && v.label !== lastUp && (v.label !== 'The Fox' || stepFox.left() > 11));
+    const toPlace = till-- <= 0 || !awake.length;
+    if (toPlace) till = 2 + Math.floor(Math.random() * 3);
+    const up = toPlace ? best(places, v => since(v.label) / 60 + (!v.at || near(v) ? 1.5 : 0) + (v.label === 'The Fox' ? 1 : 0) + Math.random()) : best(awake, q => since(q.name) / 40 + (busy(q) ? 1 : 0) + Math.random() * .6);
+    lastUp = up.label || up.name; shown[lastUp] = clock;
+    if (!toPlace) state.ride = up.idx;
+    enterMode(toPlace ? 'overview' : 'follow', true); state.spot = WATCH;
+    if (toPlace) { up.set(); const v = views.overview; place = {age: 0, stay: 8 + Math.random() * 2, touched: -9, was: [v.az, v.pol, v.zoom, v.px, v.pz].join()}; } else chooseScene();
+  }
+  function watchPlace(dt) {
+    const v = views.overview, is = [v.az, v.pol, v.zoom, v.px, v.pz].join(); if (is !== place.was) { place.was = is; place.touched = place.age; }
+    if (!state.running) return;
+    place.age += dt; if (!pts.size && place.age >= place.stay && place.age - place.touched >= SCENE.min) change(CHANGES[turn++ % CHANGES.length], nextUp);
+  }
+  // in Watch the controls and the pointer go away once nobody has touched anything for a while, and come back at any movement
+  const QUIET = 3000; let idleFrom = null, wasWatching = false, lock = null, mx, my;
+  const wake = () => { idleFrom = null; document.body.classList.remove('quiet'); };
+  const inUse = () => !state.running || pts.size > 0 || (matchMedia('(hover:hover)').matches && !!document.querySelector('.diag:hover,.bar:hover')) || !!document.querySelector('.diag :focus-visible,.bar :focus-visible');
+  const awakeScreen = async () => { const want = watching() && !document.hidden; if (!want) { lock?.release().catch(() => {}); lock = null; return; }
+    try { lock = await navigator.wakeLock?.request('screen') || null; if (!watching()) awakeScreen(); } catch (e) { lock = null; } };   // not every browser or frame allows it
+  addEventListener('pointermove', e => { if (e.screenX === mx && e.screenY === my) return; mx = e.screenX; my = e.screenY; wake(); });   // browsers also send this when only the page has changed
+  for (const k of ['pointerdown', 'wheel', 'keydown']) addEventListener(k, wake, {passive: true});
+  document.addEventListener('visibilitychange', () => { if (watching()) awakeScreen(); });
+  function tickWatch(now) {
+    if (watching() !== wasWatching) { wasWatching = watching(); wake(); frame(); awakeScreen(); }
+    if (!wasWatching || document.body.classList.contains('quiet')) return;
+    if (idleFrom === null || inUse()) idleFrom = now; else if (now - idleFrom > QUIET) document.body.classList.add('quiet');
   }
   function placeCamera(dt = 0) {
     const v = V(); clampView(v);
@@ -2409,7 +2449,7 @@ function start(saved) {
     underThings.visible = camera.position.y < 0 || !!(blend && blend.way && camera.position.y < 4);   // on the way down, before they come into sight
     { const r = camera.position.distanceTo(curLook); scene.fog.near = Math.max(30, r * 1.4); scene.fog.far = Math.max(85, r * 2.8); }   // fog follows how far the camera is from what it looks at, also mid-flight
     const fovT = cabShown ? 64 : 38; if (Math.abs(camera.fov - fovT) > .05) { camera.fov += (fovT - camera.fov) * Math.min(1, dt * 4 || 1); camera.updateProjectionMatrix(); }
-    if (state.mode === 'follow' && dt) { camera.updateMatrixWorld(); watchScene(dt); }
+    if (state.mode === 'follow' && dt) { camera.updateMatrixWorld(); watchScene(dt); } else if (dt && place && watching()) watchPlace(dt);
   }
   const modeBtns = [...document.querySelectorAll('.seg button[data-mode]')];
   function setMode(m, instant) {
@@ -2419,7 +2459,7 @@ function start(saved) {
   }
   function enterMode(m, instant) {
     if (m === 'cab') fol.h = locoHeading();
-    shot = null; blend = instant ? null : {t: 0, p: camera.position.clone(), l: curLook.clone()};
+    shot = place = null; blend = instant ? null : {t: 0, p: camera.position.clone(), l: curLook.clone()};
     state.mode = m; spin = 0; glide = null; if (m !== 'overview') state.spot = null;
     puffs.forEach(p => p.visible = m !== 'cab');   // new puffs from the other train still show
     if (m === 'cab') Object.assign(views.cab, HOMES.cab, {pol: (rider().isTruck ? truck.cab : rider().cab)?.pol ?? HOMES.cab.pol});
@@ -2434,10 +2474,10 @@ function start(saved) {
     const W = stage.clientWidth, H = stage.clientHeight, a = W / H;
     renderer.setSize(W, H, false);
     camera.aspect = a;
-    const barEl = document.querySelector('.bar'), top = document.getElementById('diag'), slim = document.getElementById('more').offsetWidth > 0;
-    const tB = slim && !top.classList.contains('open') ? top.getBoundingClientRect().bottom : 0, bT = barEl.offsetHeight ? barEl.getBoundingClientRect().top : H;   // no bar while the panels are hidden
+    const all = watching(), barEl = document.querySelector('.bar'), top = document.getElementById('diag'), slim = document.getElementById('more').offsetWidth > 0;
+    const tB = !all && slim && !top.classList.contains('open') ? top.getBoundingClientRect().bottom : 0, bT = !all && barEl.offsetHeight ? barEl.getBoundingClientRect().top : H;   // no bar while the panels are hidden; in Watch the picture fills the window, and the controls lie over it
     const shift = Math.round((H - bT - tB) / 2);   // positive when there is more below the scene than above it
-    const side = document.body.classList.contains('diag-open') && W > 600 ? Math.round((document.getElementById('diag').getBoundingClientRect().width + 18) / 2) : 0;   // make room for the open signal box
+    const side = !all && document.body.classList.contains('diag-open') && W > 600 ? Math.round((document.getElementById('diag').getBoundingClientRect().width + 18) / 2) : 0;   // make room for the open signal box
     if (shift || side) camera.setViewOffset(W, H, side, shift, W, H); else camera.clearViewOffset();
     free = {x0: -1, x1: 1 - 4 * side / W, y0: 1 - 2 * bT / H, y1: 1 - 2 * tB / H};
     baseR = a < .9 ? Math.max(108, 96 / a) : Math.max(84, (side ? 180 : 158) / a);   // keep all three tables in frame
@@ -2451,10 +2491,11 @@ function start(saved) {
     ray.setFromCamera(ndc, camera); const h = ray.intersectObjects([...hitTargets, ...trainHits])[0]; return h && h.object.userData; };
   function readPlaque(p) {
     if (state.mode !== 'overview') setMode('overview');
+    if (watching()) { state.spot = null; syncRide(); }
     const v = V(); spin = 0;
     const az = p.az ?? Math.PI / 2; glide = {v, from: {...v}, to: {az: az + Math.round((v.az - az) / (2 * Math.PI)) * 2 * Math.PI, pol: p.pol ?? 1.4, zoom: (p.r ?? 3.1) / baseR, px: p.x - target.x, pz: p.z - target.z, py: p.py ?? 1.05}, t: 0};
   }
-  function rideOn(tr) { if (state.mode === 'follow' && state.ride % (trains.length + 1) === tr.idx) { if (CABS) setMode('cab'); } else { state.ride = tr.idx; setMode('follow'); } syncRide(); }   // tap a train to follow it, tap it again to ride in the cab, when CABS is on
+  function rideOn(tr) { if (!watching() && state.mode === 'follow' && state.ride % (trains.length + 1) === tr.idx) { if (CABS) setMode('cab'); } else { state.ride = tr.idx; setMode('follow'); } syncRide(); }   // tap a train to follow it, tap it again to ride in the cab, when CABS is on
   let pinch0 = 0, zoom0 = 1, cen = null;
   const pinchDist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
   const centroid = () => { const [a, b] = [...pts.values()]; return {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2}; };
@@ -2523,20 +2564,22 @@ function start(saved) {
     glide = {v, from: {...v}, to: {...home, az: home.az + turns}, t: 0};
   };
 
-  // ---------- views: one button steps through every way of looking: the overview, follow (and cab, when CABS is on) for each vehicle in turn,
+  // ---------- views: one button steps through every way of looking: the overview, Watch, follow (and cab, when CABS is on) for each vehicle in turn,
   // a portrait of each station, and a few scenic places. Each change flies the camera up and over between the two, so you
   // can see where you came from and where you arrive ----------
-  const viewLabel = () => state.mode === 'overview' ? (state.spot || 'Overview') : (state.mode === 'follow' ? 'Follow · ' : 'Cab · ') + rider().name;
+  const viewLabel = () => watching() ? WATCH : state.mode === 'overview' ? (state.spot || 'Overview') : (state.mode === 'follow' ? 'Follow · ' : 'Cab · ') + rider().name;
   const vName = document.getElementById('vName');
   syncRide = () => { vName.textContent = viewLabel(); vName.setAttribute('aria-label', 'View: ' + viewLabel() + '. Tap for the next view'); };
-  const spotView = (name, x, z, dx, dz, r, pol, py) => ({label: name, go: () => { state.spot = name; const az = Math.atan2(dx, dz); Object.assign(views.overview, {az, pol, zoom: r / baseR, px: x - target.x, pz: z - target.z, py}); setMode('overview'); }});
-  const VIEWS = [{label: 'Overview', go: () => { state.spot = null; Object.assign(views.overview, HOMES.overview); setMode('overview'); }}];
+  const WATCHED = ['Overview', 'The Lake', 'The Fox', 'The Church'];   // the places Watch shows, besides the stations
+  const spotView = (name, x, z, dx, dz, r, pol, py) => ({label: name, at: [x, z], inWatch: WATCHED.includes(name), set: () => Object.assign(views.overview, {az: Math.atan2(dx, dz), pol, zoom: r / baseR, px: x - target.x, pz: z - target.z, py}), go() { state.spot = name; this.set(); setMode('overview'); }});
+  const VIEWS = [{label: 'Overview', inWatch: true, set: () => Object.assign(views.overview, HOMES.overview), go() { state.spot = null; this.set(); setMode('overview'); }},
+    {label: WATCH, go: () => change('dissolve', () => { state.spot = WATCH; frame(); nextUp(); })}];
   [...trains, truckRider].forEach(r => {
     VIEWS.push({label: 'Follow · ' + r.name, go: () => { state.spot = null; state.ride = r.idx; setMode('follow'); }});
     if (CABS) VIEWS.push({label: 'Cab · ' + r.name, go: () => { state.spot = null; state.ride = r.idx; setMode('cab'); }});
   });
   // station portraits: from across the track, a little to one side, looking at the building and its name board
-  for (const s of stationViews) { const a = s.name === 'East End' ? -.6 : .35, dx = -s.nx * Math.cos(a) + s.tx * Math.sin(a), dz = -s.nz * Math.cos(a) + s.tz * Math.sin(a); const dep = s.name === 'Depot'; VIEWS.push(spotView(s.name + (s.name.includes('Halt') || dep ? '' : ' station'), s.x, s.z, dx, dz, dep ? 10 : 6.2, dep ? 1.12 : 1.22, .6)); }
+  for (const s of stationViews) { const a = s.name === 'East End' ? -.6 : .35, dx = -s.nx * Math.cos(a) + s.tx * Math.sin(a), dz = -s.nz * Math.cos(a) + s.tz * Math.sin(a); const dep = s.name === 'Depot'; VIEWS.push(spotView(s.name + (s.name.includes('Halt') || dep ? '' : ' station'), s.x, s.z, dx, dz, dep ? 10 : 6.2, dep ? 1.12 : 1.22, .6)); VIEWS[VIEWS.length - 1].inWatch = !dep; }
   VIEWS.push(
     spotView('The Stones', 0, 3.3, .55, .84, 4.6, 1.18, .35),
     spotView('The Lake', 6.5, -31, 0, -1, 15, 1.12, 0),
@@ -2662,6 +2705,7 @@ function start(saved) {
     let spot = null, sd = 9; for (const pts of dLines) for (const [px, pz] of pts) { const d = Math.hypot(dX(px) - x, dY(pz) - y); if (d < sd) { sd = d; spot = [px, pz]; } }
     if (state.mode !== 'overview') setMode('overview');
     if (isUnder(V())) { VIEWS[0].go(); syncRide(); if (!spot) return; const v = V(); Object.assign(v, {pol: .82, zoom: .3, px: spot[0] - target.x, pz: spot[1] - target.z, py: 0}); return; }   // back up first
+    if (watching()) { state.spot = null; syncRide(); }
     const v = V(); spin = 0;
     if (spot) glide = {v, from: {...v}, to: {az: v.az, pol: Math.min(v.pol, 1.05), zoom: .3, px: spot[0] - target.x, pz: spot[1] - target.z, py: 0}, t: 0};
     else { state.spot = null; syncRide(); document.getElementById('reset').click(); }
@@ -2698,6 +2742,7 @@ function start(saved) {
     syncAuto(); syncPark(); syncUI(); syncPanels(); stopsBox.checked = state.stops; wobBox.checked = state.wobble;
     const {mode, spot} = state; setMode(mode, true); state.spot = spot || null;
     for (const k in views) Object.assign(views[k], o.views[k]);
+    if (watching()) { frame(); nextUp(); }
     syncRide(); placeCamera(); if (diag.classList.contains('open')) drawDiagram();
   }
   const fresh = JSON.stringify(snapshot());
@@ -2771,6 +2816,7 @@ function start(saved) {
     stepFox(dt);
     updateCab(state.running ? dt : 0);
     placeCamera(dt);
+    tickWatch(now);
     renderer.render(scene, camera);
     requestAnimationFrame(loop);
   }
