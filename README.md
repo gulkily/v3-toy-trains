@@ -16,7 +16,7 @@ Three small datacenters, the **Thinking Houses**, run the dispatcher: one inside
 
 The town has one road vehicle, a **hi-rail pickup**. It drives from one Thinking House to the next and to the Store, parking in a small lot at each except the Hill House, where it pulls up to the door and turns on the grass, stopping well back at each level crossing to let any train close by or on its way pass, and every other trip it sets its guide wheels down at a crossing and runs a lap of the inner or outer loop like a small train; signals and trains treat it as one while it is on the rails. Its doings show on the signal box's Pickup row. Pick it with the view arrows, or tap it, to follow it; tap again to ride in its cab.
 
-On a first visit the page opens in **Run**, with the trains already out on the line, so there is something to watch straight away. (If the browser asks for reduced motion, it opens paused; press Play.) **Park all** sends every train to its own depot road, and **Run** sends them out again; Green leaves first. While running, the passenger trains keep out of the depot and call at stations along the way, including on their way home when parking.
+On a first visit the page opens as if **Run** had just been pressed: the trains leave the depot one by one, and the town comes to life after them. (If the browser asks for reduced motion, it opens paused; press Play.) **Park all** sends every train to its own depot road, and **Run** sends them out again; Green leaves first. While running, the passenger trains keep out of the depot and call at stations along the way, including on their way home when parking.
 
 What you can do:
 

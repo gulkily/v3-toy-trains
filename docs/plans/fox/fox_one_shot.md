@@ -1,6 +1,6 @@
 Cycle: fox; Mode: one-shot; Record/index: [this record](./fox_one_shot.md) · [plans index](../README.md) · [checklist](../town_life_checklist.md) item 19
 Debug mode: disabled
-Status: built and checked 2026-12-27; next: Ilya reviews and merges
+Status: built and checked 2026-12-27; merged 2026-12-27 in PR #17. Its start outside the den was changed by [gentle_start](../gentle_start/gentle_start_one_shot.md)
 
 ## Original request
 

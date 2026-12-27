@@ -1,6 +1,6 @@
 Cycle: gentle_start; Mode: one-shot; Record/index: [this record](./gentle_start_one_shot.md) · [plans index](../README.md) · [checklist](../town_life_checklist.md) item 20
 Debug mode: disabled
-Status: plan written 2026-12-27; next: build
+Status: built and checked 2026-12-27; next: Ilya reviews and merges
 
 ## Original request
 
@@ -31,6 +31,20 @@ The checks above; the start compared with really parking and pressing Run; Start
 
 Not included: changes to Park all, Run or the timetable.
 
-Base: `main` at `ee1cd5e`. Planning commit: pending.
+Base: `main` at `ee1cd5e`. Planning commit: `d2a09fe`.
+
+*— Claude · 2026-12-27 UTC · Model: claude-opus-5-6*
+
+## Built and checked
+
+Built in `2073831` as planned.
+
+- The opening, in seconds: Green leaves at 1, Red and the pickup at 6, Service at 11; the fox comes out at 25; Green reaches the main table at 29 and Red at 31; both make their first station stop by 44.
+- The trains and switches are exactly as after pressing Park all and then Run.
+- Eight simulated hours from this start: no jam. The longest standstill outside the depot rest was 49 seconds (Service).
+- Start over goes back to the same opening. A layout kept on the older page opens where it was left.
+- Looked at on a desktop and at an upright phone size over the first minute. No page errors.
+
+Limits: at 1280 pixels wide the signal box covers part of the depot, so the first departure shows a few seconds late. With reduced motion the page opens paused, with the trains in the depot and the fox in its den. Not tried on a real phone.
 
 *— Claude · 2026-12-27 UTC · Model: claude-opus-5-6*
