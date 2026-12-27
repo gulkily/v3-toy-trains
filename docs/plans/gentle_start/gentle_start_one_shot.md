@@ -1,6 +1,6 @@
 Cycle: gentle_start; Mode: one-shot; Record/index: [this record](./gentle_start_one_shot.md) · [plans index](../README.md) · [checklist](../town_life_checklist.md) item 20
 Debug mode: disabled
-Status: built and checked 2026-12-27; next: Ilya reviews and merges
+Status: built and checked 2026-12-27; merged 2026-12-27 in PR #18
 
 ## Original request
 
