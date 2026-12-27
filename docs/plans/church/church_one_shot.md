@@ -1,6 +1,6 @@
 Cycle: church; Mode: one-shot; Record/index: [this record](./church_one_shot.md) · [plans index](../README.md)
 Debug mode: disabled
-Status: planned 2026-12-26; next: build
+Status: built and checked 2026-12-26; next: Ilya reviews and merges
 
 ## Original request
 
@@ -40,6 +40,18 @@ The checks above; distances to track, trees and the board's edge; close screensh
 
 Not included: bell ringing, services, a road, lights at night, a graveyard.
 
-Base: `main` at `4c6d139`. Planning commit: pending.
+Base: `main` at `4c6d139`. Planning commit: `6f48f1d`.
+
+## Built and checked
+
+Built in `de32c09` as planned.
+
+- Trees and signals are all where they were. Verge plants changed on one stretch only, where the path crosses the lake line.
+- An hour of events at 45 km/h is identical to `main` (1,099 lines).
+- A layout kept on `main` reopens with its trains, track and views, and the pickup carries on with its trip.
+- Clear of the track by 5.1, of any road by 9, and of the nearest tree's branches by .47. Nothing hangs over the board's edge.
+- The steeple hides nothing in the Overview. "The Church" view was looked at on a desktop and at two phone sizes, upright and sideways. Not tried on a real phone.
+- Frame time went up by about 1% (three runs each, software drawing).
+- `./v3 toys check` passes.
 
 *— Claude · 2026-12-26 UTC · Model: claude-opus-5-6*
