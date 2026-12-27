@@ -66,6 +66,7 @@ Read at `06e2a43` (main) and `cc4c20b` (`feat/pollinator_plants`). Each item re-
   - Cause, measured on `main` over an hour at 45 km/h: all 1,193 signals were red when a train reached them. `trainAhead` looks for a train within about a unit of the signal, so it finds the arriving train and turns the signal red just before its nose gets there.
   - Tried in a throwaway copy: counting a train only once its nose is past the signal leaves 44 reds. Those are real: trains keep 4 apart, but a signal is red up to 7 ahead. Turning red only within the distance trains keep (`BLOCK` just under `SAFE_GAP`) leaves none. The trains' driving is unchanged.
   - Also: on the shared bridge lines and nearby tracks, trains pass the backs of other signals, about 125 of them red in the hour. A hood that shows the lamp only to the trains it is for would hide those.
+- [ ] **17. `follow_scenes`** (one-shot; plan awaiting approval, 2026-12-26) — Follow as still scenes of about 5 to 15 seconds with a transition between them, because the moving camera is disorienting. [Record](./follow_scenes/follow_scenes_one_shot.md)
 - MVP line: items 1–2. Items 3–16 are candidates, not commitments.
 
 ## Decisions so far

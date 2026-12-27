@@ -2,6 +2,7 @@
 
 Railspike cycles for the Ringhallow train set, newest first.
 
+- [follow_scenes](./follow_scenes/follow_scenes_one_shot.md): Follow as still scenes that change every 5 to 15 seconds. One-shot, 2026-12-26; awaiting approval.
 - [phone_panels](./phone_panels/phone_panels_one_shot.md): slimmer panels on phones, and a way to hide them. One-shot, 2026-12-26; awaiting merge.
 - [follow_view_fixes](./follow_view_fixes/follow_view_fixes_one_shot.md): a calmer Follow camera, and a selector that follows taps. One-shot, 2026-12-26.
 - [readme_install](./readme_install/readme_install_one_shot.md): the README's install and update steps. One-shot, 2026-12-26.
