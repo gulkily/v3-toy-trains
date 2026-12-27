@@ -2,6 +2,7 @@
 
 Railspike cycles for the Ringhallow train set, newest first.
 
+- [phone_panels](./phone_panels/phone_panels_one_shot.md): slimmer panels on phones, and a way to hide them. One-shot, 2026-12-26; awaiting merge.
 - [follow_view_fixes](./follow_view_fixes/follow_view_fixes_one_shot.md): a calmer Follow camera, and a selector that follows taps. One-shot, 2026-12-26.
 - [readme_install](./readme_install/readme_install_one_shot.md): the README's install and update steps. One-shot, 2026-12-26.
 - [homes](./homes/homes_step1_solution_assessment.md): an apartment building with one emergency office beside it, and the ranger's cabin. Step 1 approved 2026-12-26 (Option A). [Step 2](./homes/homes_step2_feature_description.md) approved 2026-12-26. [Step 3](./homes/homes_step3_development_plan.md) approved 2026-12-26. [Step 4](./homes/homes_step4_implementation_summary.md) complete. Merged in PR #9.
