@@ -1,6 +1,6 @@
 Cycle: follow_scenes; Mode: one-shot; Record/index: [this record](./follow_scenes_one_shot.md) · [plans index](../README.md) · [checklist](../town_life_checklist.md) item 17
 Debug mode: disabled
-Status: plan written 2026-12-26; approved, built and checked 2026-12-27; next: Ilya reviews and merges
+Status: plan written 2026-12-26; approved, built and checked 2026-12-27; merged 2026-12-27 in PR #19
 
 ## Original request
 

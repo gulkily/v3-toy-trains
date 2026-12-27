@@ -4,7 +4,7 @@ Coordination record for bringing Ringhallow to life: plants, animals, the town's
 
 ## Resume here
 
-Next: Ilya reviews and merges item 17 `follow_scenes` ([record](./follow_scenes/follow_scenes_one_shot.md)). Then item 14 `ranger_truck` (staged): write its Step 1. Items 1, 2, 7, 10, 11, 13, 15, 16, 18, 19 and 20 are merged, and so are the phone panels (PR #12) and opening in Run (PR #13). Work from `main`. After each merge, the live toy needs `./v3 toys add` on the server (see `README.md`). Last session: 2026-12-27.
+Next: item 21 `watch` waits for Ilya to approve its [plan](./watch/watch_one_shot.md). Then item 14 `ranger_truck` (staged): write its Step 1. Items 1, 2, 7, 10, 11, 13, 15 to 20 are merged, and so are the phone panels (PR #12) and opening in Run (PR #13). Work from `main`. After each merge, the live toy needs `./v3 toys add` on the server (see `README.md`). Last session: 2026-12-27.
 
 Not checked on a real phone: how smoothly it runs, and two-finger gestures under the tables.
 
@@ -18,10 +18,11 @@ Ilya found the list "very hefty", added items 10 to 12 and asked how to prioriti
 | 2 | 10 `under_tables` | small | Quick and funny, and the thermal network needs the view |
 | 3 | 11 `homes` | medium | Gives the network buildings to serve and the ranger a base; takes in item 7 `town_ways` |
 | 4 | 19 `fox` | small | Ilya, 2026-12-27: one animal before the ranger's truck |
-| 5 | 14 `ranger_truck` | medium to large | Starts from the ranger's cabin built in item 11 |
-| 6 | 12 `thermal_network` | large | The centerpiece |
-| 7 | 9 `reduced_motion` | small | The toy is public now, so this shouldn't wait behind the large items |
-| 8 | 3 `day_night` | large | Windows, lamps and night animals depend on it |
+| 5 | 21 `watch` | small to medium | Ilya, 2026-12-27: before the ranger's truck, for the hour-long video |
+| 6 | 14 `ranger_truck` | medium to large | Starts from the ranger's cabin built in item 11 |
+| 7 | 12 `thermal_network` | large | The centerpiece |
+| 8 | 9 `reduced_motion` | small | The toy is public now, so this shouldn't wait behind the large items |
+| 9 | 3 `day_night` | large | Windows, lamps and night animals depend on it |
 | Later | 5 `weekly_standup` with 6 `drone_deliveries`, 4 `moving_animals`, 8 `snow` | large each | Nothing above waits on them |
 
 ## Reuse inventory
@@ -68,10 +69,11 @@ Read at `06e2a43` (main) and `cc4c20b` (`feat/pollinator_plants`). Each item re-
   - Cause, measured on `main` over an hour at 45 km/h: all 1,193 signals were red when a train reached them. `trainAhead` looks for a train within about a unit of the signal, so it finds the arriving train and turns the signal red just before its nose gets there.
   - Tried in a throwaway copy: counting a train only once its nose is past the signal leaves 44 reds. Those are real: trains keep 4 apart, but a signal is red up to 7 ahead. Turning red only within the distance trains keep (`BLOCK` just under `SAFE_GAP`) leaves none. The trains' driving is unchanged.
   - Also: on the shared bridge lines and nearby tracks, trains pass the backs of other signals, about 125 of them red in the hour. A hood that shows the lamp only to the trains it is for would hide those.
-- [x] **17. `follow_scenes`** (one-shot; built 2026-12-27, awaiting merge) — Follow as still scenes of about 5 to 15 seconds with a transition between them, because the moving camera is disorienting. [Record](./follow_scenes/follow_scenes_one_shot.md)
+- [x] **17. `follow_scenes`** (one-shot; merged 2026-12-27, PR #19) — Follow as still scenes of about 5 to 15 seconds with a transition between them, because the moving camera is disorienting. [Record](./follow_scenes/follow_scenes_one_shot.md)
 - [x] **18. `church`** (one-shot; merged 2026-12-26, PR #16) — "this town oughta have a church, can you please find a good place for it and add it." See the [record](./church/church_one_shot.md).
 - [x] **19. `fox`** (one-shot; merged 2026-12-27, PR #17) — "can we please add one animal(s) before ranger_truck" (2026-12-27). The fox comes out of its den in the woods by the ranger's cabin. The other animals stay in item 4. See the [record](./fox/fox_one_shot.md).
 - [x] **20. `gentle_start`** (one-shot; merged 2026-12-27, PR #18) — "start as if we had just run park all and just switched it to run. let the map come to life gradually." See the [record](./gentle_start/gentle_start_one_shot.md).
+- [ ] **21. `watch`** (one-shot; plan awaiting approval, 2026-12-27) — a view that wanders the town by itself, with the controls hidden, for watching and for recording the hour-long video. [Record](./watch/watch_one_shot.md)
 - MVP line: items 1–2. Items 3–16 are candidates, not commitments.
 
 ## Decisions so far
