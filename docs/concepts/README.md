@@ -24,9 +24,9 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 ## Animal homes
 
 - Purpose: somewhere for the town's animals to live.
-- How it works: each home stands still and is there from the start. No animals use them yet, apart from the two ducks on the lake.
+- How it works: each home stands still and is there from the start. Only the two ducks on the lake and the fox are out so far. The fox leaves its den about every two minutes, walks round the clearing with a few stops, watches passing trains and goes home. Its place comes from the layout's clock, so it needs no saving. It stays on its own side of the lake line.
 - Homes: a duck house, a log pile for frogs and newts, bat boxes, nest ledges for swallows and swifts, an owl box, hedgehog culverts, bee hotels and a fox den.
-- Source: `HOMES_AT` for places; the "homes for the town's animals" section for the models.
+- Source: `HOMES_AT` for places; the "homes for the town's animals" section for the models; `stepFox` for the fox, with its stops in `STOPS`.
 
 ## Homes for people
 

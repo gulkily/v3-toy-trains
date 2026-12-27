@@ -1,6 +1,6 @@
 Cycle: fox; Mode: one-shot; Record/index: [this record](./fox_one_shot.md) · [plans index](../README.md) · [checklist](../town_life_checklist.md) item 19
 Debug mode: disabled
-Status: plan written 2026-12-27; next: build
+Status: built and checked 2026-12-27; next: Ilya reviews and merges
 
 ## Original request
 
@@ -42,6 +42,24 @@ The checks above; close screenshots of each stop, the den and the walk; the new 
 
 Not included: other animals, reacting to the pickup or the ranger, crossing the line, sound, night habits, tapping the fox.
 
-Base: `main` at `c76e4c9`. Planning commit: pending.
+Base: `main` at `c76e4c9`. Planning commit: `b84dc89`.
+
+*— Claude · 2026-12-27 UTC · Model: claude-opus-5-6*
+
+## Built and checked
+
+Built in `23f2b34` as planned. One round takes about two minutes, 35 seconds of it in the den. The stops: outside the den, by the lake line, a sniff, a leap on something in the grass, and a look at the ranger's cabin.
+
+- The walk keeps 1.0 from the track, 4.1 from any road, 1.8 from the middle of the cabin and .46 from the nearest tree's branches.
+- After a simulated hour the trains, pickup, signals, track and flowers are exactly as on `main`. The only difference is the random sway of the cars, which also differs between two runs of `main`.
+- Every other object is where it was.
+- Pause stops the fox, a reload brings it back in place, and Start over puts it outside the den. A layout kept on `main` opens normally.
+- The arrows reach all 25 views. "The Fox" was looked at on a desktop and at an upright phone size.
+- Frame time is the same as `main` within the spread of the test (two runs each, software drawing); 19 more draw calls on 1,672.
+- Close screenshots of each stop, the leap and the den. No page errors.
+
+Corrected along the way: its head came through the roof of the den, so it now ducks at the entrance; and the first camera angle hid it behind a tree and the signal box.
+
+Limits: on an upright phone the view shows the den and the lake line, but not the far side of the walk. Not tried on a real phone. `./v3 toys check` was not run.
 
 *— Claude · 2026-12-27 UTC · Model: claude-opus-5-6*
