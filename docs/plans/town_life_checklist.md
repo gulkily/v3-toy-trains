@@ -4,7 +4,7 @@ Coordination record for bringing Ringhallow to life: plants, animals, the town's
 
 ## Resume here
 
-Next: Ilya reviews and merges item 18 `church` ([record](./church/church_one_shot.md)). Then item 14 `ranger_truck` (staged): write its Step 1 when Ilya asks. Items 1, 2, 7, 10, 11, 13, 15 and 16 are merged, and so are the phone panels (PR #12) and opening in Run (PR #13). Work from `main`. After each merge, the live toy needs `./v3 toys add` on the server (see `README.md`). Last session: 2026-12-26.
+Next: item 19 `fox` (one-shot, on `feat/fox`). Then item 14 `ranger_truck` (staged): write its Step 1. Item 17 `follow_scenes` waits for Ilya to choose a transition and approve its plan, on `feat/follow-scenes`. Items 1, 2, 7, 10, 11, 13, 15, 16 and 18 are merged, and so are the phone panels (PR #12) and opening in Run (PR #13). Work from `main`. After each merge, the live toy needs `./v3 toys add` on the server (see `README.md`). Last session: 2026-12-27.
 
 Not checked on a real phone: how smoothly it runs, and two-finger gestures under the tables.
 
@@ -17,10 +17,11 @@ Ilya found the list "very hefty", added items 10 to 12 and asked how to prioriti
 | 1 | 13 `road_ends` | small | Visual fixes to what is there now |
 | 2 | 10 `under_tables` | small | Quick and funny, and the thermal network needs the view |
 | 3 | 11 `homes` | medium | Gives the network buildings to serve and the ranger a base; takes in item 7 `town_ways` |
-| 4 | 14 `ranger_truck` | medium to large | Starts from the ranger's cabin built in item 11 |
-| 5 | 12 `thermal_network` | large | The centerpiece |
-| 6 | 9 `reduced_motion` | small | The toy is public now, so this shouldn't wait behind the large items |
-| 7 | 3 `day_night` | large | Windows, lamps and night animals depend on it |
+| 4 | 19 `fox` | small | Ilya, 2026-12-27: one animal before the ranger's truck |
+| 5 | 14 `ranger_truck` | medium to large | Starts from the ranger's cabin built in item 11 |
+| 6 | 12 `thermal_network` | large | The centerpiece |
+| 7 | 9 `reduced_motion` | small | The toy is public now, so this shouldn't wait behind the large items |
+| 8 | 3 `day_night` | large | Windows, lamps and night animals depend on it |
 | Later | 5 `weekly_standup` with 6 `drone_deliveries`, 4 `moving_animals`, 8 `snow` | large each | Nothing above waits on them |
 
 ## Reuse inventory
@@ -67,7 +68,8 @@ Read at `06e2a43` (main) and `cc4c20b` (`feat/pollinator_plants`). Each item re-
   - Cause, measured on `main` over an hour at 45 km/h: all 1,193 signals were red when a train reached them. `trainAhead` looks for a train within about a unit of the signal, so it finds the arriving train and turns the signal red just before its nose gets there.
   - Tried in a throwaway copy: counting a train only once its nose is past the signal leaves 44 reds. Those are real: trains keep 4 apart, but a signal is red up to 7 ahead. Turning red only within the distance trains keep (`BLOCK` just under `SAFE_GAP`) leaves none. The trains' driving is unchanged.
   - Also: on the shared bridge lines and nearby tracks, trains pass the backs of other signals, about 125 of them red in the hour. A hood that shows the lamp only to the trains it is for would hide those.
-- [x] **18. `church`** (one-shot; built 2026-12-26, awaiting merge) — "this town oughta have a church, can you please find a good place for it and add it." See the [record](./church/church_one_shot.md). (17 is skipped here: another session has used it.)
+- [x] **18. `church`** (one-shot; merged 2026-12-26, PR #16) — "this town oughta have a church, can you please find a good place for it and add it." See the [record](./church/church_one_shot.md). (17 is `follow_scenes`, on its own branch.)
+- [ ] **19. `fox`** (one-shot) — "can we please add one animal(s) before ranger_truck" (2026-12-27). The fox comes out of its den in the woods by the ranger's cabin. The other animals stay in item 4.
 - MVP line: items 1–2. Items 3–16 are candidates, not commitments.
 
 ## Decisions so far
@@ -82,6 +84,7 @@ Read at `06e2a43` (main) and `cc4c20b` (`feat/pollinator_plants`). Each item re-
 - Geothermal may be reconsidered later, perhaps as "an additional floor-level installation", "but maybe not for now. maybe a coal mine? lol" (2026-12-26). The mine is an idea, not a decision. After seeing the boarded-up entrance built in item 10: "i love the little coal mine!!!!!!" (2026-12-26), so it stays.
 - For later: "the 'geothermal' could be just a wall radiator that is hot?" (2026-12-26). The heat source would be the radiator in the room the tables stand in (item 12).
 - Roads and vehicles: at the Hill House, "we can make do without a parking space there ... the truck can just like pull all the way up to the entrance and the road will just end there, and then it can back out to get out, and then there can be a little turnaround for it, or it can just turn around on the grass"; "a second truck that is like a security and police truck, and it should just patrol the entire town, and that means it will have to go off-road a little bit"; the Depot Hall's car park "a little more like naturally shaped ... it has a lot of sharp corners, maybe at the entrance if it could be more smooth"; "leave everything else as is" (2026-12-26). Then, about the second truck: "Maybe it's more like a ranger than police", and about basing the ranger in a cabin in the woods: "I love the cabin idea. We can start with just one cabin" (2026-12-26).
+- Item 17: "yes, replace the moving follow camera" (2026-12-27).
 - Items 13 and 10: "Yes, please start on the one-shots" (2026-12-26).
 - Item 2 sows on working laps (Option D), and leaves alone the places listed in its Step 1: "yes, please add, and approved step 1" (2026-12-26).
 

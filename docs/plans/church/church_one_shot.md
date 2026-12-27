@@ -1,6 +1,6 @@
 Cycle: church; Mode: one-shot; Record/index: [this record](./church_one_shot.md) · [plans index](../README.md)
 Debug mode: disabled
-Status: built and checked 2026-12-26; next: Ilya reviews and merges
+Status: built and checked 2026-12-26; merged 2026-12-26 in PR #16
 
 ## Original request
 
