@@ -234,7 +234,7 @@ function keep(text) { if ('toyState' in window) { parent.postMessage({type: 'toy
 
 function start(saved) {
   document.getElementById('msg').hidden = true;
-  const state = {ride: saved.ride || 0, mode: saved.mode || 'overview', running: saved.running ?? true, speed: saved.speed ?? 45, auto: saved.auto ?? true, stops: saved.stops ?? true, wobble: saved.wobble ?? true, park: saved.park ?? true, spot: null, bare: false, switches: saved.switches || {}};
+  const state = {ride: saved.ride || 0, mode: saved.mode || 'overview', running: saved.running ?? true, speed: saved.speed ?? 45, auto: saved.auto ?? true, stops: saved.stops ?? true, wobble: saved.wobble ?? true, park: saved.park ?? false, spot: null, bare: false, switches: saved.switches || {}};
   window.claude?.hot?.snapshot?.(() => state);
 
   const renderer = new THREE.WebGLRenderer({antialias:true});
@@ -1387,7 +1387,7 @@ function start(saved) {
     }
     syncPark();
   };
-  // open in Park all: every train starts standing on its own depot road, gate shut
+  // a first visit opens in Run, with the trains already out on the line; if Park all was on, every train starts standing on its own depot road, gate shut
   if (state.park) {
     holdAll(false);
     setSwitches(PARK_SET, true);
