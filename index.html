@@ -234,7 +234,7 @@ function keep(text) { if ('toyState' in window) { parent.postMessage({type: 'toy
 
 function start(saved) {
   document.getElementById('msg').hidden = true;
-  const state = {ride: saved.ride || 0, mode: saved.mode || 'overview', running: saved.running ?? true, speed: saved.speed ?? 45, auto: saved.auto ?? true, stops: saved.stops ?? true, wobble: saved.wobble ?? true, park: saved.park ?? false, spot: null, bare: false, switches: saved.switches || {}};
+  const state = {ride: saved.ride || 0, mode: saved.mode || 'overview', running: saved.running ?? true, speed: saved.speed ?? 45, auto: saved.auto ?? true, stops: saved.stops ?? true, wobble: saved.wobble ?? true, park: saved.park ?? true, spot: null, bare: false, switches: saved.switches || {}};
   window.claude?.hot?.snapshot?.(() => state);
 
   const renderer = new THREE.WebGLRenderer({antialias:true});
@@ -1389,7 +1389,7 @@ function start(saved) {
     }
     syncPark();
   };
-  // a first visit opens in Run, with the trains already out on the line; if Park all was on, every train starts standing on its own depot road, gate shut
+  // every train starts standing on its own depot road, gate shut. A first visit then opens as if Run had just been pressed, so the trains leave one by one
   if (state.park) {
     holdAll(false);
     setSwitches(PARK_SET, true);
@@ -1400,6 +1400,7 @@ function start(saved) {
       if (t.panto) setPanto(t.panto, 0);
     });
   }
+  if (saved.park === undefined) togglePark();
   syncPark();
   const SERVICE_STOP = 'East End';   // the works train's one call: the station by its depot, whenever it runs past
   function nextStop(tr) {
@@ -1705,17 +1706,18 @@ function start(saved) {
     const L = walk.getLength(), PACE = .5, EASE = .5;
     // where it stops: a place on the round, for how long, doing what, and which way it turns to do it
     const STOPS = [[-7.35, -25.15, 9, 'sit'], [-5.1, -27.3, 16, 'sit', 0], [-5.3, -30, 5, 'sniff'], [-7.9, -30, 5, 'pounce'], [-9.35, -25.6, 7, 'sit', 2.75]];
-    const plan = []; let T = 0, at = 0, first = 0;
+    const plan = []; const WAKES = 25;   // seconds from the very start until it first comes out
+    let T = 0, at = 0;
     const add = (t, a, b, what, face) => { plan.push({from: T, t, a, b, what, face}); T += t; };
     for (const [x, z, t, what, face] of STOPS) {
       let u = 0, best = 9; for (let i = 0; i <= 2000; i++) { const p = walk.getPointAt(i / 2000), d = Math.hypot(p.x - x, p.z - z); if (d < best) { best = d; u = i / 2000; } }
-      add((u * L - at) / PACE + EASE, at, u * L, 'walk'); at = u * L; if (plan.length === 1) first = T; add(t, at, at, what, face);
+      add((u * L - at) / PACE + EASE, at, u * L, 'walk'); at = u * L; add(t, at, at, what, face);
     }
     add((L - at) / PACE + EASE, at, L, 'walk'); add(35, L, L, 'home');
     const smooth = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }, tn = new THREE.Vector3(), near = new THREE.Vector3();
     let look = 0;
     return dt => {
-      const t = (clock + first + 1) % T, p = plan.find(q => t < q.from + q.t) || plan[plan.length - 1], k = t - p.from, left = p.t - k, going = p.what === 'walk';
+      const t = (clock + T - WAKES) % T, p = plan.find(q => t < q.from + q.t) || plan[plan.length - 1], k = t - p.from, left = p.t - k, going = p.what === 'walk';
       fox.visible = p.what !== 'home'; if (!fox.visible) return;
       // walking: up to pace over EASE seconds, and down again at the end
       const s = !going ? p.a : k < EASE ? p.a + PACE * k * k / EASE / 2 : left < EASE ? p.b - PACE * left * left / EASE / 2 : p.a + PACE * (k - EASE / 2);
