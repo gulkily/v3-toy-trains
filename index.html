@@ -277,8 +277,9 @@ function start(saved) {
 
   // ---------- under the tables: bare boards, beams and wiring, and the things that end up down there. All of it stands still
   // and carries a little light of its own (no lamp shines under here); the eyes blink in the loop ----------
-  const underEyes = [];
-  { const low = (c, k = .4, o = {}) => mat(c, {emissive: c, emissiveIntensity: k, roughness: 1, ...o}), still = m => { m.traverse(o => { o.castShadow = o.receiveShadow = false; }); scene.add(m); return m; };
+  // hidden from every view above the tables, where the gaps between them would give it away (see placeCamera)
+  const underEyes = [], underThings = new THREE.Group(); scene.add(underThings);
+  { const low = (c, k = .4, o = {}) => mat(c, {emissive: c, emissiveIntensity: k, roughness: 1, ...o}), still = m => { m.traverse(o => { o.castShadow = o.receiveShadow = false; }); underThings.add(m); return m; };
     const board = low(0xc49a68, .62), beam = low(0xa57c48, .5), T = LAYOUT.tables;
     for (const {cx, cz, w, d} of T) { const q = new THREE.Mesh(new THREE.PlaneGeometry(w, d), board); q.rotation.x = Math.PI / 2; q.position.set(cx, -.505, cz); still(q);
       for (let x = -w / 2 + 3; x < w / 2 - 1; x += (w - 6) / Math.round((w - 6) / 6)) { const b = box(.3, .38, d, beam); b.position.set(cx + x, -.69, cz); still(b); } }
@@ -2181,6 +2182,7 @@ function start(saved) {
       if (blend.t >= 1) blend = null;
     } else { camera.position.copy(desP); curLook.copy(desL); }
     camera.lookAt(curLook);
+    underThings.visible = camera.position.y < 0 || !!(blend && blend.way && camera.position.y < 4);   // on the way down, before they come into sight
     { const r = camera.position.distanceTo(curLook); scene.fog.near = Math.max(30, r * 1.4); scene.fog.far = Math.max(85, r * 2.8); }   // fog follows how far the camera is from what it looks at, also mid-flight
     const fovT = cabShown ? 64 : 38; if (Math.abs(camera.fov - fovT) > .05) { camera.fov += (fovT - camera.fov) * Math.min(1, dt * 4 || 1); camera.updateProjectionMatrix(); }
   }
