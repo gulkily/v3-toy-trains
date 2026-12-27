@@ -4,7 +4,7 @@ Coordination record for bringing Ringhallow to life: plants, animals, the town's
 
 ## Resume here
 
-Next: item 21 `watch` waits for Ilya to approve its [plan](./watch/watch_one_shot.md). Then item 14 `ranger_truck` (staged): write its Step 1. Items 1, 2, 7, 10, 11, 13, 15 to 20 are merged, and so are the phone panels (PR #12) and opening in Run (PR #13). Work from `main`. After each merge, the live toy needs `./v3 toys add` on the server (see `README.md`). Last session: 2026-12-27.
+Next: item 21 `watch` ([record](./watch/watch_one_shot.md)), on `feat/watch`. Then item 14 `ranger_truck` (staged): write its Step 1. Items 1, 2, 7, 10, 11, 13, 15 to 20 are merged, and so are the phone panels (PR #12) and opening in Run (PR #13). Work from `main`. After each merge, the live toy needs `./v3 toys add` on the server (see `README.md`). Last session: 2026-12-27.
 
 Not checked on a real phone: how smoothly it runs, and two-finger gestures under the tables.
 
@@ -73,7 +73,7 @@ Read at `06e2a43` (main) and `cc4c20b` (`feat/pollinator_plants`). Each item re-
 - [x] **18. `church`** (one-shot; merged 2026-12-26, PR #16) — "this town oughta have a church, can you please find a good place for it and add it." See the [record](./church/church_one_shot.md).
 - [x] **19. `fox`** (one-shot; merged 2026-12-27, PR #17) — "can we please add one animal(s) before ranger_truck" (2026-12-27). The fox comes out of its den in the woods by the ranger's cabin. The other animals stay in item 4. See the [record](./fox/fox_one_shot.md).
 - [x] **20. `gentle_start`** (one-shot; merged 2026-12-27, PR #18) — "start as if we had just run park all and just switched it to run. let the map come to life gradually." See the [record](./gentle_start/gentle_start_one_shot.md).
-- [ ] **21. `watch`** (one-shot; plan awaiting approval, 2026-12-27) — a view that wanders the town by itself, with the controls hidden, for watching and for recording the hour-long video. [Record](./watch/watch_one_shot.md)
+- [ ] **21. `watch`** (one-shot; approved 2026-12-27) — a view that wanders the town by itself, with the controls hidden, for watching and for recording the hour-long video. [Record](./watch/watch_one_shot.md)
 - MVP line: items 1–2. Items 3–16 are candidates, not commitments.
 
 ## Decisions so far

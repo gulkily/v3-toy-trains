@@ -1,6 +1,6 @@
 Cycle: watch; Mode: one-shot; Record/index: [this record](./watch_one_shot.md) · [plans index](../README.md) · [checklist](../town_life_checklist.md) item 21
 Debug mode: disabled
-Status: plan written 2026-12-27; awaiting Ilya's approval before any building
+Status: plan written and approved 2026-12-27; next: build
 
 ## Original request
 
@@ -8,7 +8,7 @@ Status: plan written 2026-12-27; awaiting Ilya's approval before any building
 
 ## Authorization
 
-The request covers this plan. Building waits for Ilya's approval of it. After that: build on `feat/watch`, push and open a PR; merging stays with Ilya.
+Approved by Ilya, 2026-12-27: "Yes, please go ahead." Build on `feat/watch`, push and open a PR; merging stays with Ilya.
 
 ## Outcome
 
