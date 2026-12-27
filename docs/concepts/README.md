@@ -24,14 +24,14 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 ## Animal homes
 
 - Purpose: somewhere for the town's animals to live.
-- How it works: each home stands still and is there from the start. No animals use them yet, apart from the two ducks on the lake.
+- How it works: each home stands still and is there from the start. Only the two ducks on the lake and the fox are out so far. The fox leaves its den about every two minutes, walks round the clearing with a few stops, watches passing trains and goes home. Its place comes from the layout's clock, so it needs no saving. It stays on its own side of the lake line.
 - Homes: a duck house, a log pile for frogs and newts, bat boxes, nest ledges for swallows and swifts, an owl box, hedgehog culverts, bee hotels and a fox den.
-- Source: `HOMES_AT` for places; the "homes for the town's animals" section for the models.
+- Source: `HOMES_AT` for places; the "homes for the town's animals" section for the models; `stepFox` for the fox, with its stops in `STOPS`.
 
 ## Homes for people
 
 - Purpose: somewhere for the town's people to live, work and eat lunch. Only the spaces exist; there are no figures.
-- How it works: the Apartments and the Emergency Office stand at the front of the East Board, the Ranger's Cabin in the Lake Board woods, and four picnic tables by the East End Store. Everything stands still and is there from the start. The strip along the Store's walls is kept clear for the weekly standup's table.
+- How it works: the Apartments and the Emergency Office stand at the front of the East Board, the Ranger's Cabin in the Lake Board woods, and four picnic tables by the East End Store. The Church stands at the front right of the Lake Board, and its footpath crosses the lake line to the jetty. Everything stands still and is there from the start. The strip along the Store's walls is kept clear for the weekly standup's table.
 - Source: the "homes for the town's people" section for the models; `many` draws repeated parts as one; the views are in `VIEWS`.
 
 ## Roads and level crossings
@@ -41,3 +41,14 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 - When any road changes, the pickup starts again from the Hill House in a kept layout.
 - The pickup uses only the roads in its own list. The roads to the Apartments and the cabin have no traffic yet.
 - Source: `ROADS`, `PADS`, `ribbon`, `patch`, `laterRoadPts`, and the "level crossings" section; the pickup's list is `ROUTE`, and the kept layout's check is `ROAD_KEY`.
+
+## Signals and right of way
+
+- Purpose: trains wait where a signal says so, and two of them never block each other for good.
+- How it works: each signal looks a block ahead along the route its switches are set for, a few times a second. A vehicle counts only once its nose is past the signal. Every train, and the pickup on a lap, stops just before a red one.
+- If a signal turns red too late to stop for (more than twice the usual braking), that one is passed.
+- Where a line joins a loop, the train on the line waits at `hold`, clear of the loop. It goes when nothing on the loop is about to arrive and there is room to get clear of the join.
+- Trains also keep `SAFE_GAP` apart whatever the signals show.
+- The lamps are part of the kept layout, because the trains obey them.
+- After changing any of this, run many simulated hours: a mistake here shows up as a jam, not as an error.
+- Source: `trainAhead`, `updateSignals`, `blockAhead` (`tr.red`), `tooLate`, `comingAt`, `drive`, `stepRail`.

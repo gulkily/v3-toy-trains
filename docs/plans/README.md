@@ -2,8 +2,12 @@
 
 Railspike cycles for the Ringhallow train set, newest first.
 
-- [follow_scenes](./follow_scenes/follow_scenes_one_shot.md): Follow as still scenes that change every 5 to 15 seconds. One-shot, 2026-12-26; awaiting approval.
-- [phone_panels](./phone_panels/phone_panels_one_shot.md): slimmer panels on phones, and a way to hide them. One-shot, 2026-12-26; awaiting merge.
+- [follow_scenes](./follow_scenes/follow_scenes_one_shot.md): Follow as still scenes that change every 5 to 15 seconds. One-shot, 2026-12-26; approved 2026-12-27.
+- [gentle_start](./gentle_start/gentle_start_one_shot.md): a first visit opens with the trains leaving the depot. One-shot, 2026-12-27. Merged in PR #18.
+- [fox](./fox/fox_one_shot.md): a fox comes out of the den in the woods. One-shot, 2026-12-27. Merged in PR #17.
+- [church](./church/church_one_shot.md): a church by the lake. One-shot, 2026-12-26. Merged in PR #16.
+- [honest_signals](./honest_signals/honest_signals_one_shot.md): trains wait at red signals, and the signals tell the truth. One-shot, 2026-12-26. Merged in PR #15.
+- [phone_panels](./phone_panels/phone_panels_one_shot.md): slimmer panels on phones, and a way to hide them. One-shot, 2026-12-26. Merged in PR #12.
 - [follow_view_fixes](./follow_view_fixes/follow_view_fixes_one_shot.md): a calmer Follow camera, and a selector that follows taps. One-shot, 2026-12-26.
 - [readme_install](./readme_install/readme_install_one_shot.md): the README's install and update steps. One-shot, 2026-12-26.
 - [homes](./homes/homes_step1_solution_assessment.md): an apartment building with one emergency office beside it, and the ranger's cabin. Step 1 approved 2026-12-26 (Option A). [Step 2](./homes/homes_step2_feature_description.md) approved 2026-12-26. [Step 3](./homes/homes_step3_development_plan.md) approved 2026-12-26. [Step 4](./homes/homes_step4_implementation_summary.md) complete. Merged in PR #9.
