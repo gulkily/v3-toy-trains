@@ -1,6 +1,6 @@
 Cycle: follow_scenes; Mode: one-shot; Record/index: [this record](./follow_scenes_one_shot.md) · [plans index](../README.md) · [checklist](../town_life_checklist.md) item 17
 Debug mode: disabled
-Status: plan written 2026-12-26; awaiting Ilya's approval before any building
+Status: plan written 2026-12-26; choice 1 settled 2026-12-27; awaiting Ilya's choice of transition and approval before any building
 
 ## Original request
 
@@ -8,7 +8,7 @@ Status: plan written 2026-12-26; awaiting Ilya's approval before any building
 
 ## Authorization
 
-The request sets the direction. Two choices below are Ilya's, so building waits for his approval of this plan. After it: build on `feat/follow-scenes`, push and open a PR; merging stays with Ilya.
+The request sets the direction. Two choices below were Ilya's; the first is settled and the transition is still open, so building waits for that and his approval of this plan. After it: build on `feat/follow-scenes`, push and open a PR; merging stays with Ilya.
 
 ## Outcome
 
@@ -34,9 +34,8 @@ A throwaway copy, following each train for 200 to 300 seconds at 45 km/h:
 
 ## Choices for Ilya
 
-1. **What happens to the moving Follow camera?**
-   - A. Scenes replace it. *Recommended:* it is the camera that disorients, and the view list stays the same length.
-   - B. Keep both, as "Follow" (scenes) and "Chase" (moving). This adds four entries to the view list.
+1. **What happens to the moving Follow camera?** Settled: scenes replace it, and the view list stays the same length. Ilya, 2026-12-27: "yes, replace the moving follow camera".
+   - Not chosen: keeping both, as "Follow" (scenes) and "Chase" (moving).
 2. **Which transition?** All are in the preview.
    - Dissolve, 0.7 seconds. *Recommended:* the calmest, and it suits long watching.
    - Through dark, iris (closes on the train and opens on it again), wipe, or a plain cut.
