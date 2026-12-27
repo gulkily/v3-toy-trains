@@ -1,6 +1,6 @@
 Cycle: honest_signals; Mode: one-shot; Record/index: [this record](./honest_signals_one_shot.md) · [plans index](../README.md) · [checklist](../town_life_checklist.md) item 16
 Debug mode: disabled
-Status: plan written 2026-12-26; awaiting Ilya's approval before any building
+Status: built and checked 2026-12-26 on `feat/honest-signals`; next: Ilya reviews and merges the PR
 
 ## Original request
 
@@ -8,7 +8,7 @@ Status: plan written 2026-12-26; awaiting Ilya's approval before any building
 
 ## Authorization
 
-The second message sets the direction and is wider than what Claude had offered, so building waits for Ilya's approval of this plan. After it: build on `feat/honest-signals`, push and open a PR; merging stays with Ilya.
+The second message sets the direction and is wider than what Claude had offered, so building waits for Ilya's approval of this plan. After it: build on `feat/honest-signals`, push and open a PR; merging stays with Ilya. Approved 2026-12-26: "approved".
 
 ## The problem
 
@@ -57,6 +57,30 @@ The checks above, and the table again on the finished version. An event log will
 
 Not included: new signals, different places for them, and how fast trains go.
 
-Base: `feat/phone-panels` (PR #12), on `main` at `d1599f3`. Planning commit: pending.
+Base: planned on `feat/phone-panels`; built on `main` after PRs #12 and #13. Planning commit: `a288fff`.
+
+## Built and checked
+
+Ten simulated hours at each speed, each from a different starting point:
+
+| | 45 km/h | 70 km/h | 100 km/h |
+| --- | --- | --- | --- |
+| Signals passed by trains | 12,558 | 16,066 | 21,091 |
+| Of those, red | 0 | 0 | 1 |
+| Reds passed by the pickup | 1 | 1 | 0 |
+| Station stops an hour | 300 | 391 | 437 |
+| Waits at red an hour | 26 | 20 | 46 |
+| Longest standstill, seconds | 52 | 35 | 26 |
+| Slowest "Park all", seconds | 115 | 94 | 74 |
+
+- No jams. The three reds passed each turned red too late to stop for.
+- The first build did jam, in 2 of its first 18 hours, which is what these runs were for. The holding point before a join was calculated wrong on the two long lines, and a pickup standing beside the join wasn't counted. Both are fixed: a train now also waits when there isn't room to get clear of the join.
+- PR #13, which opens the toy with trains already running, was merged in partway. Fifteen more hours with that start: no jams, one late red.
+- Stops off, AI off, and both off, five more hours: no jams, one late red. With AI off at 45 km/h a train once stood for 328 seconds. That is over this plan's two-minute limit, but `main` does the same from the same start (335), because the switches stay as they were set. It cleared by itself.
+- Seven layouts kept while running, reopened and run for two minutes, match the unbroken run exactly. For that the lamps are now part of the kept layout. Seven kept on `main` open and run on for five minutes.
+- Lamps are wider than before, under a small hood, and dark from behind. Compared from the front, behind and above.
+- Frame time in the test browser within about 1% of `main`; no page errors.
+- Trains still brake abruptly now and then, as on `main`.
+- Not checked: a real phone, and switches set one by one by hand.
 
 *— Claude · 2026-12-26 UTC · Model: claude-opus-5-6*

@@ -4,7 +4,7 @@ Coordination record for bringing Ringhallow to life: plants, animals, the town's
 
 ## Resume here
 
-Next: Ilya reviews and merges [phone_panels](./phone_panels/phone_panels_one_shot.md) (slimmer panels on phones). Then item 16 `honest_signals` (small) when he gives the go-ahead, and item 14 `ranger_truck` (staged). Items 1, 2, 7, 10, 11, 13 and 15 are merged. Work from `main`. After each merge, the live toy needs `./v3 toys add` on the server (see `README.md`). Last session: 2026-12-26.
+Next: Ilya reviews and merges item 16 `honest_signals` ([record](./honest_signals/honest_signals_one_shot.md)). Then item 14 `ranger_truck` (staged): write its Step 1 when Ilya asks. Items 1, 2, 7, 10, 11, 13 and 15 are merged, and so are the phone panels (PR #12) and opening in Run (PR #13). Work from `main`. After each merge, the live toy needs `./v3 toys add` on the server (see `README.md`). Last session: 2026-12-26.
 
 Not checked on a real phone: how smoothly it runs, and two-finger gestures under the tables.
 
@@ -62,7 +62,8 @@ Read at `06e2a43` (main) and `cc4c20b` (`feat/pollinator_plants`). Each item re-
 - [x] **15. `follow_view_fixes`** (one-shot; merged 2026-12-26, PR #11) — two problems Ilya found while testing.
   - "The follow mode for vehicles is very jerky, please calm it down." Not yet explained. In a first test the pickup's heading jumped by up to 14 degrees in one frame, and the Follow camera swings with the heading. Also to check: uneven frame rates on a real device, and the trains.
   - "When I switched to follow the truck by clicking on it, the selector in the panel didn't change." Reproduced on `main`: the camera follows the pickup but the selector still says "Overview". `rideOn` updates the selector before it changes the mode, and a second tap, into the cab, doesn't update it at all. The same code handles taps on trains.
-- [ ] **16. `honest_signals`** (small, logged 2026-12-26, not started) — "i'm seeing trains go past red signals all the time, how to fix?"
+- [x] **16. `honest_signals`** (one-shot; built 2026-12-26, awaiting merge) — "i'm seeing trains go past red signals all the time, how to fix?"
+  - Then: "trains should wait for red signals". Trains and the pickup now obey the signals; see the [record](./honest_signals/honest_signals_one_shot.md).
   - Cause, measured on `main` over an hour at 45 km/h: all 1,193 signals were red when a train reached them. `trainAhead` looks for a train within about a unit of the signal, so it finds the arriving train and turns the signal red just before its nose gets there.
   - Tried in a throwaway copy: counting a train only once its nose is past the signal leaves 44 reds. Those are real: trains keep 4 apart, but a signal is red up to 7 ahead. Turning red only within the distance trains keep (`BLOCK` just under `SAFE_GAP`) leaves none. The trains' driving is unchanged.
   - Also: on the shared bridge lines and nearby tracks, trains pass the backs of other signals, about 125 of them red in the hour. A hood that shows the lamp only to the trains it is for would hide those.

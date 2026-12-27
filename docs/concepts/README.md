@@ -41,3 +41,14 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 - When any road changes, the pickup starts again from the Hill House in a kept layout.
 - The pickup uses only the roads in its own list. The roads to the Apartments and the cabin have no traffic yet.
 - Source: `ROADS`, `PADS`, `ribbon`, `patch`, `laterRoadPts`, and the "level crossings" section; the pickup's list is `ROUTE`, and the kept layout's check is `ROAD_KEY`.
+
+## Signals and right of way
+
+- Purpose: trains wait where a signal says so, and two of them never block each other for good.
+- How it works: each signal looks a block ahead along the route its switches are set for, a few times a second. A vehicle counts only once its nose is past the signal. Every train, and the pickup on a lap, stops just before a red one.
+- If a signal turns red too late to stop for (more than twice the usual braking), that one is passed.
+- Where a line joins a loop, the train on the line waits at `hold`, clear of the loop. It goes when nothing on the loop is about to arrive and there is room to get clear of the join.
+- Trains also keep `SAFE_GAP` apart whatever the signals show.
+- The lamps are part of the kept layout, because the trains obey them.
+- After changing any of this, run many simulated hours: a mistake here shows up as a jam, not as an error.
+- Source: `trainAhead`, `updateSignals`, `blockAhead` (`tr.red`), `tooLate`, `comingAt`, `drive`, `stepRail`.
