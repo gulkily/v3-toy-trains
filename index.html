@@ -779,12 +779,16 @@ function start(saved) {
     const made = [{name, sets, depot: !!depot, seg: loop, s: S.loop ? sc % S.len : Math.min(sc, S.len - .5)}];
     if (island) {   // widen into an island platform that also serves the other loop's track behind the building
       const O = segs[island], uo = nearestU(O.curve, [st.position.x, st.position.z]), po = O.curve.getPointAt(uo);
-      const g = Math.hypot(po.x - st.position.x, po.z - st.position.z), far = g - 1.1;   // the far platform edge sits as close to its track as the near one
-      const slab = box(len, .25, far, mat(0xa59c8f)); slab.position.set(0, .12, far / 2); st.add(slab);
+      const g = Math.hypot(po.x - st.position.x, po.z - st.position.z), far = g - 1.1;
+      // the far edge follows its track, as close to it all along as the near one is to its own
+      const tracks = Object.values(segs).flatMap(q => q.curve.getSpacedPoints(Math.ceil(q.len * 8))), w = new THREE.Vector3(); st.updateMatrixWorld();
+      const edge = x => { let z = .5; while (z < g + 1) { st.localToWorld(w.set(x, 0, z + .02)); if (tracks.some(q => Math.hypot(q.x - w.x, q.z - w.z) < .6)) break; z += .02; } return z; };
+      const shape = new THREE.Shape(); shape.moveTo(-len / 2, -.5); for (let i = 0; i <= 16; i++) { const x = len * (i / 16 - .5); shape.lineTo(x, -edge(x)); } shape.lineTo(len / 2, -.5);
+      const slab = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, {depth: .25, bevelEnabled: false}), mat(0xa59c8f)); slab.rotation.x = -Math.PI / 2; slab.position.y = -.005; slab.castShadow = slab.receiveShadow = true; st.add(slab);
       const board2 = new THREE.Mesh(new THREE.PlaneGeometry(len * .5, len * .094), new THREE.MeshBasicMaterial({map: sign(name)}));
       board2.position.set(0, 1.12, 1.06); st.add(board2);   // faces the far track
-      [-len*.4, len*.4].forEach(x => { const lp = cyl(.03,.9,mat(0x222222),6); lp.position.set(x,.7,far + .25); st.add(lp);
-        const bulb = new THREE.Mesh(new THREE.SphereGeometry(.07,10,8), new THREE.MeshBasicMaterial({color:0xffd27a})); bulb.position.set(x,1.17,far + .25); st.add(bulb); });
+      [-len*.4, len*.4].forEach(x => { const lp = cyl(.03,.9,mat(0x222222),6); lp.position.set(x,.7,edge(x) - .25); st.add(lp);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(.07,10,8), new THREE.MeshBasicMaterial({color:0xffd27a})); bulb.position.set(x,1.17,edge(x) - .25); st.add(bulb); });
       const mid2 = st.position.clone().addScaledVector(n, far / 2); keepOut.push([mid2.x, mid2.z, len * .65]);
       // the far stop halts just short of the middle, so a train stops before the switch ahead of it
       made.push({name, depot: false, seg: island, s: (uo * O.len + .3) % O.len});
