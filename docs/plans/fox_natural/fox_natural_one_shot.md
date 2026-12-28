@@ -1,6 +1,6 @@
 Cycle: fox_natural; Mode: one-shot; Record/index: [this record](./fox_natural_one_shot.md) · [plans index](../README.md) · [checklist](../town_life_checklist.md) item 28
 Debug mode: disabled
-Status: planned 2026-12-28; ready to build
+Status: built and checked 2026-12-28; awaiting merge
 
 ## Original request
 
@@ -60,4 +60,15 @@ Storage changes: none.
 
 Not included: new stops or crossing the track, reacting to the pickup, tapping the fox, sound, or other animals.
 
-Base: `main` at `c195db8`.
+Base: `main` at `c195db8`. Planning commit: `faaf9bb`.
+
+## Built and checked
+
+Built in `index.html` inside `stepFox` as planned.
+
+- **Appearance:** two-part sculpted `LatheGeometry` spine (`pelvis` -> `chest`), continuous tapered neck, sculpted fox head with cream cheek ruffs, cream lower jaw, brow bridge, flush glossy eyes and pivoted triangular ears with dark tips and pale inner ears; four two-joint legs (russet upper, dark stocking lower, flat paw) solved in fox-space; three-segment articulated brush tail with tapered white tip. Same matte palette and low-poly model-railway style as the rest of the layout.
+- **Movement:** diagonal trot synced strictly to distance `s` along `walk` with zero-slide stance and folded knee/elbow swing, double-beat bounce, and curve-driven lateral spine bend; turning in place shuffles paws and leads with the head; den emergence lowers posture and pins ears flat at true 1:1 scale (no scale squash); sitting curls the 3-segment brush tail around the haunches with breathing, unhurried glances and head+ear train tracking; sniffing extends the neck low on braced forepaws; mousing pounce listens with sideways head tilt -> coils low -> leaps forward `0.26` units along `walk` with arching brush tail and reaching forepaws -> rummages nose-first -> shakes off.
+- **Clearances & lifecycle:** measured across 400 samples over the full `119.83 s` round (`L = 20.18`): minimum `1.041` from track, `7.5` from roads, `1.856` from cabin center; den mouth passage clears under the root and rim cleanly with no tail or head clipping. Verified Pause freezes the fox, reload (`snapshot`/`restore`) returns it to its exact spot, and `clock = 0` starts inside the den (`WAKES = 25`), matching `main`.
+- **Visuals & performance:** inspected before/after close-up screenshots across den emergence, sitting (front 3/4 and side), walking (4 stride phases + front 3/4), sniffing, pounce (listen, crouch, leap, rummage), and `"The Fox"` view at desktop (`960×640`) and portrait phone (`390×844`) sizes. Zero page errors. Software-rendered frame time in `"The Fox"` view: `13.38 ms/frame` (`237` visible draw calls) vs `13.49 ms/frame` (`211` calls) on `main` (`+26` draw calls on `1,709` total scene calls). `stepFox` touches no shared `rnd()`, `Math.random()`, or train/pickup/signal/flower state.
+
+Limits: not tried on a real phone; `./v3 toys check` was not run (v3 server tool is outside this repo).

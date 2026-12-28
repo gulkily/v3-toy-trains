@@ -1728,24 +1728,95 @@ function start(saved) {
   }
 
   // the fox itself: out of the den, round the clearing and home again. Place and pose follow from the layout's clock alone, so it stops
-  // with Pause and is where it was after a reload; only the head, which turns after passing trains, is eased from frame to frame
+  // with Pause and is where it was after a reload; only the head and ears, which turn after passing trains, ease from frame to frame
   const stepFox = (() => {
-    const [hx, hz] = HOMES_AT.fox, fox = homeAt(hx, hz), coat = mat(0xc8642a), white = mat(0xf3ead9), sock = mat(0x2b211c), grow = 1.25;
-    const ball = (m, a, b, c) => { const q = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 9), m); q.scale.set(a, b, c); q.castShadow = true; return q; };
-    const cone = (m, r, h) => { const q = new THREE.Mesh(new THREE.ConeGeometry(r, h, 8), m); q.castShadow = true; return q; };
+    const [hx, hz] = HOMES_AT.fox, fox = homeAt(hx, hz), grow = 1.25;
+    const coat = mat(0xc8642a, {roughness: .85}), white = mat(0xf3ead9, {roughness: .85});
+    const sock = mat(0x28201b, {roughness: .82}), innerEar = mat(0xe6ccb0, {roughness: .9}), eyeM = mat(0x181412, {roughness: .25});
+    const ball = (m, a, b, c, s = 10) => { const q = new THREE.Mesh(new THREE.SphereGeometry(1, s, 8), m); q.scale.set(a, b, c); q.castShadow = true; return q; };
+    const latheX = (pts, m, seg = 10, sy = 1, sz = 1) => {
+      const g = new THREE.LatheGeometry(pts.map(([x, r]) => new THREE.Vector2(r, x)), seg).rotateZ(-Math.PI / 2);
+      const q = new THREE.Mesh(g, m); q.scale.set(1, sy, sz); q.castShadow = true; return q;
+    };
+    const limb = (rt, rb, len, m, seg = 7) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, len, seg), m); q.position.y = -len / 2; q.castShadow = true; return q; };
     fox.scale.setScalar(grow);
-    // it faces +x. The body turns about the hips, so that it can sit
-    const body = new THREE.Group(), head = new THREE.Group(), tail = new THREE.Group(); fox.add(body);
-    put(body, ball(coat, .15, .056, .05), .1, 0, 0); put(body, ball(coat, .066, .064, .053), .01, -.004, 0); put(body, ball(white, .06, .045, .04), .2, -.02, 0);
-    body.add(head); head.position.set(.245, .065, 0);
-    put(head, ball(coat, .05, .043, .046), 0, 0, 0); put(head, ball(white, .034, .024, .042), .018, -.018, 0); put(head, cone(coat, .026, .08), .068, -.008, 0, 0, 0, -Math.PI / 2); put(head, ball(sock, .009, .009, .009), .108, -.007, 0);
-    for (const sg of [-1, 1]) { put(head, cone(coat, .019, .055), -.014, .056, sg * .027, sg * .2); put(head, cone(sock, .009, .02), -.014, .078, sg * .0315, sg * .2); put(head, ball(sock, .006, .007, .005), .036, .012, sg * .031); }
-    body.add(tail); tail.position.set(-.045, .012, 0); put(tail, ball(coat, .11, .036, .036), -.1, 0, 0); put(tail, ball(white, .04, .025, .025), -.2, 0, 0);
-    const legs = [[.2, .026, 0], [.2, -.026, Math.PI], [0, .03, Math.PI], [0, -.03, 0]].map(([x, z, ph]) => { const g = new THREE.Group(); put(fox, g, x, .12, z); put(g, cyl(.013, .12, sock, 6), 0, -.06, 0); return {g, x, ph}; });
+
+    // it faces +x. Two-part spine (pelvis -> chest -> neck -> head) and three-part brush tail let it bend on curves, sit and curl its tail
+    const pelvis = new THREE.Group(), chest = new THREE.Group(), neck = new THREE.Group(), head = new THREE.Group();
+    fox.add(pelvis);
+    put(pelvis, latheX([[-.06, .001], [-.048, .036], [-.02, .053], [.024, .052], [.064, .046], [.098, .043], [.118, .001]], coat, 12, 1.02, .84), 0, 0, 0);
+
+    pelvis.add(chest); chest.position.set(.082, .002, 0);
+    put(chest, latheX([[-.038, .001], [-.022, .042], [.018, .048], [.066, .054], [.108, .051], [.136, .034], [.148, .001]], coat, 12, 1.03, .83), 0, 0, 0);
+    put(chest, ball(white, .052, .04, .036, 10), .099, -.014, 0, 0, 0, .25);   // smooth cream chest ruff
+    put(chest, ball(white, .062, .022, .028, 10), .036, -.033, 0);   // cream belly
+
+    chest.add(neck); neck.position.set(.106, .016, 0);
+    put(neck, ball(coat, .044, .043, .037, 10), .002, .004, 0);   // smooth shoulder-to-neck join
+    put(neck, latheX([[-.005, .001], [.002, .039], [.035, .035], [.072, .029], [.082, .001]], coat, 10, .92, .92), .002, .004, 0, 0, 0, 1.2);
+    put(neck, ball(white, .024, .032, .025, 9), .024, .022, 0, 0, 0, -.32);   // soft cream throat
+
+    neck.add(head); head.position.set(.032, .068, 0);
+    put(head, ball(coat, .05, .038, .044, 12), .002, .004, 0);   // cranium
+    put(head, ball(coat, .034, .021, .025, 10), .033, .007, 0, 0, 0, -.22);   // brow bridge
+    const snout = new THREE.Mesh(new THREE.CylinderGeometry(.0105, .024, .068, 9).rotateZ(-Math.PI / 2), coat); snout.scale.set(1, .84, .92); snout.castShadow = true;
+    put(head, snout, .068, -.005, 0, 0, 0, -.07);
+    put(head, ball(white, .033, .011, .017, 9), .054, -.013, 0, 0, 0, -.04);   // neat cream lower jaw
+    put(head, ball(sock, .009, .0075, .009, 8), .103, -.007, 0);   // nose
+    const ears = [-1, 1].map(sg => {
+      put(head, ball(white, .027, .016, .021, 9), .014, -.011, sg * .022, 0, sg * -.25);   // subtle white cheek ruffs
+      put(head, ball(eyeM, .0068, .0062, .0052, 8), .04, .013, sg * .025, 0, sg * .35);
+      const e = new THREE.Group(); put(head, e, -.005, .032, sg * .024);
+      const outer = new THREE.Mesh(new THREE.ConeGeometry(.021, .055, 4), coat); outer.scale.set(.56, 1, 1); outer.castShadow = true;
+      put(e, outer, 0, .026, 0, sg * .15, .18 * sg);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(.011, .022, 4), sock); tip.scale.set(.6, 1, 1);
+      put(e, tip, -.001, .045, sg * .0025, sg * .15, .18 * sg);
+      const inn = new THREE.Mesh(new THREE.ConeGeometry(.013, .036, 4), innerEar); inn.scale.set(.35, 1, .85);
+      put(e, inn, .005, .022, sg * -.001, sg * .15, .18 * sg);
+      return {g: e, sg};
+    });
+
+    // three-segment bushy tail: base, full brush, tapered white tip
+    const tail0 = new THREE.Group(), tail1 = new THREE.Group(), tail2 = new THREE.Group();
+    pelvis.add(tail0); tail0.position.set(-.048, .012, 0);
+    put(tail0, latheX([[-.096, .001], [-.088, .036], [-.056, .035], [-.02, .026], [.008, .016], [.016, .001]], coat, 10, 1, .95), 0, 0, 0);
+    tail0.add(tail1); tail1.position.set(-.076, 0, 0);
+    put(tail1, latheX([[-.122, .001], [-.112, .029], [-.078, .041], [-.032, .042], [.006, .034], [.018, .001]], coat, 10, 1, .95), 0, 0, 0);
+    tail1.add(tail2); tail2.position.set(-.102, 0, 0);
+    put(tail2, latheX([[-.084, .001], [-.056, .019], [-.024, .029], [.008, .027], [.018, .001]], white, 10, 1, .95), 0, 0, 0);
+
+    // four two-joint legs (russet upper, dark stocking lower, flat paw) solved in fox-space so paws never slide or poke through
+    const L1 = .066, L2 = .066, PAW_H = .01;
+    const legSpecs = [
+      {fore: true, side: 1, ph: 0, ax: .094, ay: -.014, az: .028},
+      {fore: true, side: -1, ph: Math.PI, ax: .094, ay: -.014, az: -.028},
+      {fore: false, side: 1, ph: Math.PI + .15, ax: .004, ay: -.008, az: .03},
+      {fore: false, side: -1, ph: .15, ax: .004, ay: -.008, az: -.03}
+    ];
+    const legs = legSpecs.map(sp => {
+      const u = new THREE.Group(), l = new THREE.Group(), p = new THREE.Group();
+      fox.add(u); u.add(l); l.position.y = -L1; l.add(p); p.position.y = -L2;
+      put(u, ball(coat, sp.fore ? .018 : .025, sp.fore ? .022 : .03, sp.fore ? .016 : .02, 9), 0, -.006, 0);
+      u.add(limb(sp.fore ? .0145 : .02, .0115, L1, coat, 8));
+      put(l, ball(sock, .0115, .0115, .0115, 7), 0, 0, 0);
+      l.add(limb(.011, .0088, L2, sock, 8));
+      put(p, ball(sock, .018, PAW_H, .012, 8), .006, 0, 0);
+      return {...sp, u, l, p};
+    });
+    const solveLeg = (leg, ax, ay, az, px, py, bend, pawTilt = 0) => {
+      leg.u.position.set(ax, ay, az);
+      const dx = px - ax, dy = py - ay, d = Math.max(Math.abs(L1 - L2) + .004, Math.min(L1 + L2 - .002, Math.hypot(dx, dy)));
+      const base = Math.atan2(dx, -dy);
+      const a = Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d))));
+      const b = Math.PI - Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2))));
+      leg.u.rotation.z = base + bend * a;
+      leg.l.rotation.z = -bend * b;
+      leg.p.rotation.z = -(leg.u.rotation.z + leg.l.rotation.z) + pawTilt;
+    };
 
     // the round: from inside the den, clear of the trees, on this side of the lake line, and back in
     const mouth = [-7.68, -25.95], step = [-7.56, -25.6], walk = new THREE.CatmullRomCurve3([[hx, hz], mouth, step, [-7.35, -25.15], [-6.2, -25.35], [-5.35, -26.2], [-5.1, -27.3], [-5.05, -28.7], [-5.3, -30], [-6.6, -30.28], [-7.9, -30], [-9.1, -29.4], [-9.6, -28.2], [-9.35, -26.8], [-9.35, -25.6], [-9.1, -24.7], [-8.2, -24.65], step, mouth, [hx, hz]].map(v3), false, 'centripetal');
-    const L = walk.getLength(), PACE = .5, EASE = .5;
+    const L = walk.getLength(), PACE = .5, EASE = .5, POUNCE_HOP = .26;
     // where it stops: a place on the round, for how long, doing what, and which way it turns to do it
     const STOPS = [[-7.35, -25.15, 9, 'sit'], [-5.1, -27.3, 16, 'sit', 0], [-5.3, -30, 5, 'sniff'], [-7.9, -30, 5, 'pounce'], [-9.35, -25.6, 7, 'sit', 2.75]];
     const plan = []; const WAKES = 25;   // seconds from the very start until it first comes out
@@ -1753,35 +1824,152 @@ function start(saved) {
     const add = (t, a, b, what, face) => { plan.push({from: T, t, a, b, what, face}); T += t; };
     for (const [x, z, t, what, face] of STOPS) {
       let u = 0, best = 9; for (let i = 0; i <= 2000; i++) { const p = walk.getPointAt(i / 2000), d = Math.hypot(p.x - x, p.z - z); if (d < best) { best = d; u = i / 2000; } }
-      add((u * L - at) / PACE + EASE, at, u * L, 'walk'); at = u * L; add(t, at, at, what, face);
+      const dest = u * L, startAt = what === 'pounce' ? Math.max(at, dest - POUNCE_HOP) : dest;
+      add((startAt - at) / PACE + EASE, at, startAt, 'walk');
+      add(t, startAt, dest, what, face); at = dest;
     }
     add((L - at) / PACE + EASE, at, L, 'walk'); add(35, L, L, 'home');
-    const smooth = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }, tn = new THREE.Vector3(), near = new THREE.Vector3();
-    let look = 0;
+    const smooth = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
+    const dsmooth = k => k <= 0 || k >= 1 ? 0 : 6 * k * (1 - k);
+    const tn = new THREE.Vector3(), tnA = new THREE.Vector3(), tnB = new THREE.Vector3(), near = new THREE.Vector3(), anc = new THREE.Vector3();
+    let look = 0, earTrack = 0;
     return Object.assign(dt => {
       const t = (clock + T - WAKES) % T, p = plan.find(q => t < q.from + q.t) || plan[plan.length - 1], k = t - p.from, left = p.t - k, going = p.what === 'walk';
-      fox.visible = p.what !== 'home'; if (!fox.visible) return;
-      // walking: up to pace over EASE seconds, and down again at the end
-      const s = !going ? p.a : k < EASE ? p.a + PACE * k * k / EASE / 2 : left < EASE ? p.b - PACE * left * left / EASE / 2 : p.a + PACE * (k - EASE / 2);
-      // at a stop it turns first, then settles
-      const speed = going ? Math.min(1, k / EASE, left / EASE) : 0, round = going ? 0 : smooth(Math.min(k, left) / 1.2), held = going ? 0 : smooth((Math.min(k, left) - .6) / .7), sit = p.what === 'sit' ? held : 0, sniff = p.what === 'sniff' ? held : 0;
-      walk.getPointAt(Math.min(1, s / L), fox.position); walk.getTangentAt(Math.min(1, s / L), tn);
-      let turn = Math.atan2(-tn.z, tn.x); if (p.face !== undefined) turn += Math.atan2(Math.sin(p.face - turn), Math.cos(p.face - turn)) * round;
+      // pounce phases: 0..0.9 listen & head-tilt, 0.9..1.95 coil crouch, 1.95..2.65 forward arched leap, 2.65..4.15 nose-dive & rummage, 4.15..5.0 recover
+      const isPounce = p.what === 'pounce';
+      const listen = isPounce ? smooth(k / .45) * (1 - smooth((k - .85) / .35)) : 0;
+      const crouch = isPounce ? smooth((k - .75) / .65) * (1 - smooth((k - 1.88) / .14)) : 0;
+      const leap = isPounce && k > 1.95 && k < 2.65 ? (k - 1.95) / .7 : 0;
+      const rummage = isPounce ? smooth((k - 2.6) / .18) * (1 - smooth((k - 3.95) / .55)) : 0;
+      const up = 4 * leap * (1 - leap);
+      // distance along walk: accelerates/decelerates smoothly; pounce advances forward during the leap
+      const s = going
+        ? (k < EASE ? p.a + PACE * k * k / EASE / 2 : left < EASE ? p.b - PACE * left * left / EASE / 2 : p.a + PACE * (k - EASE / 2))
+        : isPounce ? p.a + (p.b - p.a) * (k <= 1.95 ? 0 : k >= 2.65 ? 1 : smooth(leap)) : p.a;
+      fox.visible = p.what !== 'home' && Math.min(s, L - s) > .26; if (!fox.visible) return;
+
+      const speed = going ? Math.min(1, k / EASE, left / EASE) : 0;
+      const round = going ? 0 : smooth(Math.min(k, left) / 1.15);
+      const dRound = going ? 0 : (k < 1.15 ? dsmooth(k / 1.15) : left < 1.15 ? -dsmooth(left / 1.15) : 0) / 1.15;
+      const held = going ? 0 : smooth((Math.min(k, left) - .55) / .7);
+      const sit = p.what === 'sit' ? held : 0, sniff = p.what === 'sniff' ? held : 0;
+
+      const u = Math.max(0, Math.min(1, s / L));
+      walk.getPointAt(u, fox.position); walk.getTangentAt(u, tn);
+      // local path curvature for natural lateral spine bend into turns
+      walk.getTangentAt(Math.max(0, u - .012), tnA); walk.getTangentAt(Math.min(1, u + .012), tnB);
+      const curv = Math.max(-1, Math.min(1, (Math.atan2(-tnB.z, tnB.x) - Math.atan2(-tnA.z, tnA.x) + Math.PI * 3) % (Math.PI * 2) - Math.PI) * 3.2) * speed;
+
+      let turn = Math.atan2(-tn.z, tn.x), dYaw = 0;
+      if (p.face !== undefined) {
+        const delta = Math.atan2(Math.sin(p.face - turn), Math.cos(p.face - turn));
+        turn += delta * round; dYaw = delta * dRound;
+      }
       fox.rotation.y = turn;
-      // the pounce: down low, a high leap nose first, then a rummage
-      const leap = p.what === 'pounce' && k > 2 && k < 2.7 ? (k - 2) / .7 : 0, low = p.what === 'pounce' ? held : 0, up = 4 * leap * (1 - leap);
-      fox.position.y = up * .22; fox.rotation.z = leap ? .7 * Math.cos(leap * Math.PI) * up : 0;
-      const stride = s / (.24 * grow) * Math.PI * 2, tilt = sit * .85, duck = 1 - smooth((Math.min(s, L - s) - .95) / .45);   // it ducks to get through the mouth of the den
-      fox.scale.setScalar(grow * (1 - .25 * duck));
-      body.position.set(0, .13 - .07 * sit - .025 * low * (leap ? 0 : 1) - .06 * duck + Math.abs(Math.sin(stride)) * .006 * speed, 0); body.rotation.z = tilt - .12 * low;
-      legs.forEach(({g, x, ph}, i) => { const fore = i < 2; g.rotation.z = Math.sin(stride + ph) * .5 * speed + (fore ? up * .9 : -up * .9) + (fore ? 0 : sit * 1.35);
-        g.position.x = fore ? x * Math.cos(tilt) - .01 * sit : x - .02 * sit; g.position.y = fore ? .12 + .075 * sit - .055 * duck : .12 - .095 * sit - .055 * duck; g.scale.y = fore ? g.position.y / .12 : 1 - .3 * sit - .45 * duck; });
-      // sitting, it watches the nearest train go by, or looks about
-      let want = going ? 0 : Math.sin(clock * .8) * .35 * (sit + sniff);
-      if (sit) { let best = 5; for (const tr of trains) { const c = tr.cars[tr.loco].getWorldPosition(near), d = Math.hypot(c.x - fox.position.x, c.z - fox.position.z); if (d < best) { best = d; const a = Math.atan2(-(c.z - fox.position.z), c.x - fox.position.x) - turn; want = Math.max(-1.2, Math.min(1.2, Math.atan2(Math.sin(a), Math.cos(a)))); } } }
-      look += (want - look) * Math.min(1, dt * 4);
-      head.rotation.set(0, look, -tilt - .95 * sniff - .5 * low, 'ZYX'); head.position.y = .065 - .07 * sniff - .04 * low - .05 * duck; head.scale.y = 1 - .35 * duck;
-      tail.rotation.set(0, Math.sin(clock * 1.7) * .12 * (1 - speed) + Math.sin(stride) * .06 * speed + sit * .9, .28 - .5 * speed * .3 - tilt * 1.25);
+      fox.position.y = up * .26;
+      fox.rotation.z = leap ? (.55 * (1 - leap * 2.15)) * up : 0;
+
+      // den crouch: lowers posture and pins ears flat at true scale (no scaling squash)
+      const duck = 1 - smooth((Math.min(s, L - s) - .85) / .55);
+      fox.scale.setScalar(grow);
+
+      // diagonal trot stride synced strictly to distance s, plus subtle paw-shuffle when turning in place
+      const STRIDE = .26 * grow, stepPhase = s / STRIDE * Math.PI * 2, turnStep = Math.min(1, Math.abs(dYaw) * .85);
+      const bounce = Math.sin(stepPhase * 2 - .4) * .0055 * speed;
+      const breath = Math.sin(clock * 3.2) * .0022 * (1 - speed) * (1 - leap);
+      const sniffBob = sniff * Math.sin(clock * 9.5) * .005;
+      const rumBob = rummage * Math.sin(clock * 14) * .008;
+
+      // pelvis & chest posture
+      const pelY = .132 - .078 * sit - .046 * crouch - .058 * duck - .008 * sniff + .005 * rummage + bounce + breath * .5;
+      const pelZ = -.025 * crouch;   // coil weight slightly back onto hind legs before leaping
+      pelvis.position.set(pelZ, pelY, 0);
+      pelvis.rotation.set(
+        Math.sin(stepPhase) * .025 * speed,
+        curv * -.08,
+        .48 * sit - .14 * crouch - .1 * sniff - .22 * rummage - .04 * duck + Math.cos(stepPhase * 2) * .018 * speed
+      );
+      chest.rotation.set(
+        -Math.sin(stepPhase) * .03 * speed,
+        curv * .22 + Math.max(-.18, Math.min(.18, dYaw * .14)),
+        .06 * sit + .08 * crouch - .12 * sniff - .18 * rummage + breath * 3
+      );
+      // update spine matrices so shoulder/hip anchors stay locked to the torso in 3D
+      pelvis.updateMatrix(); chest.updateMatrix();
+
+      // solve each leg in fox-space so planted paws stay right on y = 0
+      const stepHalf = .068, swingLift = .044;
+      for (const leg of legs) {
+        anc.set(leg.ax, leg.ay, leg.az);
+        if (leg.fore) anc.applyMatrix4(chest.matrix);
+        anc.applyMatrix4(pelvis.matrix);
+        let px = anc.x, py = PAW_H, pawTilt = 0;
+        if (leap > 0) {
+          // mid-air: forepaws extend forward-down for the strike; hind legs push straight back at launch and trail behind
+          const dive = smooth((leap - .18) / .55);
+          if (leg.fore) { px = anc.x + .035 + .055 * dive; py = anc.y - .082 - .032 * dive; pawTilt = -.45 * up; }
+          else { px = anc.x - .088 * up; py = anc.y - .092 + .022 * dive; pawTilt = -.65 * up; }
+        } else {
+          // walking stride (zero-slide stance + folded knee swing) + tiny stepping during in-place turns
+          const cyc = ((stepPhase + leg.ph) / (Math.PI * 2) % 1 + 1) % 1;
+          const stance = .56;
+          let gx = 0, gy = 0;
+          if (cyc < stance) { gx = stepHalf * (1 - 2 * cyc / stance); gy = 0; }
+          else { const u2 = (cyc - stance) / (1 - stance); gx = stepHalf * (-1 + 2 * smooth(u2)); gy = swingLift * Math.sin(u2 * Math.PI); }
+          // turning-in-place shuffle
+          const tCyc = ((clock * 2.6 + leg.ph / (Math.PI * 2)) % 1 + 1) % 1;
+          const tLift = tCyc > .55 ? Math.sin((tCyc - .55) / .45 * Math.PI) * .022 * turnStep : 0;
+          const tShift = Math.sin(tCyc * Math.PI * 2) * .014 * turnStep * leg.side;
+          // pose offsets for sit, sniff, crouch, rummage
+          const sitX = leg.fore ? .012 : .058;
+          const sniffX = leg.fore ? .018 * leg.side : -.012;
+          const crouchX = leg.fore ? .032 : -.022;
+          const rumX = leg.fore ? .022 : -.018;
+          px = anc.x + gx * speed + tShift + sitX * sit + sniffX * sniff + crouchX * crouch + rumX * rummage;
+          py = PAW_H + gy * speed + tLift;
+          pawTilt = -gy * 4.5 * speed;
+        }
+        solveLeg(leg, anc.x, anc.y, anc.z, px, py, leg.fore ? -1 : 1, pawTilt);
+      }
+
+      // head & neck: unhurried asymmetric glances, curious listen tilt, and train tracking
+      const glance = Math.sin(clock * .55) * .28 + Math.sin(clock * 1.27 + 1.1) * .16;
+      const glancePause = Math.tanh(glance * 2.2) * .42;
+      let want = going ? curv * .45 : glancePause * (sit + sniff * .75) + Math.max(-.55, Math.min(.55, dYaw * .45));
+      if (sniff > .1) want += Math.sin(clock * 2.8) * .28 * sniff;
+      let tracking = 0;
+      if (sit > .2 || listen > .2) {
+        let best = 6.5;
+        for (const tr of trains) {
+          const c = tr.cars[tr.loco].getWorldPosition(near), d = Math.hypot(c.x - fox.position.x, c.z - fox.position.z);
+          if (d < best) { best = d; tracking = 1; const a = Math.atan2(-(c.z - fox.position.z), c.x - fox.position.x) - turn; want = Math.max(-1.25, Math.min(1.25, Math.atan2(Math.sin(a), Math.cos(a)))); }
+        }
+      }
+      look += (want - look) * Math.min(1, dt * 4.5);
+      earTrack += (tracking - earTrack) * Math.min(1, dt * 5);
+      const headShake = isPounce && k > 4.15 && k < 4.75 ? Math.sin((k - 4.15) * 32) * .28 * Math.sin((k - 4.15) / .6 * Math.PI) : 0;
+
+      // neck carries half the yaw and extends downward for sniffing/rummaging/den crouch
+      const neckPitch = .22 * sit - .66 * sniff - .4 * crouch - .72 * rummage - .44 * duck - .08 * up - Math.sin(stepPhase * 2) * .03 * speed;
+      neck.rotation.set(0, look * .38, neckPitch, 'ZYX');
+      const headPitch = -.68 * sit - .2 * sniff + .42 * crouch - .14 * rummage + .44 * duck - .24 * up + sniffBob * 12 + rumBob * 10;
+      const headRoll = .34 * listen + headShake + .06 * Math.sin(clock * .9) * sit;
+      head.rotation.set(headRoll, look * .62, headPitch, 'ZYX');
+
+      // ears: perk forward when watching/listening, swivel slightly, pin back flat in den or crouch
+      const pinBack = Math.max(duck * .88, crouch * .35);
+      for (const {g: eg, sg} of ears) {
+        const twitch = Math.pow(Math.max(0, Math.sin(clock * 2.1 + sg * 1.9)), 16) * .22 * (1 - speed);
+        eg.rotation.set(sg * (.08 - .14 * (listen + earTrack) + .22 * pinBack), sg * (.12 * earTrack + .18 * listen + twitch), -.68 * pinBack + .16 * (listen + earTrack) - .1 * sniff);
+      }
+
+      // 3-segment brush tail: trailing wave in trot, curled low around the flank when sitting, tense tip-twitch in crouch
+      const wave0 = Math.sin(stepPhase - .4) * .07 * speed + Math.sin(clock * 1.4) * .05 * (1 - speed - sit * .7) - curv * .22;
+      const wave1 = Math.sin(stepPhase - 1.3) * .12 * speed + Math.sin(clock * 1.4 - .8) * .07 * (1 - speed - sit * .6) - curv * .25 + Math.sin(clock * 11) * .12 * crouch + Math.sin(clock * 9) * .1 * rummage;
+      const wave2 = Math.sin(stepPhase - 2.2) * .15 * speed + Math.sin(clock * 2.1) * .08 * (1 - speed) + Math.sin(clock * 13) * .22 * crouch + Math.sin(clock * 11) * .16 * rummage;
+      tail0.rotation.set(0, wave0 + .78 * sit, .08 + .06 * speed - .48 * sit - .18 * crouch - .38 * rummage - .42 * up + .28 * duck);
+      tail1.rotation.set(0, wave1 + .82 * sit, -.05 + .04 * sit - .14 * up + .08 * duck);
+      tail2.rotation.set(0, wave2 + .68 * sit, -.03 + .02 * sit - .1 * up + .04 * duck);
     }, {left: () => Math.max(0, plan[plan.length - 1].from - (clock + T - WAKES) % T)});   // left: seconds until it goes home, 0 while it is in
   })();
 
