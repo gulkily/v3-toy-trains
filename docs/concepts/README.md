@@ -65,7 +65,10 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 ## Watch
 
 - Purpose: something to leave running, or to record, with nothing over the picture.
-- How it works: two to four Follow scenes of different vehicles, then one place (the Overview, a station, the Lake, the Church, or the Fox while it is out), and so on. What hasn't been shown for longest goes first, and so do moving vehicles and places with a train nearby. Parked trains are left out.
+- How it works: one vehicle has "the ball", the most interesting thing going on now or in the next seconds. Watch stays with it for up to four scenes, may leave with the other vehicle when two meet, then takes one or two calm looks at something that hasn't been shown for a while: a place, or a vehicle on its own. Parked trains are left out.
+- Highs and lows: a high moment (impact .75 and up) gets a closer, shorter scene with everyone involved in it, at most one every 35 seconds. The longer since the last one, the more a high counts. Calm scenes are wider and longer.
+- A vehicle not seen for a few minutes gets its turn, whatever it is doing.
 - The controls and the pointer go away after 3 seconds. They stay while paused, while the pointer is on them, or while one has keyboard focus. The picture fills the window all along, so nothing jumps when they come back.
 - `state.spot` is `Watch` all the while, whatever is in the picture; anything that changes it leaves Watch.
-- Source: `nextUp`, `watchPlace`, `tickWatch`, `WATCHED`.
+- To change what counts as interesting, change the impacts in `stories`. It must only read the layout: check that an hour of driving stays the same.
+- Source: `stories`, `nextUp`, `watchPlace`, `tickWatch`, `WATCHED`.
