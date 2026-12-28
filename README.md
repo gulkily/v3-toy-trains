@@ -1,6 +1,6 @@
 # Model Train Set
 
-A 3D model railway for the town of **Ringhallow**, laid across three tabletop baseboards: two loops on the main table, a balloon with a three-track depot over a single-track girder bridge, and a line round a lake on a third table over a second bridge. The inner loop bends round an ancient stone circle; the lake loop is laid like sectional track, from straights and fixed-radius curves. The town's charter and folk history are in [TOWN.md](TOWN.md), and on two plaques beside the East End Store (tap one to read it). The stone circle has its own plaque.
+A 3D model railway for the town of **Ringhallow**, laid across three tabletop baseboards: two loops on the main table, a balloon with a three-track depot over a single-track girder bridge, and a line round a lake on a third table over a second bridge. The inner loop bends round an ancient stone circle; the main table and the lake loop are laid like sectional track, from straights and fixed-radius curves with a few odd lengths to close the gaps. The town's charter and folk history are in [TOWN.md](TOWN.md), and on two plaques beside the East End Store (tap one to read it). The stone circle has its own plaque.
 
 Three trains share the track:
 
