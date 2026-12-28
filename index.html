@@ -1636,21 +1636,32 @@ function start(saved) {
   for (const id in FLOWERING) FLOWERING[id].forEach(([a, b], i) => { for (let k = a; k < b; k++) if (verges[id + ':' + k]) sowVerge(verges[id + ':' + k], -FLOWER - 20 - i * 200); });
   growVerges();
   let vergeT = 0;
-  // seed in the air: a fixed set of grains, each thrown from a spreader to a plant's own spot in the verge being sown, so none
-  // falls where nothing may grow
-  const GRAINS = 80, SEED_RATE = 70, SEED_FALL = .5, grains = Array.from({length: GRAINS}, () => ({t: 1})), grainFrom = new THREE.Vector3();
-  const grainMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(.022, .022, .022), mat(0xe3c47e), GRAINS); grainMesh.visible = false; scene.add(grainMesh);
-  let seedDue = 0;
+  // wildflower seed: a mix of small dull seeds that drop from the spreader and lie on the soil until they sprout, and a few with a pale tuft
+  // that drift down slowly. Each goes to a plant's own spot in the verge being sown, so none falls where nothing may grow
+  const tuftGeo = () => {   // a stalk with fine hairs spreading from its top, like a dandelion's
+    const P = [], hair = (x0, y0, z0, x1, y1, z1, w) => { const a = Math.atan2(z1 - z0, x1 - x0) + Math.PI / 2, dx = Math.cos(a) * w, dz = Math.sin(a) * w; P.push(x0, y0, z0, x1 - dx, y1, z1 - dz, x1 + dx, y1, z1 + dz); };
+    hair(0, .03, 0, 0, 0, .0004, .0014); for (let i = 0; i < 16; i++) { const a = i * 2.4, up = .25 + .75 * (i / 16), l = .03, h = Math.sqrt(1 - up * up * .8); hair(0, .03, 0, Math.cos(a) * l * h, .03 + l * up * .9, Math.sin(a) * l * h, .0016); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return g;
+  };
+  const SEEDS = 420, SEED_RATE = 30, SEED_COLS = [0x4a3523, 0x6b4c2e, 0x2f2620, 0x8a6b42, 0x5d5136], seeds = Array.from({length: SEEDS}, () => ({age: 99})), seedFrom = new THREE.Vector3();
+  const seedMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(.011, 6, 4), mat(0xffffff, {roughness: 1}), SEEDS), tuftMesh = new THREE.InstancedMesh(tuftGeo(), mat(0xdcd6c4, {roughness: 1, side: THREE.DoubleSide}), SEEDS);
+  for (let i = 0; i < SEEDS; i++) seedMesh.setColorAt(i, plantCol.setHex(SEED_COLS[i % SEED_COLS.length])); [seedMesh, tuftMesh].forEach(m => { m.visible = false; m.frustumCulled = false; scene.add(m); });
+  let seedDue = 0, seedNext = 0;
   function castSeed(tr, g, dt) {
     const V = tr.vel > .1 ? vergeAt(tr) : null, on = !!V && V.plants.length > 0;
     if (sowing(tr) && tr.vel > .1) g.userData.spreaders.forEach((d, i) => d.rotation.y += (i ? 1 : -1) * dt * 18);
-    seedDue = on ? seedDue + dt * SEED_RATE : 0;
-    for (const n of grains) { if (n.t < 1) n.t += dt / SEED_FALL; else if (seedDue >= 1) { seedDue--; const p = V.plants[Math.floor(Math.random() * V.plants.length)];
-      let best = 9; for (const d of g.userData.spreaders) { d.getWorldPosition(plantPose.position); const m = Math.hypot(plantPose.position.x - p.x, plantPose.position.z - p.z); if (m < best) { best = m; grainFrom.copy(plantPose.position); } }   // from the spreader on the plant's side
-      Object.assign(n, {t: 0, x0: grainFrom.x, y0: grainFrom.y, z0: grainFrom.z, x: p.x, z: p.z}); } }
-    grainMesh.visible = grains.some(n => n.t < 1); if (!grainMesh.visible) return;
-    grains.forEach((n, i) => { const k = Math.min(1, n.t); plantPose.rotation.set(k * 6, i, 0); plantPose.scale.setScalar(n.t < 1 ? 1 : 0); plantPose.position.set(n.t < 1 ? n.x0 + (n.x - n.x0) * k : 0, n.t < 1 ? n.y0 * (1 - k * k) + .25 * k * (1 - k) + .01 : 0, n.t < 1 ? n.z0 + (n.z - n.z0) * k : 0); plantPose.updateMatrix(); grainMesh.setMatrixAt(i, plantPose.matrix); });
-    grainMesh.instanceMatrix.needsUpdate = true;
+    for (seedDue = on ? seedDue + dt * SEED_RATE : 0; seedDue >= 1; seedDue--) { const p = V.plants[Math.floor(Math.random() * V.plants.length)], light = Math.random() < .15;
+      let best = 9; for (const d of g.userData.spreaders) { d.getWorldPosition(plantPose.position); const m = Math.hypot(plantPose.position.x - p.x, plantPose.position.z - p.z); if (m < best) { best = m; seedFrom.copy(plantPose.position); } }   // from the spreader on the plant's side
+      const a = Math.random() * 6.3, r = Math.random() * .07; Object.assign(seeds[seedNext++ % SEEDS], {age: 0, light, fall: light ? 1.8 + Math.random() * 1.6 : .45 + Math.random() * .3, lie: SPROUT * .4 + Math.random() * 6, x0: seedFrom.x, y0: seedFrom.y, z0: seedFrom.z, x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r, turn: Math.random() * 6.3, size: .8 + Math.random() * .7}); }
+    const some = seeds.some(n => n.age < 99); seedMesh.visible = tuftMesh.visible = some; if (!some) return;
+    seeds.forEach((n, i) => { if (n.age >= 99) { if (!n.gone) { n.gone = true; plantPose.scale.setScalar(0); plantPose.updateMatrix(); seedMesh.setMatrixAt(i, plantPose.matrix); tuftMesh.setMatrixAt(i, plantPose.matrix); } return; }
+      n.gone = false; n.age += dt; const k = Math.min(1, n.age / n.fall), sway = n.light ? Math.sin(n.age * 3 + n.turn) * .06 * (1 - k) : 0, out = n.light ? 1 - (1 - k) ** 2 : k, left = 1 - Math.max(0, n.age - n.fall - n.lie) / 1.5;   // sinks into the soil at the end
+      if (left <= 0) { n.age = 99; return; }
+      plantPose.position.set(n.x0 + (n.x - n.x0) * out + sway, (n.light ? n.y0 * (1 - k) + .3 * k * (1 - k) : n.y0 * (1 - k * k) + .16 * k * (1 - k)) + .008 * left, n.z0 + (n.z - n.z0) * out + sway * .7);
+      if (n.light) plantPose.rotation.set(sway * 5 + (k === 1 ? 1.2 : 0), n.turn, sway * 4); else plantPose.rotation.set(k * 5, n.turn, k === 1 ? 0 : k * 3);
+      plantPose.scale.set(1.9 * n.size * left, .75 * n.size * left, .9 * n.size * left); plantPose.updateMatrix(); seedMesh.setMatrixAt(i, plantPose.matrix);
+      plantPose.scale.setScalar(n.light ? n.size * left : 0); plantPose.updateMatrix(); tuftMesh.setMatrixAt(i, plantPose.matrix); });
+    seedMesh.instanceMatrix.needsUpdate = tuftMesh.instanceMatrix.needsUpdate = true;
   }
 
   // ---------- homes for the town's animals ----------
