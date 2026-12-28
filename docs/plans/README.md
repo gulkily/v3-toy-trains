@@ -2,7 +2,7 @@
 
 Railspike cycles for the Ringhallow train set, newest first.
 
-- [watch](./watch/watch_one_shot.md): a view that wanders the town by itself and hides the controls. One-shot, 2026-12-27. Merged in PR #20.
+- [watch](./watch/watch_one_shot.md): a view that wanders the town by itself and hides the controls. One-shot, 2026-12-27; awaiting merge.
 - [follow_scenes](./follow_scenes/follow_scenes_one_shot.md): Follow as still scenes that change every 5 to 15 seconds. One-shot, 2026-12-27. Merged in PR #19.
 - [gentle_start](./gentle_start/gentle_start_one_shot.md): a first visit opens with the trains leaving the depot. One-shot, 2026-12-27. Merged in PR #18.
 - [fox](./fox/fox_one_shot.md): a fox comes out of the den in the woods. One-shot, 2026-12-27. Merged in PR #17.
