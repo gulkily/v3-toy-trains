@@ -31,7 +31,7 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 ## Homes for people
 
 - Purpose: somewhere for the town's people to live, work and eat lunch. Only the spaces exist; there are no figures.
-- How it works: the Apartments and the Emergency Office stand at the front of the East Board, the Ranger's Cabin in the Lake Board woods, and four picnic tables by the East End Store. The Church stands at the front right of the Lake Board, and its footpath crosses the lake line to the jetty. Everything stands still and is there from the start. The strip along the Store's walls is kept clear for the weekly standup's table.
+- How it works: the Apartments and the Emergency Office stand at the front of the East Board, the Ranger's Cabin in the Lake Board woods, and four picnic tables by the East End Store. The Church stands on the same lawn, inside the station loop, and its footpath runs to the picnic tables. It carries no symbols and no sign. Everything stands still and is there from the start. The strip along the Store's walls is kept clear for the weekly standup's table.
 - Source: the "homes for the town's people" section for the models; `many` draws repeated parts as one; the views are in `VIEWS`.
 
 ## Roads and level crossings

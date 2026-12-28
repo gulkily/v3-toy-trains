@@ -1,6 +1,7 @@
 Cycle: church; Mode: one-shot; Record/index: [this record](./church_one_shot.md) · [plans index](../README.md)
 Debug mode: disabled
 Status: built and checked 2026-12-26; merged 2026-12-26 in PR #16
+Later: moved and redesigned by [church_center](../church_center/church_center_one_shot.md), 2026-12-28.
 
 ## Original request
 
