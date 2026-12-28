@@ -1,10 +1,12 @@
 Cycle: flower_growth; Mode: one-shot with approval; Record/index: [this record](./flower_growth_one_shot.md) · [plans index](../README.md) · [checklist](../town_life_checklist.md) item 27
 Debug mode: disabled
-Status: plan written 2026-12-28; awaiting approval
+Status: plan revised 2026-12-28 (self-spreading); awaiting approval
 
 ## Original request
 
 2026-12-28: "we need to consider when and how the flowers will grow, please?"
+
+Then, on the first version of this plan, 2026-12-28: "i would like to see the flowers be more self-spreading, over time. let them grow quickly and then spread multiple seeds so that they grow more and spread over growable areas."
 
 ## How it works today
 
@@ -13,28 +15,40 @@ Status: plan written 2026-12-28; awaiting approval
 
 So a verge looks switched on, not grown.
 
-## Proposal: when
+## Proposal: they spread by themselves
 
-1. **Each plant starts when its own seed lands**, so growth follows the train along the line in a slow wave.
-2. **Kinds take turns.** Red ones flower first, at about 3 minutes; white and purple at about 5; pink at about 6; yellow goldenrod last, at about 8, when the first are fading. A verge changes color as you watch, as a real one does through a summer.
-3. **Flowers seed themselves once.** Some of the seed heads leave a seedling beside them, so a verge fades unevenly and a few flowers stay on until the train sows again.
-4. **It still pauses with the trains**, and still carries on where you left it. Nothing grows while the page is closed.
+1. **They grow quickly.** A seed is in flower in about 75 seconds, not 3 minutes.
+2. **Each flower sets several seeds.** At 2 to 3 minutes old it drops four. Most land within a step of it, some farther off, and a few fluffy ones drift up to 6 units away and start new patches.
+3. **A seed grows if there is room.** It needs good ground and not too many neighbors. The flower itself is gone after 5 to 7 minutes, so patches move, merge and thin out instead of filling in.
+4. **Children look like their parent**, so patches of one color form by themselves.
+5. **The train starts it.** A sowing lap brings new kinds to new places, and plants along the line start as their own seed lands. If a patch dies out, the train can bring it back.
 
-## Proposal: how
+Simulated on the real map, with a sowing lap every 5 to 7 minutes (see [the map](./flower_spread_map.png)):
 
-Each plant goes through stages:
+| Minutes | Plants |
+| --- | --- |
+| When the page opens | 300 |
+| 5 | 1,450 |
+| 10 | 2,900 |
+| 20 | 4,500 |
+| 60 | 4,700 |
+
+It levels off at about 4,700, close to a fifth of the open ground in flower at a time. That is about as many plants as the verges can hold today, so it shouldn't be heavier to draw.
+
+**Where they can grow:** open grass on all three tables, about 1,500 square units. **Never:** the track bed, roads and crossings, platforms, the depot yard, the lake and pond, paths, the ground round buildings and under trees, the Stones, the owl's grass, bee hotels, and culvert mouths. The five meadows stay as they are.
+
+**When they grow:** only while the trains run. They pause with the trains, and carry on where you left them. Start over goes back to the first few patches.
+
+## Proposal: how each one grows
 
 | Stage | What you see | About when |
 | --- | --- | --- |
-| Seed | A brown seed on the soil | first 15 s |
-| Seedling | Two small round leaves | 15 to 60 s |
-| Leaves | A low clump of leaves, then a stem rising | 1 to 2½ min |
-| Bud | A small green bud on the stem | about a minute before it opens |
-| Flower | The bud opens over 20 seconds; the head nods a little when a train passes | several minutes |
-| Seed head | The petals go, and a tan or fluffy head stays | 1 to 2 min |
-| Withered | Stem browns, leans and sinks | 30 s |
-
-The flowers also get petals: today each is a small colored ball. Up close it would be a ring of petals round a center, and the goldenrod a plume.
+| Seed | A brown seed on the soil | first 12 s |
+| Seedling | Two small round leaves | 12 to 30 s |
+| Stem and bud | A stem rises with a small green bud | 30 to 65 s |
+| Flower | The bud opens into a ring of petals round a center; goldenrod is a plume | from about 75 s |
+| Seeding | A tan or fluffy head; its seeds drop or drift off | at 2 to 3 min |
+| Withered | The stem browns and sinks | at 5 to 7 min |
 
 ## Alternatives considered
 
@@ -43,21 +57,24 @@ The flowers also get petals: today each is a small colored ball. Up close it wou
 
 ## Approach, reuse and risks
 
-- Reuses the verges, the grouped plant meshes (`PLANTS`, `posePlant`), and the seed from `wild_seeds`. New grouped shapes: seedling leaves, bud, petals, seed head.
-- Risk: slow phones. Check: draw calls and frame time with every verge in flower, within 10% of today.
-- Risk: a layout kept by today's page. It stores when each plant was sown, so it carries on with the new stages.
-- The meadows that are always in flower get the new petals but don't go through the stages.
+- The growable spots are worked out once, about 26,500 of them, with the page's own rules for where a plant may stand (`plantable`, `sowable`). A plant takes a spot; no two share one.
+- Reuses the grouped plant meshes (`PLANTS`, `posePlant`) and the seeds from `wild_seeds`. New grouped shapes: seedling, bud, petals, seed head.
+- Risk: it takes over the town. The room rule and a limit on the total hold it level. Check: a simulated eight hours.
+- Risk: it dies out, or one color wins. Check: the same eight hours. In the hour above all six kinds stayed between 630 and 920 plants.
+- Risk: slow phones. Check: frame time at the peak, within 10% of today with every verge in flower.
+- Risk: the kept layout grows too large for v3, which allows 256 KB. Each plant is kept as its spot, kind and age. Estimate: about 50 KB at the peak, from 14 KB today.
+- Risk: a layout kept by today's page. Its flowers move to the nearest spots.
 
-Storage changes: a landing time for each plant in the kept layout, in the field already there.
+Storage changes: the kept layout holds a list of plants in place of `sown`. Older kept layouts still open.
 
 ## Verification plan
 
-Pictures of one verge every 30 seconds for 12 minutes, close and far; an hour of driving identical to `main`; frame time; a kept layout from the current page; pause, Park all and Start over.
+Pictures of the whole town at the times above, and of one patch every 15 seconds for 7 minutes; eight simulated hours for number and mix; an hour of driving identical to `main`; frame time; a kept layout from the current page; pause, Park all and Start over.
 
 Not included: seasons, bees, wind, new places to sow.
 
 ## Question
 
-"Flowers open 3 to 8 minutes after sowing." Slow enough to feel real, quick enough to see in one sitting. Faster or slower?
+"About a fifth of the open ground in flower once it settles." Fuller, or sparser?
 
 *— Claude · 2026-12-28 UTC · Model: claude-opus-5-6*
