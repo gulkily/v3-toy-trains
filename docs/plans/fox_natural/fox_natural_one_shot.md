@@ -72,3 +72,11 @@ Built in `index.html` inside `stepFox` as planned.
 - **Visuals & performance:** inspected before/after close-up screenshots across den emergence, sitting (front 3/4 and side), walking (4 stride phases + front 3/4), sniffing, pounce (listen, crouch, leap, rummage), and `"The Fox"` view at desktop (`960×640`) and portrait phone (`390×844`) sizes. Zero page errors. Software-rendered frame time in `"The Fox"` view: `13.38 ms/frame` (`237` visible draw calls) vs `13.49 ms/frame` (`211` calls) on `main` (`+26` draw calls on `1,709` total scene calls). `stepFox` touches no shared `rnd()`, `Math.random()`, or train/pickup/signal/flower state.
 
 Limits: not tried on a real phone; `./v3 toys check` was not run (v3 server tool is outside this repo).
+
+## Follow-up (`fix/fox-appearance`)
+
+2026-12-28: after reviewing a high-angle sitting close-up, the user asked to restore the original toy-model fox appearance while keeping the movement improvements.
+
+- Restored the original 3-sphere russet/cream torso, rounded head with cream cheeks, conical snout, dark bead eyes, conical dark-tipped ears, smooth 2-part orange-and-white tail, and slim dark legs.
+- Kept all articulated movement improvements: two-segment knee/elbow leg solver (zero foot slide on diagonal trot, natural folded swing, paw-shuffling turns in place, zero shoulder poke-through on crouch), true-scale den crouch with pinned-back ears and low tail, sitting tail curl and unhurried train-watching glances, low sniffing stance, and the forward-advancing mousing pounce (listen tilt → coil crouch → forward arched leap → grass-surface rummage → head shake).
+- Re-checked close-up screenshots across every pose (including the elevated 3/4 sitting angle), clearances (≥ `1.041` from track, `7.5` from roads, `1.856` from cabin), Pause/reload/`clock = 0`, draw calls (`1,717`, +8 over `main`), and zero page errors.
