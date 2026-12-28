@@ -61,3 +61,11 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 - Nothing about a scene is kept between visits.
 - The look ahead must never touch the layout: it walks a copy of the train. Check that an hour of driving is unchanged after editing it.
 - Source: `trainAheadPath`, `truck.ahead`, `chooseScene`, `watchScene`, `change`, `CHANGES`; `CABS` switches the Cab views.
+
+## Watch
+
+- Purpose: something to leave running, or to record, with nothing over the picture.
+- How it works: two to four Follow scenes of different vehicles, then one place (the Overview, a station, the Lake, the Church, or the Fox while it is out), and so on. What hasn't been shown for longest goes first, and so do moving vehicles and places with a train nearby. Parked trains are left out.
+- The controls and the pointer go away after 3 seconds. They stay while paused, while the pointer is on them, or while one has keyboard focus. The picture fills the window all along, so nothing jumps when they come back.
+- `state.spot` is `Watch` all the while, whatever is in the picture; anything that changes it leaves Watch.
+- Source: `nextUp`, `watchPlace`, `tickWatch`, `WATCHED`.

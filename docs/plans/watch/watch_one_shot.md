@@ -1,6 +1,6 @@
 Cycle: watch; Mode: one-shot; Record/index: [this record](./watch_one_shot.md) · [plans index](../README.md) · [checklist](../town_life_checklist.md) item 21
 Debug mode: disabled
-Status: plan written 2026-12-27; awaiting Ilya's approval before any building
+Status: plan approved, built and checked 2026-12-27; next: Ilya reviews and merges
 
 ## Original request
 
@@ -8,7 +8,7 @@ Status: plan written 2026-12-27; awaiting Ilya's approval before any building
 
 ## Authorization
 
-The request covers this plan. Building waits for Ilya's approval of it. After that: build on `feat/watch`, push and open a PR; merging stays with Ilya.
+Approved by Ilya, 2026-12-27: "Yes, please go ahead." Build on `feat/watch`, push and open a PR; merging stays with Ilya.
 
 ## Outcome
 
@@ -50,5 +50,22 @@ Not included: sound or music, a record button, opening the page in Watch on a fi
 Size: small to medium.
 
 Base: `main` at `4c3c850`. Planning commit: this one.
+
+*— Claude · 2026-12-27 UTC · Model: claude-opus-5-6*
+
+## Built and checked
+
+Built in `e812d1f`.
+
+- An hour at computer size: 357 scenes, about 65 for each vehicle and 91 of places. Middle length 9.6 seconds, longest 15; one was shorter than 5. Nothing came twice in a row, nothing was under the tables, and the fox was always out when shown. Vehicles were hidden 1% of the time. Phone size gave the same picture.
+- An hour of driving is identical to `main`.
+- Nothing builds up: after an hour the object count and the frame time are the same as at the start.
+- Controls: gone after 3 seconds, back on mouse, tap and key; they stay with the pointer on them and while paused; back for good after leaving Watch. The scene doesn't jump when they return.
+- Reload and Start over work; Start over goes to the Overview.
+- Also run as an iPhone in Safari's engine (WebKit): taps, hiding, and every transition. No page errors.
+
+Added to the plan: while paused, the controls stay.
+
+Limits: keeping the screen on depends on the browser, and wasn't tested on a real device. Not tried on a real phone. `./v3 toys check` was not run.
 
 *— Claude · 2026-12-27 UTC · Model: claude-opus-5-6*
