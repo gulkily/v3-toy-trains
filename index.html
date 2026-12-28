@@ -1105,7 +1105,9 @@ function start(saved) {
   function posAt(tr, x, out) {
     const h = tr.T.hist; let e = h[0];
     for (let i = h.length - 1; i >= 0; i--) if (h[i].odo <= x) { e = h[i]; break; }
-    const seg = segs[e.seg], ls = e.s + (x - e.odo);
+    let seg = segs[e.seg], ls = e.s + (x - e.odo);
+    // just ahead of the train the route runs on past the end of a link, onto the track it joins; stopping at the end gives the front car no heading, and it leaps
+    while (!seg.loop && ls > seg.len) { ls += seg.sTo - seg.len; seg = segs[seg.to]; }
     const u = seg.loop ? wrap(ls / seg.len) : Math.max(0, Math.min(1, ls / seg.len));
     const r = seg.curve.getPointAt(u, out);   // CurvePath ignores the target vector and returns a new one
     if (out && r !== out) out.copy(r);
