@@ -4,7 +4,7 @@ Coordination record for bringing Ringhallow to life: plants, animals, the town's
 
 ## Resume here
 
-Next: Ilya reviews and merges item 24 `opening` ([record](./opening/opening_one_shot.md)). Then item 14 `ranger_truck` (staged): write its Step 1. Items 1, 2, 7, 10, 11, 13, 15 to 23 are merged, and so are PR #22 (the pickup parks smoothly), PR #23 (Hillside Halt's outer platform), the phone panels (PR #12) and opening in Run (PR #13). Work from `main`. After each merge, the live toy needs `./v3 toys add` on the server (see `README.md`). Last session: 2026-12-28.
+Next: Ilya reviews and merges item 25 `clear_signs` ([record](./clear_signs/clear_signs_one_shot.md)). Then item 14 `ranger_truck` (staged): write its Step 1. Items 1, 2, 7, 10, 11, 13, 15 to 24 are merged, and so are PR #22 (the pickup parks smoothly), PR #23 (Hillside Halt's outer platform), the phone panels (PR #12) and opening in Run (PR #13). Work from `main`. After each merge, the live toy needs `./v3 toys add` on the server (see `README.md`). Last session: 2026-12-28.
 
 Not checked on a real phone: how smoothly it runs, and two-finger gestures under the tables.
 
@@ -76,7 +76,8 @@ Read at `06e2a43` (main) and `cc4c20b` (`feat/pollinator_plants`). Each item re-
 - [x] **21. `watch`** (one-shot; merged 2026-12-27, PR #20) — a view that wanders the town by itself, with the controls hidden, for watching and for recording the hour-long video. [Record](./watch/watch_one_shot.md)
 - [x] **22. `watch_ball`** (one-shot; merged 2026-12-28, PR #24) — "where the ball is": Watch follows the most interesting thing on the layout, with highs and lows. [Record](./watch_ball/watch_ball_one_shot.md)
 - [x] **23. `church_center`** (one-shot; merged 2026-12-28, PR #25) — the church moves to the depot table and gets a look for everyone, still plainly a church. [Record](./church_center/church_center_one_shot.md)
-- [x] **24. `opening`** (one-shot; built 2026-12-28, awaiting merge) — a first visit opens on the Overview and flies down to Red, then Watch; every Watch scene has something moving, and transitions don't pause it. [Record](./opening/opening_one_shot.md)
+- [x] **24. `opening`** (one-shot; merged 2026-12-28, PR #26) — a first visit opens on the Overview and flies down to Red, then Watch; every Watch scene has something moving, and transitions don't pause it. [Record](./opening/opening_one_shot.md)
+- [x] **25. `clear_signs`** (one-shot; built 2026-12-28, awaiting merge) — the camera keeps station names clear, and scenes last up to a minute where there is something to follow. [Record](./clear_signs/clear_signs_one_shot.md)
 - MVP line: items 1–2. Items 3–16 are candidates, not commitments.
 
 ## Decisions so far

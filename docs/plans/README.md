@@ -2,7 +2,8 @@
 
 Railspike cycles for the Ringhallow train set, newest first.
 
-- [opening](./opening/opening_one_shot.md): a first visit opens in Watch, and Watch always has something moving. One-shot, 2026-12-28; awaiting merge.
+- [clear_signs](./clear_signs/clear_signs_one_shot.md): station names nothing covers, and scenes of up to a minute. One-shot, 2026-12-28; awaiting merge.
+- [opening](./opening/opening_one_shot.md): a first visit opens in Watch, and Watch always has something moving. One-shot, 2026-12-28. Merged in PR #26.
 - [church_center](./church_center/church_center_one_shot.md): the church moves to the depot table, with a look for everyone. One-shot, 2026-12-28. Merged in PR #25.
 - [watch_ball](./watch_ball/watch_ball_one_shot.md): Watch goes where the most interesting thing is happening. One-shot, 2026-12-28. Merged in PR #24.
 - [watch](./watch/watch_one_shot.md): a view that wanders the town by itself and hides the controls. One-shot, 2026-12-27. Merged in PR #20.

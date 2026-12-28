@@ -70,6 +70,8 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 - A vehicle not seen for a few minutes gets its turn, whatever it is doing.
 - The controls and the pointer go away after 3 seconds. They stay while paused, while the pointer is on them, or while one has keyboard focus. The picture fills the window all along, so nothing jumps when they come back.
 - Every scene needs something moving in it from the start (`action`, `busy`, `setsOff`), and ends soon after everything in it has stopped (`lull`). `PEACEFUL` places, the Lake and the Fox, are exempt.
+- A scene lasts until its vehicle leaves the picture, up to a minute (`SCENE.long`); a stop at a station is part of it (`soon`).
+- Station names (`signBoards`) hang on the roof edge. A camera place where one is partly covered or cut off scores lower (`signTrouble`), and each station portrait takes the first of its angles where the name is clear.
 - The opening (`opening`, `toRed`) is Watch's first scene on a first visit and after Start over. It is not repeated for a kept layout.
 - A change of scene draws both pictures live until the old one has gone (`leaving`). Scenes on the same vehicle change only by dissolve or wipe.
 - `state.spot` is `Watch` all the while, whatever is in the picture; anything that changes it leaves Watch.
