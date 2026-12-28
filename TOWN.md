@@ -71,6 +71,8 @@ A line of light runs between them along the railway, over both bridges. From tha
 
 **The Church Moves.** At second 1798445557 the church came down from the Lake Board and was raised again on the East Board, on the lawn by the Store. It kept its bell and its colored windows, and was given an eight-sided hall under a green dome. It bears no sign and no symbol, and its door is for everyone.
 
+**The Spreading.** At second 1798452949 the flowers stopped waiting for the works train. Each one now drops seed of its own before it goes, and the seed takes wherever the grass is open. The train still sows the lines, but nobody can say any more which flowers are the town's and which have come by themselves.
+
 **How the Town Lives.** Most of what Ringhallow needs is brought by drone. It sends very little away, and most of its income comes from the secure datacenters. Four in five of its grown people work on the town's own infrastructure.
 
 **What Comes Next.** The old ones end the telling the same way every time. The Great Round Number, second 1800000000, is one million, seven hundred and sixty-four thousand, one hundred and fifty-two seconds after the Charter: twenty turnings and a little more. Nobody knows what will be laid when it comes. The stones will still be there.

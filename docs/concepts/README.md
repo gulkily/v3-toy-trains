@@ -17,9 +17,9 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 ## Meadows
 
 - Purpose: wild pollinator plants, in places the town leaves alone and beside the railway.
-- How it works: five meadows stand unchanged (the Stones, the road wye, the hill, the lake shore and the Grove Pods). Lineside verges are different: they grow only where seed has been sown. A sown verge sprouts within half a minute, is in full flower at three minutes, and thins out between ten minutes and half an hour. Sowing it again fills the gaps. A few verges are in flower when the page opens. Nothing is saved between visits.
-- Never sown: the track bed, crossings and a gap beside them, roads, car parks, bridges, platforms, the depot yard, the lake shore, culvert mouths, the Stones' side of the bend, the five meadows, the owl's grass, and the ground round the bee hotels.
-- Source: `PLANTS`, `plantMesh`, `plantable`, `PLACES`; `verges`, `sowable`, `sowVerge`, `growVerges`, `FLOWERING`; falling seed is `castSeed`.
+- How it works: five meadows stand unchanged (the Stones, the road wye, the hill, the lake shore and the Grove Pods). The other wildflowers spread by themselves. The Service train sows the verges; each plant is in flower after about 75 seconds, drops four seeds at two to three minutes, and is gone after five to seven. A seed grows on open grass if few enough plants stand round it, into the same kind as its parent. The more plants in town, the less crowding a seed bears, so they spread out and level off at about 5,600. They grow only while the layout runs, and are kept between visits.
+- Never grown on: the track bed, crossings and a gap beside them, roads, car parks, bridges, platforms, the depot yard, the lake shore, culvert mouths, the Stones' side of the bend, the five meadows, the owl's grass, and the ground round the bee hotels.
+- Source: `PLANTS`, `plantMesh`, `plantable`, `PLACES`; `verges`, `sowable`, `sowVerge`, `FLOWERING` for sowing; `GROW` (all the timings and limits), `plantOn`, `drawFlower`, `dropSeeds`, `tendFlowers`, `keepFlowers` for growth; seed in the air is `castSeed`, `throwSeed`, `flySeeds`.
 
 ## Animal homes
 

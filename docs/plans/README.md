@@ -2,9 +2,9 @@
 
 Railspike cycles for the Ringhallow train set, newest first.
 
-- [flower_growth](./flower_growth/flower_growth_one_shot.md): flowers that grow fast, drop their own seed and spread. One-shot with approval, 2026-12-28; awaiting approval.
-- [wild_seeds](./wild_seeds/wild_seeds_one_shot.md): seeds that look like wildflower seed. One-shot, 2026-12-28; awaiting merge.
-- [clear_signs](./clear_signs/clear_signs_one_shot.md): station names nothing covers, and scenes of up to a minute. One-shot, 2026-12-28; awaiting merge.
+- [flower_growth](./flower_growth/flower_growth_one_shot.md): flowers that grow fast, drop their own seed and spread. One-shot with approval, 2026-12-28; awaiting merge.
+- [wild_seeds](./wild_seeds/wild_seeds_one_shot.md): seeds that look like wildflower seed. One-shot, 2026-12-28. Merged in PR #28.
+- [clear_signs](./clear_signs/clear_signs_one_shot.md): station names nothing covers, and scenes of up to a minute. One-shot, 2026-12-28. Merged in PR #28 (with PR #27).
 - [opening](./opening/opening_one_shot.md): a first visit opens in Watch, and Watch always has something moving. One-shot, 2026-12-28. Merged in PR #26.
 - [church_center](./church_center/church_center_one_shot.md): the church moves to the depot table, with a look for everyone. One-shot, 2026-12-28. Merged in PR #25.
 - [watch_ball](./watch_ball/watch_ball_one_shot.md): Watch goes where the most interesting thing is happening. One-shot, 2026-12-28. Merged in PR #24.
