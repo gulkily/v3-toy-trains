@@ -1525,7 +1525,8 @@ function start(saved) {
   { const postM = mat(0x2a2e33), headM = mat(0x15181c), lampGeo = new THREE.CircleGeometry(.1, 18), hoodGeo = new THREE.CylinderGeometry(.11, .11, .05, 14, 1, true, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), hoodM = mat(0x15181c, {side: THREE.DoubleSide});
     const place = (segId, s) => {
       const S = segs[segId], u = S.loop ? wrap(s / S.len) : Math.min(1, Math.max(0, s / S.len)), p = S.curve.getPointAt(u), tg = S.curve.getTangentAt(u);
-      const side = new THREE.Vector3().crossVectors(tg, up).normalize(), base = p.clone().addScaledVector(side, .62);   // on the train's right
+      const side = new THREE.Vector3().crossVectors(tg, up).normalize(), base = p.clone().addScaledVector(side, .62);   // on the train's right,
+      if (trackDist(base.x, base.z) < .55) base.addScaledVector(side, -1.24);   // or on its left where another line runs too close on the right
       if (!onTable(base.x, base.z, .3) || signals.some(g => Math.hypot(g.x - base.x, g.z - base.z) < 2.2)) return;
       if (keepOut.some(([a, b, r]) => r <= 1.5 && Math.hypot(base.x - a, base.z - b) < r + .15)) return;   // not in a road, nor in front of a plaque
       const pole = cyl(.03, .95, postM, 6); pole.position.set(base.x, .47, base.z); scene.add(pole);
