@@ -56,7 +56,7 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 ## Follow scenes
 
 - Purpose: watch one vehicle without a moving camera, which is disorienting.
-- How it works: the page works out where the vehicle should be over the next 15 seconds, tries camera places on the Overview's side of the layout, and picks one where the vehicle stays in the picture for about 10 seconds, close by and not hidden, and that differs from the last scene. The picture changes when the vehicle leaves it, is hidden for a while, or after 15 seconds. It doesn't change while someone is adjusting it, or for 5 seconds after.
+- How it works: the page works out where the vehicle should be over the next minute, tries camera places on the Overview's side of the layout, and picks one where the vehicle stays in the picture for a good while, close by and not hidden, and that differs from the last scene. The picture changes when the vehicle leaves it, is hidden for a while, or after 15 seconds. It doesn't change while someone is adjusting it, or for 5 seconds after.
 - Changes are mostly dissolves, with a wipe, an iris and a fade through dark taking turns. The old picture is a still copy laid over the layout, which keeps running.
 - Nothing about a scene is kept between visits.
 - The look ahead must never touch the layout: it walks a copy of the train. Check that an hour of driving is unchanged after editing it.
