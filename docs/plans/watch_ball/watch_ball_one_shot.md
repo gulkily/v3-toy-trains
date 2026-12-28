@@ -1,6 +1,6 @@
 Cycle: watch_ball; Mode: one-shot; Record/index: [this record](./watch_ball_one_shot.md) · [plans index](../README.md) · [checklist](../town_life_checklist.md) item 22
 Debug mode: disabled
-Status: plan written 2026-12-28; awaiting Ilya's approval before any building
+Status: approved, built and checked 2026-12-28; next: Ilya reviews and merges
 
 ## Original request
 
@@ -8,7 +8,7 @@ Status: plan written 2026-12-28; awaiting Ilya's approval before any building
 
 ## Authorization
 
-The request asks whether this can be done; this plan is the answer. Building waits for Ilya's approval. After that: build on `feat/watch-ball`, push and open a PR; merging stays with Ilya.
+Approved by Ilya, 2026-12-28: "approved watch ball one shot, no need for a one-minute video, i'll run it myself". Build on `feat/watch-ball`, push and open a PR; merging stays with Ilya.
 
 ## Outcome
 
@@ -52,10 +52,35 @@ Storage changes: none.
 
 ## Verification plan
 
-An hour at computer and phone size: the shares above, the rhythm of high and low, scene lengths, and nothing under the tables. An hour of driving identical to `main`. Then a one-minute video of the new Watch, so Ilya can judge the feel before merging.
+An hour at computer and phone size: the shares above, the rhythm of high and low, scene lengths, and nothing under the tables. An hour of driving identical to `main`. No video: Ilya runs it himself.
 
 Not included: sound, captions, moving the camera within a scene, changes to Follow.
 
 Size: medium.
+
+*— Claude · 2026-12-28 UTC · Model: claude-opus-5-6*
+
+## Built and checked
+
+Built in `d7a4693`. An hour of Watch, at computer and phone size:
+
+| | Computer | Phone |
+| --- | --- | --- |
+| High moments filmed | 36, about every 75 s (middle gap) | 37, about every 82 s |
+| Highs where it really happened in the picture | 33 | 33 |
+| High scenes, middle length | 7.5 s | 7.0 s |
+| Calm scenes, middle length | 12.5 s | 12.3 s |
+| Time spent on high / middle / calm | 8 / 50 / 42% | 8 / 55 / 37% |
+| Longest a vehicle went unseen | 3 min 45 s | 3 min 56 s |
+
+- No scene was shorter than 5 seconds, nothing was under the tables, and vehicles were hidden 1% of the time or less.
+- An hour of driving is identical to `main`, with the scoring running all through it. A choice takes about 1 millisecond.
+- Park all, Start over and reload work. No page errors.
+- Also run merged with PR #22 and PR #23: same results.
+- Tuned after the first run: Service had the ball too often, the calm share was over half, and "waiting at the crossing" often missed its train.
+
+Different from the plan: a place can go unseen for up to about 12 minutes, not five, because there are ten of them and calm scenes would crowd out the rest.
+
+Limits: the scores are a judgment of what is interesting; they are easy to change in `stories`. Not tried on a real phone. `./v3 toys check` was not run.
 
 *— Claude · 2026-12-28 UTC · Model: claude-opus-5-6*

@@ -2,7 +2,7 @@
 
 Railspike cycles for the Ringhallow train set, newest first.
 
-- [watch_ball](./watch_ball/watch_ball_one_shot.md): Watch goes where the most interesting thing is happening. One-shot, 2026-12-28; awaiting approval.
+- [watch_ball](./watch_ball/watch_ball_one_shot.md): Watch goes where the most interesting thing is happening. One-shot, 2026-12-28; awaiting merge.
 - [watch](./watch/watch_one_shot.md): a view that wanders the town by itself and hides the controls. One-shot, 2026-12-27. Merged in PR #20.
 - [follow_scenes](./follow_scenes/follow_scenes_one_shot.md): Follow as still scenes that change every 5 to 15 seconds. One-shot, 2026-12-27. Merged in PR #19.
 - [gentle_start](./gentle_start/gentle_start_one_shot.md): a first visit opens with the trains leaving the depot. One-shot, 2026-12-27. Merged in PR #18.
