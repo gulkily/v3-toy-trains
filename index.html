@@ -375,7 +375,7 @@ function start(saved) {
     }
     const path = new THREE.CurvePath(); curves.forEach(c => path.add(c)); path.end = new THREE.Vector3(x, 0, z); return path;
   }
-  const piece = (curve, trimS, trimE, trim = .9) => ({curve, len: curve.getLength(), loop: false, trimS, trimE, trim});
+  const piece = curve => ({curve, len: curve.getLength(), loop: false});
   const cat = pts => new THREE.CatmullRomCurve3(pts, false, 'centripetal');
   const nearestU = (curve, [x, z]) => { let u = 0, best = 1e9; for (let i = 0; i < 1200; i++) { const p = curve.getPointAt(i/1200); const d = Math.hypot(p.x-x, p.z-z); if (d < best) { best = d; u = i/1200; } } return u; };
   const links = LAYOUT.links.map(l => {
@@ -394,11 +394,10 @@ function start(saved) {
       const back = cat([J.clone(), ...l.back.map(v3), p1.clone().addScaledVector(t1, -1.5), p1]);
       curve = new THREE.CurvePath(); [out, line, loopB, lineBack, back].forEach(c => curve.add(c));
       curve.arcLengthDivisions = 3000;
-      drawList.push(piece(out, true, false), piece(line, false, false),
-        piece(loopB, false, false), piece(back, false, true));
+      drawList.push(piece(out), piece(line), piece(loopB), piece(back));
     } else {
       curve = new THREE.CubicBezierCurve3(p0, p0.clone().addScaledVector(t0, k), p1.clone().addScaledVector(t1, -k), p1);
-      drawList.push(piece(curve, true, true));
+      drawList.push(piece(curve));
     }
     segs[l.id] = {id: l.id, curve, len: curve.getLength(), loop: false, to: l.to, sTo: uT * To.len};
     return {...l, sFrom: uF * F.len, p0, t0, p1, cross: state.switches[l.id] ?? false};
@@ -417,7 +416,7 @@ function start(saved) {
       const curve = cat([pB, pB.clone().addScaledVector(tB, 1.4), ...D.lead.map(v3), ...D.base.map(([x, z, nx, nz]) => v3([x + nx * o, z + nz * o])),
         ...D.lead.slice().reverse().map(mirror), pM.clone().addScaledVector(tM, -1.4), pM]);
       segs[id] = {id, curve, len: curve.getLength(), loop: false, to: D.from, sTo: uM * DE.len};
-      drawList.push(piece(curve, true, true, i ? 5 : .9));   // roads 2 and 3 share road 1's lead, so only road 1 draws ties there
+      drawList.push(piece(curve));
       const l = {id, from: D.from, road: i + 1, sw: dsw, sFrom: uB * DE.len};
       links.push(l); depotRoads.push(l);
     }
@@ -426,7 +425,7 @@ function start(saved) {
 
   // ---------- track visuals ----------
   const ballast = mat(0xffffff, {roughness:1, flatShading:true, vertexColors:true}), steel = mat(0xb8bcc2, {metalness:.8, roughness:.35}), tieM = mat(0x5a3e2b);
-  const trackPts = [], beds = [];
+  const trackPts = [], beds = [], sleepers = [], TIE = {len: .72, gap: .3};
   for (const seg of drawList) {
     const N = Math.max(8, Math.round(seg.len * 12));
     const offsetCurve = (off, y) => {
@@ -443,19 +442,25 @@ function start(saved) {
     bed.scale.y = .12; bed.receiveShadow = true; scene.add(bed);
     beds.push(bedGeo);   // coloured by paintWear
     [-.22, .22].forEach(off => { const r = new THREE.Mesh(new THREE.TubeGeometry(offsetCurve(off, .13), N, .028, 6, seg.loop), steel); r.castShadow = true; scene.add(r); });
-    const count = Math.round(seg.len / .3), keep = [];
-    for (let i = 0; i < count; i++) {
-      const s = i * seg.len / count;
-      const tl = seg.trim || .9;
-      if ((seg.trimS && s < tl) || (seg.trimE && s > seg.len - tl)) continue;   // let the main line's ties carry the turnout
-      keep.push(i / count);
+    // sleepers: where this track lies beside one laid earlier (or its own other end), the sleeper already there is lengthened
+    // to carry both, as at a real turnout; the track gets its own again once the two are clear of each other
+    for (let i = 0, count = Math.round(seg.len / TIE.gap); i < count; i++) {
+      const p = seg.curve.getPointAt(i / count), tg = seg.curve.getTangentAt(i / count), s = i * seg.len / count;
+      let under = null, best = TIE.gap * .6;
+      for (const o of sleepers) {
+        const dx = p.x - o.p.x, dz = p.z - o.p.z, along = Math.abs(dx * o.tg.x + dz * o.tg.z), side = dx * o.tg.z - dz * o.tg.x;
+        if (along < best && Math.abs(side) < TIE.len && Math.abs(tg.dot(o.tg)) > .85 && !(o.seg === seg && s - o.s < 2)) { under = o; best = along; under.side = side; }
+      }
+      if (under) { under.lo = Math.min(under.lo, under.side - TIE.len / 2); under.hi = Math.max(under.hi, under.side + TIE.len / 2); }
+      else sleepers.push({p, tg, seg, s, lo: -TIE.len / 2, hi: TIE.len / 2});
     }
-    const ties = new THREE.InstancedMesh(new THREE.BoxGeometry(.72,.06,.12), tieM, keep.length), dummy = new THREE.Object3D();
-    keep.forEach((u, i) => { const p = seg.curve.getPointAt(u), tg = seg.curve.getTangentAt(u);
-      dummy.position.copy(p).setY(.07); dummy.rotation.set(0, Math.atan2(tg.x, tg.z) + Math.PI/2, 0); dummy.updateMatrix(); ties.setMatrixAt(i, dummy.matrix); });
-    ties.receiveShadow = true; scene.add(ties);
     for (let s = 0; s < seg.len; s += .5) trackPts.push(seg.curve.getPointAt(s / seg.len));
   }
+
+  { const ties = new THREE.InstancedMesh(new THREE.BoxGeometry(TIE.len, .06, .12), tieM, sleepers.length), dummy = new THREE.Object3D();
+    sleepers.forEach(({p, tg, lo, hi}, i) => { const mid = (lo + hi) / 2;
+      dummy.position.set(p.x + tg.z * mid, .07, p.z - tg.x * mid); dummy.rotation.set(0, Math.atan2(tg.x, tg.z), 0); dummy.scale.x = (hi - lo) / TIE.len; dummy.updateMatrix(); ties.setMatrixAt(i, dummy.matrix); });
+    ties.receiveShadow = true; scene.add(ties); }
 
   // switch stands: a post with a lamp on the side away from the crossover; green = through, amber = cross
   const hitTargets = [];
