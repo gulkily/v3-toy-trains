@@ -1,6 +1,6 @@
 Cycle: watch; Mode: one-shot; Record/index: [this record](./watch_one_shot.md) · [plans index](../README.md) · [checklist](../town_life_checklist.md) item 21
 Debug mode: disabled
-Status: plan approved, built and checked 2026-12-27; next: Ilya reviews and merges
+Status: plan approved, built and checked 2026-12-27; merged 2026-12-27 in PR #20
 
 ## Original request
 
