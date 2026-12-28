@@ -1,6 +1,6 @@
 Cycle: watch_ball; Mode: one-shot; Record/index: [this record](./watch_ball_one_shot.md) · [plans index](../README.md) · [checklist](../town_life_checklist.md) item 22
 Debug mode: disabled
-Status: approved, built and checked 2026-12-28; next: Ilya reviews and merges
+Status: merged 2026-12-28, PR #24
 
 ## Original request
 
