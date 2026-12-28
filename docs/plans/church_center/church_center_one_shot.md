@@ -1,6 +1,6 @@
 Cycle: church_center; Mode: one-shot; Record/index: [this record](./church_center_one_shot.md) · [plans index](../README.md) · [checklist](../town_life_checklist.md) item 23
 Debug mode: disabled
-Status: built and checked 2026-12-28; awaiting merge
+Status: merged 2026-12-28, PR #25
 
 ## Original request
 
