@@ -758,14 +758,19 @@ function start(saved) {
     g.fillStyle = '#1d1f22'; g.font = '800 54px Archivo, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 52);
     const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
   }
+  // a station's name on its board, clear of everything around it. The camera looks for a place where none of it is covered (signTrouble)
+  const signBoards = [];
+  function nameBoard(name, w, h) {
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({map: sign(name)})), back = box(w, h, .03, mat(0x1d1f22)); back.position.z = -.02; b.add(back); signBoards.push(b); return b;
+  }
   const stationViews = [];   // where each station stands, for its portrait view
   function makeStation({loop, at, outward, name, roof: roofC, len, sets, depot, island}) {
     const st = new THREE.Group();
     const plat = box(len, .25, 1, mat(0xa59c8f)); plat.position.set(0,.12,0); st.add(plat);
     const hall = box(len * .52, 1.1, .9, mat(0xe9dcc0)); hall.position.set(0,.8,.6); st.add(hall);
     const roof = box(len * .62, .12, 1.4, mat(roofC)); roof.position.set(0,1.41,.45); st.add(roof);
-    const board = new THREE.Mesh(new THREE.PlaneGeometry(len * .5, len * .094), new THREE.MeshBasicMaterial({map: sign(name)}));
-    board.position.set(0, 1.12, .14); board.rotation.y = Math.PI; st.add(board);   // face the track
+    const board = nameBoard(name, len * .5, len * .094);   // on the edge of the roof, which would hide it from above anywhere further in
+    board.position.set(0, 1.4, -.29); board.rotation.y = Math.PI; st.add(board);   // face the track
     [-len*.4, len*.4].forEach(x => { const lp = cyl(.03,.9,mat(0x222222),6); lp.position.set(x,.7,-.25); st.add(lp);
       const bulb = new THREE.Mesh(new THREE.SphereGeometry(.07,10,8), new THREE.MeshBasicMaterial({color:0xffd27a})); bulb.position.set(x,1.17,-.25); st.add(bulb); });
     const S = segs[loop], u = nearestU(S.curve, at), p = S.curve.getPointAt(u), tg = S.curve.getTangentAt(u);
@@ -785,8 +790,8 @@ function start(saved) {
       const edge = x => { let z = .5; while (z < g + 1) { st.localToWorld(w.set(x, 0, z + .02)); if (tracks.some(q => Math.hypot(q.x - w.x, q.z - w.z) < .6)) break; z += .02; } return z; };
       const shape = new THREE.Shape(); shape.moveTo(-len / 2, -.5); for (let i = 0; i <= 16; i++) { const x = len * (i / 16 - .5); shape.lineTo(x, -edge(x)); } shape.lineTo(len / 2, -.5);
       const slab = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, {depth: .25, bevelEnabled: false}), mat(0xa59c8f)); slab.rotation.x = -Math.PI / 2; slab.position.y = -.005; slab.castShadow = slab.receiveShadow = true; st.add(slab);
-      const board2 = new THREE.Mesh(new THREE.PlaneGeometry(len * .5, len * .094), new THREE.MeshBasicMaterial({map: sign(name)}));
-      board2.position.set(0, 1.12, 1.06); st.add(board2);   // faces the far track
+      const board2 = nameBoard(name, len * .5, len * .094);
+      board2.position.set(0, 1.4, 1.19); st.add(board2);   // faces the far track
       [-len*.4, len*.4].forEach(x => { const lp = cyl(.03,.9,mat(0x222222),6); lp.position.set(x,.7,edge(x) - .25); st.add(lp);
         const bulb = new THREE.Mesh(new THREE.SphereGeometry(.07,10,8), new THREE.MeshBasicMaterial({color:0xffd27a})); bulb.position.set(x,1.17,edge(x) - .25); st.add(bulb); });
       const mid2 = st.position.clone().addScaledVector(n, far / 2); keepOut.push([mid2.x, mid2.z, len * .65]);
@@ -872,7 +877,7 @@ function start(saved) {
     for (const px of [-w / 2, w / 2]) for (const pz of [-d / 2, 0, d / 2]) { const p = cyl(.06, 1.8, postM, 8); p.position.set(px, .9, pz); shed.add(p); }
     const roof = box(w + .5, .12, d + .5, roofM); roof.position.y = 1.86; shed.add(roof);
     const ridge = box(.18, .3, d + .5, roofM); ridge.position.y = 2.05; shed.add(ridge);
-    const board = new THREE.Mesh(new THREE.PlaneGeometry(2.2, .41), new THREE.MeshBasicMaterial({map: sign(D.name)}));
+    const board = nameBoard(D.name, 2.2, .41);
     board.position.set(-w / 2 - .27, 1.6, 0); board.rotation.y = -Math.PI / 2; shed.add(board);   // faces the balloon
     // two gate leaves across the end the trains leave by, hinged on the corner posts; open, they fold back along the sides
     [-1, 1].forEach(sg => {
@@ -1631,21 +1636,32 @@ function start(saved) {
   for (const id in FLOWERING) FLOWERING[id].forEach(([a, b], i) => { for (let k = a; k < b; k++) if (verges[id + ':' + k]) sowVerge(verges[id + ':' + k], -FLOWER - 20 - i * 200); });
   growVerges();
   let vergeT = 0;
-  // seed in the air: a fixed set of grains, each thrown from a spreader to a plant's own spot in the verge being sown, so none
-  // falls where nothing may grow
-  const GRAINS = 80, SEED_RATE = 70, SEED_FALL = .5, grains = Array.from({length: GRAINS}, () => ({t: 1})), grainFrom = new THREE.Vector3();
-  const grainMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(.022, .022, .022), mat(0xe3c47e), GRAINS); grainMesh.visible = false; scene.add(grainMesh);
-  let seedDue = 0;
+  // wildflower seed: a mix of small dull seeds that drop from the spreader and lie on the soil until they sprout, and a few with a pale tuft
+  // that drift down slowly. Each goes to a plant's own spot in the verge being sown, so none falls where nothing may grow
+  const tuftGeo = () => {   // a stalk with fine hairs spreading from its top, like a dandelion's
+    const P = [], hair = (x0, y0, z0, x1, y1, z1, w) => { const a = Math.atan2(z1 - z0, x1 - x0) + Math.PI / 2, dx = Math.cos(a) * w, dz = Math.sin(a) * w; P.push(x0, y0, z0, x1 - dx, y1, z1 - dz, x1 + dx, y1, z1 + dz); };
+    hair(0, .03, 0, 0, 0, .0004, .0014); for (let i = 0; i < 16; i++) { const a = i * 2.4, up = .25 + .75 * (i / 16), l = .03, h = Math.sqrt(1 - up * up * .8); hair(0, .03, 0, Math.cos(a) * l * h, .03 + l * up * .9, Math.sin(a) * l * h, .0016); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return g;
+  };
+  const SEEDS = 420, SEED_RATE = 30, SEED_COLS = [0x4a3523, 0x6b4c2e, 0x2f2620, 0x8a6b42, 0x5d5136], seeds = Array.from({length: SEEDS}, () => ({age: 99})), seedFrom = new THREE.Vector3();
+  const seedMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(.011, 6, 4), mat(0xffffff, {roughness: 1}), SEEDS), tuftMesh = new THREE.InstancedMesh(tuftGeo(), mat(0xdcd6c4, {roughness: 1, side: THREE.DoubleSide}), SEEDS);
+  for (let i = 0; i < SEEDS; i++) seedMesh.setColorAt(i, plantCol.setHex(SEED_COLS[i % SEED_COLS.length])); [seedMesh, tuftMesh].forEach(m => { m.visible = false; m.frustumCulled = false; scene.add(m); });
+  let seedDue = 0, seedNext = 0;
   function castSeed(tr, g, dt) {
     const V = tr.vel > .1 ? vergeAt(tr) : null, on = !!V && V.plants.length > 0;
     if (sowing(tr) && tr.vel > .1) g.userData.spreaders.forEach((d, i) => d.rotation.y += (i ? 1 : -1) * dt * 18);
-    seedDue = on ? seedDue + dt * SEED_RATE : 0;
-    for (const n of grains) { if (n.t < 1) n.t += dt / SEED_FALL; else if (seedDue >= 1) { seedDue--; const p = V.plants[Math.floor(Math.random() * V.plants.length)];
-      let best = 9; for (const d of g.userData.spreaders) { d.getWorldPosition(plantPose.position); const m = Math.hypot(plantPose.position.x - p.x, plantPose.position.z - p.z); if (m < best) { best = m; grainFrom.copy(plantPose.position); } }   // from the spreader on the plant's side
-      Object.assign(n, {t: 0, x0: grainFrom.x, y0: grainFrom.y, z0: grainFrom.z, x: p.x, z: p.z}); } }
-    grainMesh.visible = grains.some(n => n.t < 1); if (!grainMesh.visible) return;
-    grains.forEach((n, i) => { const k = Math.min(1, n.t); plantPose.rotation.set(k * 6, i, 0); plantPose.scale.setScalar(n.t < 1 ? 1 : 0); plantPose.position.set(n.t < 1 ? n.x0 + (n.x - n.x0) * k : 0, n.t < 1 ? n.y0 * (1 - k * k) + .25 * k * (1 - k) + .01 : 0, n.t < 1 ? n.z0 + (n.z - n.z0) * k : 0); plantPose.updateMatrix(); grainMesh.setMatrixAt(i, plantPose.matrix); });
-    grainMesh.instanceMatrix.needsUpdate = true;
+    for (seedDue = on ? seedDue + dt * SEED_RATE : 0; seedDue >= 1; seedDue--) { const p = V.plants[Math.floor(Math.random() * V.plants.length)], light = Math.random() < .15;
+      let best = 9; for (const d of g.userData.spreaders) { d.getWorldPosition(plantPose.position); const m = Math.hypot(plantPose.position.x - p.x, plantPose.position.z - p.z); if (m < best) { best = m; seedFrom.copy(plantPose.position); } }   // from the spreader on the plant's side
+      const a = Math.random() * 6.3, r = Math.random() * .07; Object.assign(seeds[seedNext++ % SEEDS], {age: 0, light, fall: light ? 1.8 + Math.random() * 1.6 : .45 + Math.random() * .3, lie: SPROUT * .4 + Math.random() * 6, x0: seedFrom.x, y0: seedFrom.y, z0: seedFrom.z, x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r, turn: Math.random() * 6.3, size: .8 + Math.random() * .7}); }
+    const some = seeds.some(n => n.age < 99); seedMesh.visible = tuftMesh.visible = some; if (!some) return;
+    seeds.forEach((n, i) => { if (n.age >= 99) { if (!n.gone) { n.gone = true; plantPose.scale.setScalar(0); plantPose.updateMatrix(); seedMesh.setMatrixAt(i, plantPose.matrix); tuftMesh.setMatrixAt(i, plantPose.matrix); } return; }
+      n.gone = false; n.age += dt; const k = Math.min(1, n.age / n.fall), sway = n.light ? Math.sin(n.age * 3 + n.turn) * .06 * (1 - k) : 0, out = n.light ? 1 - (1 - k) ** 2 : k, left = 1 - Math.max(0, n.age - n.fall - n.lie) / 1.5;   // sinks into the soil at the end
+      if (left <= 0) { n.age = 99; return; }
+      plantPose.position.set(n.x0 + (n.x - n.x0) * out + sway, (n.light ? n.y0 * (1 - k) + .3 * k * (1 - k) : n.y0 * (1 - k * k) + .16 * k * (1 - k)) + .008 * left, n.z0 + (n.z - n.z0) * out + sway * .7);
+      if (n.light) plantPose.rotation.set(sway * 5 + (k === 1 ? 1.2 : 0), n.turn, sway * 4); else plantPose.rotation.set(k * 5, n.turn, k === 1 ? 0 : k * 3);
+      plantPose.scale.set(1.9 * n.size * left, .75 * n.size * left, .9 * n.size * left); plantPose.updateMatrix(); seedMesh.setMatrixAt(i, plantPose.matrix);
+      plantPose.scale.setScalar(n.light ? n.size * left : 0); plantPose.updateMatrix(); tuftMesh.setMatrixAt(i, plantPose.matrix); });
+    seedMesh.instanceMatrix.needsUpdate = tuftMesh.instanceMatrix.needsUpdate = true;
   }
 
   // ---------- homes for the town's animals ----------
@@ -2323,7 +2339,7 @@ function start(saved) {
 
   // ---------- Follow: still scenes. The camera stands where the vehicle will cross the picture in about ten seconds, then the picture
   // changes to another place. It looks from the same side as the Overview, so left and right keep their meaning ----------
-  const SCENE = {min: 5, aim: 10, max: 15, side: Math.PI / 3, r: 13};   // seconds; how far round from the Overview; what zoom 1 is
+  const SCENE = {min: 5, aim: 10, max: 15, long: 60, side: Math.PI / 3, r: 13};   // seconds; long: a scene may last this long while there is something to see; how far round from the Overview; what zoom 1 is
   let shot = null, free = {x0: -1, x1: 1, y0: -1, y1: 1}, solids = null;   // free: the part of the picture no panel covers (set in frame)
   const probe = new THREE.PerspectiveCamera(), sight = new THREE.Raycaster(), sp1 = new THREE.Vector3(), sp2 = new THREE.Vector3();
   // everything big enough to hide a vehicle: trees, buildings, the hill. Not rails, wires, or anything that moves
@@ -2338,30 +2354,66 @@ function start(saved) {
     sight.set(from, sp1.set(p.x, .5, p.z).sub(from).normalize()); const far = Math.hypot(p.x - from.x, .5 - from.y, p.z - from.z) - .5; sight.far = far;
     return solids.some(({o, b}) => b.containsPoint(from) || (sight.ray.intersectBox(b, sp2) && sp2.distanceTo(from) < far && sight.intersectObject(o, false).length > 0));
   }
+  // how much is wrong with the station names in this picture: 1 for one partly covered by something that stands still, .5 for one cut by the
+  // edge. A name turned away, too small to read, or not to be seen at all is no trouble
+  let boards = null;
+  function findBoards() {
+    const skip = new Set([...trains.flatMap(t => t.cars), truck.g, underThings, ...puffs]), all = [], wires = [], v = new THREE.Vector3(); scene.updateMatrixWorld();
+    const walk = o => { if (skip.has(o)) return;
+      if (o.isMesh && !o.isInstancedMesh && o.visible && o.material.visible !== false && !(o.material.opacity < .5)) { const b = new THREE.Box3().setFromObject(o);
+        if (b.max.y > .5 && o.geometry.type === 'TubeGeometry') { const P = o.geometry.attributes.position, n = o.geometry.parameters.radialSegments + 1; for (let k = 0; k < P.count; k += n) wires.push(v.fromBufferAttribute(P, k).applyMatrix4(o.matrixWorld).clone()); }
+        else if (b.max.y > .5) { const c = b.getBoundingSphere(new THREE.Sphere()); all.push({o, b, c: c.center, r: c.radius}); } }
+      o.children.forEach(walk); };
+    walk(scene);
+    return signBoards.map(m => { const {width: w, height: h} = m.geometry.parameters, at = m.getWorldPosition(new THREE.Vector3()), spots = [], out = new THREE.Vector3(0, 0, 1).transformDirection(m.matrixWorld), front = (p, r) => v.subVectors(p, at).dot(out) > -r;
+      for (let i = 0; i < 9; i++) for (const y of [-.42, 0, .42]) spots.push(m.localToWorld(new THREE.Vector3((i / 8 - .5) * w * .92, y * h, .01)));
+      return {m, w, h, at, spots, out, near: all.filter(q => q.o !== m && q.o.parent !== m && q.b.distanceToPoint(at) < 16 && front(q.c, q.r)), wires: wires.filter(p => p.distanceTo(at) < 10 && front(p, 0))}; });
+  }
+  const eye = new THREE.Line3();
+  function signTrouble(cam) {
+    boards = boards || findBoards(); let worst = 0; const from = cam.position;
+    for (const {m, w, h, at, spots, out, near, wires} of boards) {
+      if (sp1.subVectors(from, at).normalize().dot(out) < .25) continue;
+      if (Math.abs(sp1.copy(spots[25]).project(cam).x - sp2.copy(spots[1]).project(cam).x) < .05) continue;
+      let inside = 0, covered = 0, open = 0;
+      for (const p of spots) { sp1.copy(p).project(cam); if (sp1.z < 1 && sp1.x > free.x0 && sp1.x < free.x1 && sp1.y > free.y0 && sp1.y < free.y1) inside++; }
+      if (!inside) continue;
+      eye.set(from, at); const way = near.filter(q => eye.closestPointToPoint(q.c, true, sp1).distanceTo(q.c) < q.r + w / 2);
+      for (const p of spots) { const far = p.distanceTo(from); sight.set(from, sp1.subVectors(p, from).normalize()); sight.far = far - .02;
+        if (way.some(({o, b}) => sight.ray.intersectBox(b, sp2) && sp2.distanceTo(from) < far && sight.intersectObject(o, false).length > 0)) covered++; else open++;
+        if (covered && open) return 1; }
+      if (!open) continue;
+      const deep = sp1.subVectors(at, from).dot(out);   // does a wire cross it?
+      if (wires.some(p => { const k = deep / sp1.subVectors(p, from).dot(out); if (!(k > 1)) return false; sp1.multiplyScalar(k).add(from); m.worldToLocal(sp1); return Math.abs(sp1.x) < w / 2 && Math.abs(sp1.y) < h / 2; })) return 1;
+      if (inside < spots.length) worst = .5;
+    }
+    return worst;
+  }
   const inPicture = (cam, p, edge) => { sp1.set(p.x, .5, p.z).project(cam); return sp1.z < 1 && sp1.x > free.x0 + edge && sp1.x < free.x1 - edge && sp1.y > free.y0 + edge && sp1.y < free.y1 - edge; };
   const lookFrom = (cam, at, az, pol, r) => { const sp = Math.sin(pol); cam.position.set(at.x + r * sp * Math.sin(az), at.y + r * Math.cos(pol), at.z + r * sp * Math.cos(az)); cam.lookAt(at); cam.updateMatrixWorld(); };
   // look: how long the scene should last, how close it is (`near` counts size, `grow` stands further back), and what else has to be in it
-  function chooseScene({aim = SCENE.aim, max = SCENE.max, near = 1, grow = [1, 1.6], show = [], last = shot, lead = 0} = {}) {
+  function chooseScene({aim = SCENE.aim, max = SCENE.long, near = 1, grow = [1, 1.6], show = [], last = shot, lead = 0} = {}) {
     solids = solids || findSolids(); if (camera.fov !== 38) { camera.fov = 38; camera.updateProjectionMatrix(); }
     probe.copy(camera, false);
-    const N = SCENE.max / AHEAD_STEP, L = lead / AHEAD_STEP, way = (rider().isTruck ? truck.ahead(N + L) : trainAheadPath(rider(), N + L)).slice(L), found = [];   // lead: seconds until the scene begins
-    for (const span of [aim, Math.min(aim, 7)]) {   // the stretch it covers in that many seconds has to fit
-      const some = [...way.slice(0, span / AHEAD_STEP + 1), ...show], box = new THREE.Box3().setFromPoints(some), at = box.getCenter(new THREE.Vector3()).setY(.5);
+    const N = max / AHEAD_STEP | 0, L = lead / AHEAD_STEP, way = (rider().isTruck ? truck.ahead(N + L) : trainAheadPath(rider(), N + L)).slice(L), found = [];   // lead: seconds until the scene begins
+    for (const span of [aim, Math.min(aim, 7), 25, 45]) {   // the stretch it covers in that many seconds has to fit; the long ones only where it stays in one place, such as round a bend and through a station
+      if (span > max) continue; const some = [...way.slice(0, span / AHEAD_STEP + 1), ...show], box = new THREE.Box3().setFromPoints(some); if (span > 20 && box.getSize(sp1).length() > 15) continue; const at = box.getCenter(new THREE.Vector3()).setY(.5);
       for (let i = 0; i < 9; i++) for (const pol of [.7, .95, 1.15, 1.32]) {
         const az = HOMES.overview.az + SCENE.side * (i / 4 - 1);
         let r = SCENE.r * .4; for (; r < SCENE.r * 3; r *= 1.15) { lookFrom(probe, at, az, pol, r); if (some.every(p => inPicture(probe, p, near > 1 ? .24 : .14))) break; }
         for (const more of grow) { const R = Math.min(SCENE.r * 3, r * more); lookFrom(probe, at, az, pol, R);
           let out = way.findIndex(p => !inPicture(probe, p, .06)); if (out < 0) out = N + 1; const stay = out * AHEAD_STEP;
           const alike = last && Math.abs(az - last.az) < .5 && Math.abs(Math.log(R / last.r)) < .35;
-          found.push({at, az, pol, r: R, out, score: (stay < SCENE.min ? stay / SCENE.min * 2 - 3 : 1 - Math.abs(Math.min(stay, max) - aim) / 12) + near * Math.min(1.3, 11 / R) - (alike ? 1.5 : 0) + Math.random() * .7}); }
+          found.push({at, az, pol, r: R, out, score: (stay < SCENE.min ? stay / SCENE.min * 2 - 3 : stay < aim ? 1 - (aim - stay) / 12 : 1 + .9 * Math.min(1, (Math.min(stay, max) - aim) / 35)) + near * Math.min(1.3, 11 / R) - (alike ? 1.5 : 0) + Math.random() * .7}); }
       }
     }
     found.sort((a, b) => b.score - a.score);
     let best = null;
     for (const f of found.slice(0, 40)) { if (best && f.score <= best.score) break;   // hiding only ever lowers a score
       lookFrom(probe, f.at, f.az, f.pol, f.r); if (solids.some(({b}) => b.distanceToPoint(probe.position) < .4)) continue;
-      const seen = way.slice(0, Math.max(1, Math.min(f.out, N))), k = seen.filter((p, i) => i % 2 === 0); f.score -= 6 * k.filter(p => hidden(probe.position, p)).length / k.length;
+      const seen = way.slice(0, Math.max(1, Math.min(f.out, N))), every = Math.max(2, Math.ceil(seen.length / 12)), k = seen.filter((p, i) => i % every === 0); f.score -= 6 * k.filter(p => hidden(probe.position, p)).length / k.length;
       if (watching() && !lead) f.score -= 2 * (1 - action(probe, 10).share);
+      if (!best || f.score > best.score) f.score -= 1.8 * signTrouble(probe);
       if (!best || f.score > best.score) best = f; }
     best = best || found[0];
     shot = {at: best.at, az: best.az, pol: best.pol, r: best.r, max, age: 0, touched: -9, hid: 0, look: 0};
@@ -2398,6 +2450,7 @@ function start(saved) {
     const v = views.follow; if (v.az !== shot.az || v.pol !== shot.pol || v.zoom !== shot.r / SCENE.r) Object.assign(shot, {az: v.az, pol: v.pol, r: v.zoom * SCENE.r, touched: shot.age});
     if (!dt || !state.running) return;
     shot.age += dt; if (pts.size || shot.age - shot.touched < SCENE.min || shot.age < 2) return;
+    if (shot.age > 20 && ball) ball.left = 0;   // it has had its time
     const p = locoCar(rider()).position;
     if ((shot.look -= dt) < 0) { shot.look = .5; shot.hid = hidden(camera.position, p) ? shot.hid + .5 : 0; }
     if (shot.age >= shot.max || lull(dt) || !inPicture(camera, p, .02) || (shot.age >= SCENE.min && shot.hid > 1.5)) change(nextChange, watching() ? nextUp : chooseScene);
@@ -2444,17 +2497,20 @@ function start(saved) {
     for (let k = 0; k < n; k++) for (const W of paths.values()) if (W[k + 1] && Math.hypot(W[k + 1].x - W[k].x, W[k + 1].z - W[k].z) > .1 && inPicture(cam, W[k], .04) && cam.position.distanceTo(W[k]) < far) { on++; first = Math.min(first, k * AHEAD_STEP); break; }
     return {share: on / n, first};
   }
-  const setsOff = (W, secs) => { let m = 0, first = 99; const n = secs / AHEAD_STEP; for (let k = 0; k < n; k++) if (Math.hypot(W[k + 1].x - W[k].x, W[k + 1].z - W[k].z) > .1) { m++; first = Math.min(first, k * AHEAD_STEP); } return first <= 1 && m / n >= .7; };   // on the move by then, and for most of it
+  const setsOff = (W, secs) => { let m = 0, first = 99; const n = secs / AHEAD_STEP; for (let k = 0; k < n; k++) if (Math.hypot(W[k + 1].x - W[k].x, W[k + 1].z - W[k].z) > .1) { m++; first = Math.min(first, k * AHEAD_STEP); } return first <= 1 && m / n >= .6; };   // on the move by then, and for most of it
+  let askedAt = -9, answer = false;
+  function soon(secs) { if (clock < askedAt || clock - askedAt > .5) { askedAt = clock; stories(); answer = action(camera, secs, place && !place.at ? 999 : FAR()).first < 99; } return answer; }   // will anything move in this picture?
   // has everything in the picture stood still for a moment? Then Watch moves on
   const wasAt = new Map();
   function lull(dt) {
     if (!watching() || PEACEFUL.includes(lastUp)) return false;
     let on = false; const far = place && !place.at ? 999 : FAR();
     for (const o of [...trains.map(t => t.cars[t.loco]), truck.g]) { const p = o.position, w = wasAt.get(o) || wasAt.set(o, p.clone()).get(o); if (p.distanceTo(w) > dt * .15 && inPicture(camera, p, 0) && camera.position.distanceTo(p) < far) on = true; w.copy(p); }
-    quietFor = on ? 0 : quietFor + dt; return quietFor > 1.2 && (place || shot).age >= SCENE.min;
+    quietFor = on ? 0 : quietFor + dt; if (quietFor < 1.2 || (place || shot).age < SCENE.min) return false;
+    return quietFor > 5 || !soon(3.5);   // a stop at a station is part of the scene; the train sets off again in a moment
   }
   function nextUp() {
-    const now = stories().filter(e => !e.who.length || e.who.some((q, i) => setsOff(paths.get(q), 7) && (i === 0 || e.when < 6))), since = k => k in shown && shown[k] <= clock ? Math.min(300, clock - shown[k]) : 300, top = (list, score) => list.map(x => [score(x), x]).sort((a, b) => b[0] - a[0])[0]?.[1];
+    const now = stories().filter(e => !e.who.length || e.who.some((q, i) => setsOff(paths.get(q), 12) && (i === 0 || e.when < 6))), since = k => k in shown && shown[k] <= clock ? Math.min(300, clock - shown[k]) : 300, top = (list, score) => list.map(x => [score(x), x]).sort((a, b) => b[0] - a[0])[0]?.[1];
     if (clock < lastHigh) lastHigh = -99;   // after Start over
     const wait = clock - lastHigh, thirst = Math.min(1.2, wait / 75), of = q => top(now.filter(e => e.who[0] === q || e.who[1] === q), e => e.impact - e.when / 60);
     let story = null, who = null, view = null, low = false;
@@ -2481,7 +2537,7 @@ function start(saved) {
     enterMode(view ? 'overview' : 'follow', true); state.spot = WATCH;
     if (view) { view.set(); const v = views.overview; place = {age: 0, at: view.at, stay: (low ? 10.5 : 8) + Math.random() * 3, touched: -9, was: [v.az, v.pol, v.zoom, v.px, v.pz].join()}; return; }
     const aim = high ? Math.max(6.5, Math.min(9, story.when + 2)) : 0;
-    chooseScene({last: before, ...(high ? {aim, max: aim + 1, near: 1.8, grow: [1, 1.15], show: story.spots} : upNow.level === 'low' ? {aim: 13, near: .4, grow: [1.5, 2.2]} : {aim: 9.5, max: 12})});
+    chooseScene({last: before, ...(high ? {aim, max: 20, near: 1.8, grow: [1, 1.15], show: story.spots} : upNow.level === 'low' ? {aim: 13, near: .4, grow: [1.5, 2.2]} : {aim: 9.5})});
   }
   // a place is worth showing while something moves there; the peaceful ones always are
   const PEACEFUL = ['The Lake', 'The Fox'];
@@ -2510,7 +2566,8 @@ function start(saved) {
     if (!state.running) return;
     place.age += dt;
     if (place.opening) { if (!pts.size && place.age >= place.stay && place.age - place.touched >= SCENE.min && (!trains.some(inShed) || state.park && place.age > 60)) { if (state.park) change(nextChange, nextUp); else toRed(); } return; }
-    if (!pts.size && (place.age >= place.stay || lull(dt)) && place.age - place.touched >= SCENE.min) change(nextChange, nextUp);
+    const more = place.at && !PEACEFUL.includes(lastUp) && place.age < SCENE.long && place.age >= place.stay && soon(3.5);   // whatever is passing through finishes first
+    if (!pts.size && (place.age >= place.stay && !more || lull(dt)) && place.age - place.touched >= SCENE.min) change(nextChange, nextUp);
   }
   // in Watch the controls and the pointer go away once nobody has touched anything for a while, and come back at any movement
   const QUIET = 3000; let idleFrom = null, wasWatching = false, lock = null, mx, my;
@@ -2691,8 +2748,16 @@ function start(saved) {
     VIEWS.push({label: 'Follow · ' + r.name, go: () => { state.spot = null; state.ride = r.idx; setMode('follow'); }});
     if (CABS) VIEWS.push({label: 'Cab · ' + r.name, go: () => { state.spot = null; state.ride = r.idx; setMode('cab'); }});
   });
-  // station portraits: from across the track, a little to one side, looking at the building and its name board
-  for (const s of stationViews) { const a = s.name === 'East End' ? -.6 : .35, dx = -s.nx * Math.cos(a) + s.tx * Math.sin(a), dz = -s.nz * Math.cos(a) + s.tz * Math.sin(a); const dep = s.name === 'Depot'; VIEWS.push(spotView(s.name + (s.name.includes('Halt') || dep ? '' : ' station'), s.x, s.z, dx, dz, dep ? 10 : 6.2, dep ? 1.12 : 1.22, .6)); VIEWS[VIEWS.length - 1].inWatch = !dep; }
+  // station portraits: from across the track, a little to one side, looking at the building and its name. The first of these places where
+  // nothing covers the name is used, which can depend on the shape of the window
+  for (const s of stationViews) {
+    const dep = s.name === 'Depot', a0 = .35, r = dep ? 10 : portrait ? 8 : 6.2;
+    const tries = dep ? [[a0, 1.12]] : s.name === 'East End' ? [[.6, .9], [-.6, .9], [.9, 1.1]] : [[a0, 1.22], [a0, 1.28], [.5, .88], [-.5, .88], [.3, .78], [.1, 1.2]];
+    const angles = tries.map(([a, pol]) => spotView(s.name + (s.name.includes('Halt') || dep ? '' : ' station'), s.x, s.z, -s.nx * Math.cos(a) + s.tx * Math.sin(a), -s.nz * Math.cos(a) + s.tz * Math.sin(a), r, pol, .6)), v = angles[0], {overview} = state.views;
+    const sets = angles.map(q => q.set), trouble = () => { const o = overview; probe.copy(camera, false); lookFrom(probe, new THREE.Vector3(target.x + o.px, target.y + o.py, target.z + o.pz), o.az, o.pol, baseR * o.zoom); return signTrouble(probe); };
+    v.set = () => { let best = 0, low = 9; for (let k = 0; k < sets.length && low > 0; k++) { sets[k](); const t = trouble(); if (t < low) { low = t; best = k; } } sets[best](); };
+    v.inWatch = !dep; VIEWS.push(v);
+  }
   VIEWS.push(
     spotView('The Stones', 0, 3.3, .55, .84, 4.6, 1.18, .35),
     spotView('The Lake', 6.5, -31, 0, -1, 15, 1.12, 0),
@@ -2870,6 +2935,7 @@ function start(saved) {
   { const b = document.getElementById('startOver'); let asked = 0; const ask = on => { clearTimeout(asked); asked = on ? setTimeout(() => ask(false), 3000) : 0; b.textContent = on ? 'Sure?' : 'Start over'; };
     b.onclick = () => { if (!asked) { ask(true); return; } ask(false); restore(JSON.parse(fresh)); opening(); keepNow(); }; }
 
+  solids = findSolids(); boards = findBoards();   // now, not in the middle of the first change of scene
   let diagT = 0;
   let last = performance.now();
   function loop(now) {

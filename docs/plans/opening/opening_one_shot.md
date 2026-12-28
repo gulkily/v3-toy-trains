@@ -1,6 +1,6 @@
 Cycle: opening; Mode: one-shot; Record/index: [this record](./opening_one_shot.md) · [plans index](../README.md) · [checklist](../town_life_checklist.md) item 24
 Debug mode: disabled
-Status: built and checked 2026-12-28; awaiting merge
+Status: merged 2026-12-28, PR #26
 
 ## Original request
 
