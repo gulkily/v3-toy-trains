@@ -1595,10 +1595,10 @@ function start(saved) {
   }
   // the later roads clear only the plants in their way
   for (const V of Object.values(verges)) V.plants = V.plants.filter(({x, z}) => laterRoadPts.every(p => Math.hypot(p.x - x, p.z - z) > RW / 2 + .6));
-  // the footpath from the church door, over the lake line and along the shore to the jetty; it clears plants the same way
-  const footpath = curveOf([[21.42, -19.72], [21.4, -19.2], [20.9, -18.65], [19.7, -18.4], [18.4, -18.8], [17.4, -20], [16.85, -21.6], [16.5, -23.2], [15.7, -24.5], [14.7, -25.6], [13.1, -26.1], [11, -26.05], [8.6, -25.95], [7, -26.1], [6.5, -26.65]]);
+  // the footpath from the church door to the picnic tables; it clears plants the same way
+  const CHURCH = [41.7, 5.2, -1], footpath = curveOf([[40.5, 5.93], [40.02, 5.7], [39.72, 4.7], [39.75, 3.4], [39.95, 2.2], [40, 1.2], [40.2, .2], [40.45, -.7]]);
   const footPts = footpath.getSpacedPoints(400);
-  for (const V of Object.values(verges)) V.plants = V.plants.filter(({x, z}) => footPts.every(p => Math.hypot(p.x - x, p.z - z) > .24));
+  for (const V of Object.values(verges)) V.plants = V.plants.filter(({x, z}) => Math.hypot(x - CHURCH[0], z - CHURCH[1]) > 1.6 && footPts.every(p => Math.hypot(p.x - x, p.z - z) > .24));
   // each plant gets its place in the grouped meshes; `up` and `open` say how far it has grown
   const vergeMesh = {}, vergeList = {stem: [], tuft: [], head: []};
   for (const V of Object.values(verges)) for (const p of V.plants) { p.at = {}; const [a, b, c, d] = p.turn, put = (kind, o) => { p.at[kind] = vergeList[kind].length; vergeList[kind].push({...p, ...o}); };
@@ -1838,35 +1838,41 @@ function start(saved) {
     many(g, slab(.78, .025, .095), woodM, [-.105, 0, .105].map(dz => [0, .3, dz]), true); many(g, slab(.78, .025, .12), woodM, [-.31, .31].map(dz => [0, .17, dz]), true);
     [-.27, .27].forEach(dx => { put(g, box(.035, .025, .66, darkWoodM), dx, .15, 0); [-1, 1].forEach(sg => put(g, box(.035, .35, .035, darkWoodM), dx, .15, sg * .15, -sg * .5)); }); }
 
-  { // the Church: white boards and a bell tower among the trees, looking over the lake
-    const W = 1.4, D = 2.1, H = .95, rise = .72, tz = D / 2 + .22, tw = .66, front = tz + tw / 2, g = homeAt(21.2, -21.75, .16), wallM = mat(0xf7f3e8, {emissive: 0x35332c}), rf = mat(0x47525c), bellM = mat(0xc79a3a, {roughness: .35, metalness: .6}), doorM = mat(0x7d3b2b);
-    put(g, box(W + .16, .12, D + .16, stoneM), 0, .06, 0); put(g, box(tw + .14, .12, tw + .12, stoneM), 0, .06, tz); put(g, box(.62, .06, .24, stoneM), 0, .03, front + .16);
-    put(g, box(W, H, D, wallM), 0, .12 + H / 2, 0);
-    const gable = new THREE.Shape([[-W / 2, 0], [W / 2, 0], [0, rise]].map(([a, b]) => new THREE.Vector2(a, b))), gg = new THREE.ExtrudeGeometry(gable, {depth: D, bevelEnabled: false}); gg.translate(0, .12 + H, -D / 2); put(g, new THREE.Mesh(gg, wallM), 0, 0, 0);
-    const a = Math.atan2(rise, W / 2), len = Math.hypot(rise, W / 2) + .14; [-1, 1].forEach(sg => put(g, box(len, .05, D + .2, rf), sg * (W / 4 + .035), .12 + H + rise / 2 + .005, 0, 0, 0, -sg * a)); put(g, box(.09, .05, D + .22, rf), 0, .12 + H + rise + .035, 0);
-    many(g, slab(.004, .008, D), mat(0xd8d2c2), [-1, 1].flatMap(sg => [1, 2, 3, 4, 5, 6, 7].map(i => [sg * (W / 2 + .001), .12 + i * .118, 0])));
-    // arched windows down each side, a round one at the back, and one on the tower over the door
+  { // the Church, on the lawn by the East End Store: a bell tower with a spire, and an eight-sided hall under a dome, for everyone. It carries no symbol of any faith
+    const g = homeAt(...CHURCH), wallM = mat(0xf7f3e8, {emissive: 0x35332c}), rf = mat(0x47525c), copper = mat(0x5fa58c, {roughness: .55, metalness: .15}), gold = mat(0xd9aa3c, {roughness: .3, metalness: .6}), doorM = mat(0x7d3b2b);
     const arch = (w, h, d) => { const q = new THREE.Shape(); q.moveTo(-w / 2, 0); q.lineTo(w / 2, 0); q.lineTo(w / 2, h - w / 2); q.absarc(0, h - w / 2, w / 2, 0, Math.PI, false); q.lineTo(-w / 2, 0); return new THREE.ExtrudeGeometry(q, {depth: d, bevelEnabled: false, curveSegments: 8}); };
-    const side = [-1, 1].flatMap(sg => [-.68, 0, .68].map(z => [sg * W / 2, .36, z, sg * Math.PI / 2])), PANE = [0x3f6f9a, 0xb5482f, 0x3f7a55];
-    many(g, arch(.3, .6, .02), trimM, side); PANE.forEach((c, i) => many(g, arch(.22, .52, .03), mat(c, {roughness: .25}), side.filter((_, k) => k % 3 === i).map(([x, y, z, r]) => [x, y + .04, z, r])));
-    const round = (x, y, z, r, ry) => { put(g, new THREE.Mesh(new THREE.CylinderGeometry(r + .04, r + .04, .03, 20).rotateX(Math.PI / 2), trimM), x, y, z, 0, ry); put(g, new THREE.Mesh(new THREE.CylinderGeometry(r, r, .05, 20).rotateX(Math.PI / 2), mat(PANE[0], {roughness: .25})), x, y, z, 0, ry); };
-    round(0, .12 + H + .12, -D / 2, .17, 0);
-    // the tower: the door, an open belfry with its bell, and the steeple
-    const top = 1.95; put(g, box(tw, top - .12, tw, wallM), 0, .12 + (top - .12) / 2, tz); put(g, box(tw + .1, .06, tw + .1, trimM), 0, top + .03, tz);
-    many(g, arch(.4, .68, .02), trimM, [[0, .12, front]]); many(g, arch(.32, .62, .035), doorM, [[0, .12, front]]); put(g, box(.012, .5, .01, darkWoodM), 0, .38, front + .038); round(0, 1.2, front, .13, 0);
-    many(g, arch(.2, .42, .02), trimM, [[tw / 2, 1.2, tz, Math.PI / 2], [-tw / 2, 1.2, tz, -Math.PI / 2]]); many(g, arch(.14, .36, .03), glassM, [[tw / 2, 1.23, tz, Math.PI / 2], [-tw / 2, 1.23, tz, -Math.PI / 2]]);
-    const bh = .46, by = top + .06, e = tw / 2 - .05; many(g, slab(.09, bh, .09), wallM, [[-e, by + bh / 2, tz - e], [e, by + bh / 2, tz - e], [-e, by + bh / 2, tz + e], [e, by + bh / 2, tz + e]], true);
-    put(g, box(tw - .1, .035, .035, darkWoodM), 0, by + bh - .06, tz); const bell = new THREE.LatheGeometry([[0, .2], [.05, .195], [.075, .15], [.085, .07], [.125, .0], [.11, 0]].map(([x, y]) => new THREE.Vector2(x, y)), 16); bellM.side = THREE.DoubleSide; put(g, new THREE.Mesh(bell, bellM), 0, by + bh - .28, tz);
-    put(g, box(tw + .1, .06, tw + .1, trimM), 0, by + bh + .03, tz); put(g, new THREE.Mesh(new THREE.ConeGeometry((tw / 2 + .03) * Math.SQRT2, 1.15, 4), rf), 0, by + bh + .06 + .575, tz, 0, Math.PI / 4);
-    put(g, box(.03, .3, .03, bellM), 0, by + bh + 1.32, tz); put(g, box(.17, .03, .03, bellM), 0, by + bh + 1.37, tz);
-    bench(g, -.98, .75, -Math.PI / 2);
-    // the notice board by the path
-    [-.36, .36].forEach(x => put(g, box(.035, .5, .035, darkWoodM), .92 + x, .25, front + .1)); put(g, box(.76, .2, .025, darkWoodM), .92, .4, front + .1); put(g, new THREE.Mesh(new THREE.PlaneGeometry(.7, .131), new THREE.MeshBasicMaterial({map: sign('The Church')})), .92, .4, front + .115);
-    // the footpath, with boards between the rails where it crosses the line
-    const near = footPts.map(p => trackDist(p.x, p.z)), i0 = near.findIndex(d => d < .5), i1 = near.length - 1 - [...near].reverse().findIndex(d => d < .5), mid = near.indexOf(Math.min(...near));
-    [footPts.slice(0, i0 + 1), footPts.slice(i1)].forEach(P => ribbon(new THREE.CatmullRomCurve3(P.filter((_, i) => i % 6 === 0 || i === P.length - 1)), -.14, .14, .013, roadM.dirt));
-    const c = footPts[mid], near2 = trackPts.map(p => [Math.hypot(p.x - c.x, p.z - c.z), p]).sort((p, q) => p[0] - q[0]), t0 = near2[0][1], t1 = near2.find(([d, p]) => Math.hypot(p.x - t0.x, p.z - t0.z) > .1)[1], x = new THREE.Group(); x.position.set(t0.x, 0, t0.z); x.rotation.y = Math.atan2(t1.x - t0.x, t1.z - t0.z); scene.add(x);
-    [[-.4, .24], [0, .34], [.4, .24]].forEach(([dx, w]) => put(x, box(w, .1, .6, woodM), dx, .09, 0));
+    const GLASS = [0xc8452f, 0xe08a2e, 0xe3c23a, 0x4f9a4a, 0x2f8f94, 0x3b66b0, 0x5a4aa0, 0xa8477e].map(c => mat(c, {roughness: .25, emissive: c, emissiveIntensity: .18}));
+    // the hall: side 0 faces the front, where the porch is; the other seven each have a window in their own color and a small round one over it
+    const A = .86, H = .92, base = .1, R = A / Math.cos(Math.PI / 8), eight = (r, r2, h, m) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(r, r2, h, 8, 1).rotateY(Math.PI / 8), m); q.castShadow = q.receiveShadow = true; return q; };
+    const at = (i, x, y, d) => { const a = i * Math.PI / 4; return [d * Math.sin(a) + x * Math.cos(a), y, d * Math.cos(a) - x * Math.sin(a), a]; };
+    put(g, eight(R + .1, R + .1, base, stoneM), 0, base / 2, 0); put(g, eight(R, R, H, wallM), 0, base + H / 2, 0); put(g, eight(R + .09, R + .09, .07, trimM), 0, base + H + .035, 0);
+    const sides = [1, 2, 3, 4, 5, 6, 7]; many(g, arch(.36, .56, .02), trimM, sides.map(i => at(i, 0, base + .1, A)));
+    const disc = (r, d, m) => new THREE.Mesh(new THREE.CylinderGeometry(r, r, d, 24).rotateX(Math.PI / 2), m);
+    sides.forEach(i => { many(g, arch(.27, .47, .035), GLASS[i], [at(i, 0, base + .145, A)]); const [x, y, z, a] = at(i, 0, base + .79, A);
+      put(g, disc(.1, .03, trimM), x, y, z, 0, a); put(g, disc(.068, .05, GLASS[(i + 4) % 8]), x, y, z, 0, a); });
+    put(g, eight(.7, .84, .1, rf), 0, base + H + .12, 0); const drum = cyl(.6, .16, wallM, 32); put(g, drum, 0, base + H + .25, 0); many(g, slab(.1, .1, .02), glassM, Array.from({length: 16}, (_, i) => { const a = i * Math.PI / 8; return [.6 * Math.sin(a), base + H + .25, .6 * Math.cos(a), a]; }));
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(.65, 32, 14, 0, Math.PI * 2, 0, Math.PI / 2), copper); dome.scale.y = .92; dome.castShadow = true; put(g, dome, 0, base + H + .33, 0); put(g, cyl(.67, .03, trimM, 32), 0, base + H + .335, 0);
+    put(g, cyl(.03, .12, gold, 10), 0, base + H + .97, 0); put(g, new THREE.Mesh(new THREE.SphereGeometry(.065, 14, 10), gold), 0, base + H + 1.06, 0);
+
+    // the porch: a gable with a rose window over the door
+    const pw = .74, pd = .5, ph = .74, rise = .42, front = A + pd - .06; put(g, box(pw + .12, base, pd + .1, stoneM), 0, base / 2, front - pd / 2); put(g, box(.6, .05, .2, stoneM), 0, .025, front + .14);
+    put(g, box(pw, ph, pd, wallM), 0, base + ph / 2, front - pd / 2); const gable = new THREE.ExtrudeGeometry(new THREE.Shape([[-pw / 2, 0], [pw / 2, 0], [0, rise]].map(([a, b]) => new THREE.Vector2(a, b))), {depth: pd, bevelEnabled: false}); put(g, new THREE.Mesh(gable, wallM), 0, base + ph, front - pd);
+    const slope = Math.atan2(rise, pw / 2); [-1, 1].forEach(sg => put(g, box(Math.hypot(rise, pw / 2) + .1, .045, pd + .1, rf), sg * (pw / 4 + .03), base + ph + rise / 2, front - pd / 2 + .03, 0, 0, -sg * slope));
+    many(g, arch(.42, .58, .02), trimM, [[0, base, front]]); many(g, arch(.33, .52, .035), doorM, [[0, base, front]]); put(g, box(.012, .44, .01, darkWoodM), 0, base + .24, front + .038);
+    const ry = base + ph + .06; put(g, disc(.165, .02, trimM), 0, ry, front + .01);
+    GLASS.forEach((m, i) => { const a = i * Math.PI / 4; put(g, disc(.044, .03, m), .098 * Math.sin(a), ry + .098 * Math.cos(a), front + .015); }); put(g, disc(.045, .032, gold), 0, ry, front + .015);
+
+    // the tower: an open belfry with its bell, and the spire
+    const tx = -.8, tz = .7, tw = .5, top = 1.72; put(g, box(tw + .12, base, tw + .12, stoneM), tx, base / 2, tz); put(g, box(tw, top - base, tw, wallM), tx, base + (top - base) / 2, tz); put(g, box(tw + .09, .055, tw + .09, trimM), tx, top + .027, tz);
+    many(g, arch(.18, .5, .02), trimM, [[tx, .95, tz + tw / 2], [tx - tw / 2, .95, tz, -Math.PI / 2]]); many(g, arch(.12, .43, .035), GLASS[5], [[tx, .985, tz + tw / 2], [tx - tw / 2, .985, tz, -Math.PI / 2]]);
+    const bh = .44, by = top + .055, e = tw / 2 - .045; many(g, slab(.08, bh, .08), wallM, [[-e, -e], [e, -e], [-e, e], [e, e]].map(([x, z]) => [tx + x, by + bh / 2, tz + z]), true); put(g, box(tw - .08, .03, .03, darkWoodM), tx, by + bh - .05, tz);
+    const bellM = gold.clone(); bellM.side = THREE.DoubleSide; put(g, new THREE.Mesh(new THREE.LatheGeometry([[0, .2], [.05, .195], [.075, .15], [.085, .07], [.125, .0], [.11, 0]].map(([x, y]) => new THREE.Vector2(x, y)), 16), bellM), tx, by + bh - .27, tz);
+    put(g, box(tw + .09, .055, tw + .09, trimM), tx, by + bh + .027, tz); const spire = new THREE.Mesh(new THREE.ConeGeometry((tw / 2 + .03) * Math.SQRT2, 1.05, 4), rf); spire.castShadow = true; put(g, spire, tx, by + bh + .055 + .525, tz, 0, Math.PI / 4);
+    put(g, cyl(.018, .16, gold, 8), tx, by + bh + 1.14, tz); put(g, new THREE.Mesh(new THREE.SphereGeometry(.05, 14, 10), gold), tx, by + bh + 1.24, tz);
+
+    bench(g, 1.05, -.15, Math.PI / 2);   // looks out over the line
+    // the footpath
+    ribbon(new THREE.CatmullRomCurve3(footPts.filter((_, i) => i % 6 === 0 || i === footPts.length - 1)), -.14, .14, .013, roadM.dirt);
   }
 
   // distance from a point along the track, following the switches as set, to the first train in the way (or Infinity)
@@ -2648,7 +2654,7 @@ function start(saved) {
     spotView('The Apartments', 31.3, 5.6, .7, .71, 11, 1.08, .6),
     spotView('Ranger\'s Cabin', -11.4, -26.4, .72, .69, 7.5, 1.17, .35),
     spotView('The Fox', -6.4, -27.2, -.35, .95, 9.5, .95, .1),
-    spotView('The Church', 20.4, -21.6, .62, .78, 11, 1.18, 1.15),
+    spotView('The Church', 41.3, 5.2, -.2, .98, 10, 1.2, 1.25),
     spotView(UNDER.name, -1.8, -1.2, .12, 1, 9.5, 2.2, 0));
   const stepView = dir => { const i = VIEWS.findIndex(v => v.label === viewLabel()); VIEWS[((i < 0 ? 0 : i + dir) + VIEWS.length) % VIEWS.length].go(); syncRide(); };
   vName.onclick = () => stepView(1);
