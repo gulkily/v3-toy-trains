@@ -79,7 +79,7 @@ Read at `06e2a43` (main) and `cc4c20b` (`feat/pollinator_plants`). Each item re-
 - [x] **24. `opening`** (one-shot; merged 2026-12-28, PR #26) — a first visit opens on the Overview and flies down to Red, then Watch; every Watch scene has something moving, and transitions don't pause it. [Record](./opening/opening_one_shot.md)
 - [x] **25. `clear_signs`** (one-shot; built 2026-12-28, awaiting merge) — the camera keeps station names clear, and scenes last up to a minute where there is something to follow. [Record](./clear_signs/clear_signs_one_shot.md)
 - [x] **26. `wild_seeds`** (one-shot; built 2026-12-28, awaiting merge) — the sown seeds look like wildflower seed, not sparks. [Record](./wild_seeds/wild_seeds_one_shot.md)
-- [ ] **27. `flower_growth`** (one-shot with approval; plan awaiting approval) — when and how the sown flowers grow: stages, and kinds that take turns. [Plan](./flower_growth/flower_growth_one_shot.md)
+- [ ] **27. `flower_growth`** (one-shot with approval; plan awaiting approval) — flowers that grow quickly, drop several seeds each and spread over the open ground. [Plan](./flower_growth/flower_growth_one_shot.md)
 - MVP line: items 1–2. Items 3–16 are candidates, not commitments.
 
 ## Decisions so far
