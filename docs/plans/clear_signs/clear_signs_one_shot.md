@@ -1,6 +1,6 @@
 Cycle: clear_signs; Mode: one-shot; Record/index: [this record](./clear_signs_one_shot.md) · [plans index](../README.md) · [checklist](../town_life_checklist.md) item 25
 Debug mode: disabled
-Status: built and checked 2026-12-28; awaiting merge
+Status: merged 2026-12-28, with PR #28
 
 ## Original request
 

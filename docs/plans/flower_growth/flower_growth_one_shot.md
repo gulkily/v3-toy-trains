@@ -1,6 +1,6 @@
 Cycle: flower_growth; Mode: one-shot with approval; Record/index: [this record](./flower_growth_one_shot.md) · [plans index](../README.md) · [checklist](../town_life_checklist.md) item 27
 Debug mode: disabled
-Status: approved by Ilya 2026-12-28 ("approved"); next: build
+Status: approved, built and checked 2026-12-28; awaiting merge
 
 ## Original request
 
@@ -76,5 +76,34 @@ Not included: seasons, bees, wind, new places to sow.
 ## Question
 
 "About a fifth of the open ground in flower once it settles." Fuller, or sparser?
+
+## Built and checked
+
+An hour, running the page itself:
+
+| Minutes | Plants | Growable ground with flowers open |
+| --- | --- | --- |
+| When the page opens | about 690 | |
+| 5 | 2,900 | 9% |
+| 10 | 4,700 | 26% |
+| 20 | 5,600 | 38% |
+| 60 | 5,550 | 40% |
+
+- Eight simulated hours: the number stays between 5,600 and 5,800, and every kind between 580 and 1,550.
+- No plant stands closer to a rail than .6. Pause stops the growth. Start over goes back to the first patches.
+- A reload brings back the same plants, down to their height. A layout kept by the page before this one still opens, with flowers where it had sown.
+- The kept layout is about 70 KB at the peak; v3 allows 256.
+- An hour of driving is identical to `main`. `./v3 toys check` passes.
+- Speed, on a machine with no graphics card: the same as `main` when the page opens; at the peak a frame takes 13% longer than `main` with every verge in flower. The aim was 10%. The page opens about 50 to 100 ms later.
+
+Different from the plan:
+
+- **Limit by crowding, not by the total.** With one limit for the whole town, a small patch shrank whenever others did well. Now the more plants there are, the less crowding a new seed bears, so flowers always move on to open ground.
+- It fills more ground than a fifth, thinner in each place. `GROW.thin` and `GROW.fill` set how full it gets.
+- There are about 50,000 spots, not 26,500, so plants can stand closer together.
+- A flower blooms again after it has dropped its seed. Otherwise most of the town would be brown seed heads.
+- The first patch by the East End moved, because the Church stands where it was.
+
+Limits: a flower that lands behind a building or under a tree's edge may be hard to see. The five meadows keep their older, rounder flowers. Not tried on a real phone.
 
 *— Claude · 2026-12-28 UTC · Model: claude-opus-5-6*
