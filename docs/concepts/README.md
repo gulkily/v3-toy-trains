@@ -69,6 +69,9 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 - Highs and lows: a high moment (impact .75 and up) gets a closer, shorter scene with everyone involved in it, at most one every 35 seconds. The longer since the last one, the more a high counts. Calm scenes are wider and longer.
 - A vehicle not seen for a few minutes gets its turn, whatever it is doing.
 - The controls and the pointer go away after 3 seconds. They stay while paused, while the pointer is on them, or while one has keyboard focus. The picture fills the window all along, so nothing jumps when they come back.
+- Every scene needs something moving in it from the start (`action`, `busy`, `setsOff`), and ends soon after everything in it has stopped (`lull`). `PEACEFUL` places, the Lake and the Fox, are exempt.
+- The opening (`opening`, `toRed`) is Watch's first scene on a first visit and after Start over. It is not repeated for a kept layout.
+- A change of scene draws both pictures live until the old one has gone (`leaving`). Scenes on the same vehicle change only by dissolve or wipe.
 - `state.spot` is `Watch` all the while, whatever is in the picture; anything that changes it leaves Watch.
 - To change what counts as interesting, change the impacts in `stories`. It must only read the layout: check that an hour of driving stays the same.
 - Source: `stories`, `nextUp`, `watchPlace`, `tickWatch`, `WATCHED`.
