@@ -1,6 +1,6 @@
 Cycle: flower_growth; Mode: one-shot with approval; Record/index: [this record](./flower_growth_one_shot.md) · [plans index](../README.md) · [checklist](../town_life_checklist.md) item 27
 Debug mode: disabled
-Status: approved, built and checked 2026-12-28; awaiting merge
+Status: merged 2026-12-28, PR #29
 
 ## Original request
 
