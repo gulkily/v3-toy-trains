@@ -2,6 +2,7 @@
 
 Railspike cycles for the Ringhallow train set, newest first.
 
+- [pickup_stop](./pickup_stop/pickup_stop_one_shot.md): trains stop to raise or lower the pickup arm. One-shot, 2026-12-29; in progress.
 - [toy_picture](./toy_picture/toy_picture_one_shot.md): the train set gives a v3 site a picture of the town, for the Attach screenshot checkbox. One-shot with approval, 2026-12-29; awaiting merge.
 - [repeatable_run](./repeatable_run/repeatable_run_one_shot.md): a first visit plays the same hour every time. One-shot with approval, 2026-12-28 (approved the same day); built, PR #33, awaiting merge.
 - [flower_growth](./flower_growth/flower_growth_one_shot.md): flowers that grow fast, drop their own seed and spread. One-shot with approval, 2026-12-28; awaiting merge.
