@@ -36,3 +36,17 @@ The repo has no tests. The checks below were run with scripts kept outside the r
   - Top-down screenshot of the shed: no train shows, the roof and charger are on the table.
 - Notes:
   - The opening measures "out of the depot building" against the shed's size, so it follows the longer shed with no change.
+
+## Stage 3 - Turnout parts
+
+- Changes:
+  - A list of the nine east-table turnouts (`LAYOUT.turnouts`): the toe, the way it faces, and the branch.
+  - At each one: a tie bar and its machine at the toe, a frog where the inner rails cross, and a check rail inside each outer rail.
+  - On the east table, a sleeper that would lie at an angle on another track's bed is left out, and the nearest one is lengthened instead.
+- Verification:
+  - Close top-down screenshots of the three turnouts by the bridge, the two where the lead leaves and returns, and the back ladder. No page error.
+  - Draw calls rose from 3088 to 3215 (4%). Frame time in the test browser did not rise (13.0 ms before, 12.3 ms after).
+- Notes:
+  - `LAYOUT.turnouts` is the one new equivalent named in Step 3. It repeats four toe positions that the piece lists also fix; a comment says so.
+  - The other tables' junctions are not changed.
+  - A few sleepers still meet at an angle close to the frogs where a curve joins a straight.

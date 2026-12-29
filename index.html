@@ -222,6 +222,19 @@ const LAYOUT = {
       [['arc',3.5,30],['straight',0.1243556],['arc',3.5,-30],['straight',2.392305],['arc',4.5,90],['straight',13.2],['arc',4.5,90],['straight',2.392305],['arc',3.5,-30],['straight',0.1243556],['arc',3.5,30]],
       [['straight',6],['arc',5.5,90],['straight',13.2],['arc',5.5,90],['straight',6]]],
     shed:{x:50.2, z:0, w:3.2, d:9.5}},
+  // the nine turnouts on the east table, for drawing their parts. `at` is the toe (the single end), `h` the way the turnout faces
+  // from there in degrees, `branch` the diverging route's pieces. The main route runs straight on unless `main` gives its pieces.
+  turnouts: [
+    {at:[32.5,0], h:0, main:[['arc',3.5,-90]], branch:[['arc',3.5,90]]},   // the balloon's own points, at the bridge end
+    {at:[36,-3.5], h:90, branch:[['arc',3.5,90]]},    // the turn-back joins the back leg
+    {at:[36,-5.5], h:-90, branch:[['arc',3.5,90]]},   // the depot lead leaves the back leg
+    {at:[39.7,-12.1], h:0, branch:[['arc',3.5,30],['straight',2.5]]},   // back ladder: road 3 straight on
+    {at:[41.557695,-11.568911], h:30, branch:[['arc',3.5,-30],['straight',2.5]]},   // back ladder: road 1 straight on, road 2 off
+    {at:[41.557695,11.568911], h:-30, branch:[['arc',3.5,30],['straight',2.5]]},    // front ladder
+    {at:[39.7,12.1], h:0, branch:[['arc',3.5,-30],['straight',2.5]]},   // front ladder
+    {at:[36,5.5], h:90, branch:[['arc',3.5,-90]]},    // the depot lead rejoins the front leg
+    {at:[36,3.5], h:-90, branch:[['arc',3.5,-90]]}    // the turn-back leaves the front leg
+  ],
   tables: [{cx:2, cz:0, w:42, d:24}, {cx:40.25, cz:0, w:24.5, d:27}, {cx:2, cz:-29.5, w:42, d:24}],   // main board; the east one, past a gap from x=23 to 28, bigger for the depot; the lake table behind, as big as the main one, past a gap from z=-12 to -17.5
   bridge: {x1:22.6, x2:28.4, halfW:.95},
   lakeBridge: {x:6.5, z1:-11.6, z2:-17.9, halfW:.95},
@@ -492,6 +505,11 @@ function start(saved) {
         const dx = p.x - o.p.x, dz = p.z - o.p.z, along = Math.abs(dx * o.tg.x + dz * o.tg.z), side = dx * o.tg.z - dz * o.tg.x;
         if (along < best && Math.abs(side) < TIE.len && Math.abs(tg.dot(o.tg)) > .85 && !(o.seg === seg && s - o.s < 2)) { under = o; best = along; under.side = side; }
       }
+      // on the east table, a sleeper that would lie on another track's bed at an angle (inside a turnout) is left out, and the
+      // nearest one already there is lengthened to reach under it, so no two sleepers cross
+      if (!under && p.x > LAYOUT.tables[1].cx - LAYOUT.tables[1].w / 2) { let near = .5;
+        for (const o of sleepers) { const dx = p.x - o.p.x, dz = p.z - o.p.z, dist = Math.hypot(dx, dz);
+          if (dist < near && !(o.seg === seg && s - o.s < 2)) { under = o; near = dist; under.side = dx * o.tg.z - dz * o.tg.x; } } }
       if (under) { under.lo = Math.min(under.lo, under.side - TIE.len / 2); under.hi = Math.max(under.hi, under.side + TIE.len / 2); }
       else sleepers.push({p, tg, seg, s, lo: -TIE.len / 2, hi: TIE.len / 2});
     }
@@ -502,6 +520,26 @@ function start(saved) {
     sleepers.forEach(({p, tg, lo, hi}, i) => { const mid = (lo + hi) / 2;
       dummy.position.set(p.x + tg.z * mid, .07, p.z - tg.x * mid); dummy.rotation.set(0, Math.atan2(tg.x, tg.z), 0); dummy.scale.x = (hi - lo) / TIE.len; dummy.updateMatrix(); ties.setMatrixAt(i, dummy.matrix); });
     ties.receiveShadow = true; scene.add(ties); }
+
+  // turnout parts: a tie bar and its machine at the toe, a frog where the two inner rails cross, and a check rail inside each
+  // outer rail opposite the frog
+  { const frogM = mat(0x8a8e94, {metalness:.7, roughness:.4}), barM = mat(0x25282c), boxM = mat(0x3a3f45);
+    const right = tg => new THREE.Vector3(-tg.z, 0, tg.x), yaw = tg => Math.atan2(tg.x, tg.z);
+    for (const t of LAYOUT.turnouts) {
+      const p0 = v3(t.at), h = t.h * Math.PI / 180, A = layPieces(p0, h, t.main || [['straight', 4]]), B = layPieces(p0, h, t.branch), LA = A.getLength(), LB = B.getLength();
+      const at = (c, L, d) => c.getPointAt(Math.min(1, d / L)), tgt = (c, L, d) => c.getTangentAt(Math.min(1, d / L));
+      const side = Math.sign(right(tgt(A, LA, 1.2)).dot(at(B, LB, 1.2).sub(at(A, LA, 1.2)))) || 1;   // which side of the main route the branch leaves on
+      let d = .4; while (d < 3.4 && at(A, LA, d).distanceTo(at(B, LB, d)) < .44) d += .02;   // the inner rails cross where the routes are one gauge apart
+      const ta = tgt(A, LA, d), tb = tgt(B, LB, d), fa = at(A, LA, d).addScaledVector(right(ta), side * .22), fb = at(B, LB, d).addScaledVector(right(tb), -side * .22);
+      const dir = ta.clone().add(tb).normalize(), nose = fa.lerp(fb, .5);
+      const frog = box(.1, .05, .62, frogM); frog.position.copy(nose).addScaledVector(dir, .22).setY(.15); frog.rotation.y = yaw(dir); scene.add(frog);
+      const plate = box(.36, .02, .9, barM); plate.position.copy(nose).addScaledVector(dir, .1).setY(.105); plate.rotation.y = yaw(dir); scene.add(plate);
+      for (const [c, L, tg, sg] of [[A, LA, ta, -side], [B, LB, tb, side]]) { const r = box(.03, .05, .85, steel); r.position.copy(at(c, L, d)).addScaledVector(right(tg), sg * .15).setY(.135); r.rotation.y = yaw(tg); scene.add(r); }
+      const t0 = tgt(A, LA, .15), q = at(A, LA, .15);
+      const bar = box(.95, .03, .05, barM); bar.position.copy(q).addScaledVector(right(t0), -side * .2).setY(.1); bar.rotation.y = yaw(t0); scene.add(bar);
+      const motor = box(.2, .16, .34, boxM); motor.position.copy(q).addScaledVector(right(t0), -side * .66).setY(.08); motor.rotation.y = yaw(t0); scene.add(motor);
+    }
+  }
 
   // switch stands: a post with a lamp on the side away from the crossover; green = through, amber = cross
   const hitTargets = [];
