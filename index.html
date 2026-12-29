@@ -903,12 +903,13 @@ function start(saved) {
   // the depot: a stop on each road under an open engine shed
   { const {x, z, w, d} = D.shed, shed = new THREE.Group(), postM = mat(0x3a3f45), roofM = mat(D.roof);
     { const nx = x - 40.25, nz = z, l = Math.hypot(nx, nz) || 1; stationViews.push({name: 'Depot', x, z, nx: nx / l, nz: nz / l, tx: -nz / l, tz: nx / l}); }
-    depotRoads.forEach(r => { const S = segs[r.id], u = nearestU(S.curve, [x - w / 2 + .6 + (r.road - 1) * D.spacing, z]);
-      stops.push({name: D.name, depot: true, seg: r.id, s: Math.min(u * S.len + STOP_AHEAD, S.len - .5)}); });
+    // each road's stopping place is just inside the end the trains leave by, so the longest train stands wholly under the roof
+    depotRoads.forEach(r => { const S = segs[r.id], u = nearestU(S.curve, [x - w / 2 + .6 + (r.road - 1) * D.spacing, z + d / 2 - 1.4]);
+      stops.push({name: D.name, depot: true, seg: r.id, s: u * S.len}); });
     // a charging post on the outside of the edge road, just past the shed wall, with its cable over to the loco's stopping place
     { const st = stops.find(q => q.seg === chargeRoad.id), S = segs[chargeRoad.id], p = S.curve.getPointAt(st.s / S.len), tg = S.curve.getTangentAt(st.s / S.len);
       const out = new THREE.Vector3().crossVectors(up, tg).normalize(); if (out.x < 0) out.negate();
-      const at = p.clone().addScaledVector(tg, -.55), base = at.clone().addScaledVector(out, 1.15);
+      const at = p.clone().addScaledVector(tg, -.55), base = at.clone().addScaledVector(out, .95);
       const cab = box(.32, .72, .42, mat(0x2f4a3a)); cab.position.set(base.x, .36, base.z); cab.rotation.y = Math.atan2(tg.x, tg.z); scene.add(cab);
       const lampM = new THREE.MeshBasicMaterial({color: 0x333333}), lamp = new THREE.Mesh(new THREE.SphereGeometry(.07, 12, 8), lampM); lamp.position.set(base.x, .8, base.z); scene.add(lamp);
       const mast = cyl(.03, 1.5, mat(0x6d7178, {metalness:.5, roughness:.5}), 8); mast.position.set(base.x, .75, base.z); scene.add(mast);
@@ -931,7 +932,7 @@ function start(saved) {
       shed.add(hinge); gateLeaves.push(hinge);
     });
     shed.position.set(x, 0, z); scene.add(shed);
-    keepOut.push([x, z, Math.max(w, d) * .75]);
+    for (const pz of [-d / 3, 0, d / 3]) keepOut.push([x, z + pz, w * .75 + .6]);
   }
   // overhead line over the inner loop: masts on the inside of the loop, arms reaching over, a zigzag contact wire
   { const S = segs.inner, mp = S.curve.getSpacedPoints(80), mid = mp.reduce((m, q) => m.add(q), new THREE.Vector3()).divideScalar(mp.length);
@@ -1665,7 +1666,7 @@ function start(saved) {
     // the places the train doesn't sow
     const sowable = (x, z, q) => onTable(x, z, .3) && trackDist(x, z) > .62 && !onPlatform(x, z) && !onPad(x, z)
       && !nearRoad(x, z, RW / 2 + .6)   // roads, and a gap each side of a crossing so the pickup can see trains
-      && !near(yard, x, z, 1.3) && Math.hypot(x - D.shed.x, z - D.shed.z) > 4   // the depot yard
+      && !near(yard, x, z, 1.3) && (Math.abs(x - D.shed.x) > D.shed.w / 2 + 1 || Math.abs(z - D.shed.z) > D.shed.d / 2 + 1)   // the depot yard
       && ((x - K.x) / (K.rx + .65)) ** 2 + ((z - K.z) / (K.rz + .65)) ** 2 > 1   // the lake and its shore
       && !near(culverts, x, z, .95) && !(x > W.x[0] && x < W.x[1] && z > W.z[0] && z < W.z[1])
       && !(Math.hypot(q.x - M.x, q.z - M.z) < 3.8 && Math.hypot(x - M.x, z - M.z) < Math.hypot(q.x - M.x, q.z - M.z))   // the Stones' side of the bend
@@ -2391,7 +2392,7 @@ function start(saved) {
     for (const [x, z] of HOMES_AT.bees) oval(x, z, .9);
     for (const [id, at] of HOMES_AT.culverts) { const p = segs[id].curve.getPointAt(nearestU(segs[id].curve, at)); oval(p.x, p.z, .95); }
     oval(...HOMES_AT.fox, 1); oval(K.x, K.z, K.rx + .65, K.rz + .65); oval(6.5, 0, 2.15, 1.45); oval(-6, 0, 3.1, 2.4);   // the den, the lake, the pond, the hill
-    oval(M.x, M.z, 3.4); rect(...O.x, ...O.z); oval(D.shed.x, D.shed.z, 4); oval(CHURCH[0], CHURCH[1], 1.6); oval(LAYOUT.store.x, LAYOUT.store.z, 2.4);   // the Stones, the owl's grass, the depot, the Church, the Store
+    oval(M.x, M.z, 3.4); rect(...O.x, ...O.z); rect(D.shed.x - D.shed.w / 2 - 1, D.shed.x + D.shed.w / 2 + 1, D.shed.z - D.shed.d / 2 - 1, D.shed.z + D.shed.d / 2 + 1); oval(CHURCH[0], CHURCH[1], 1.6); oval(LAYOUT.store.x, LAYOUT.store.z, 2.4);   // the Stones, the owl's grass, the depot, the Church, the Store
     scene.updateMatrixWorld(); const moving = new Set([...trains.flatMap(t => t.cars), truck.g, underThings]), b = new THREE.Box3();
     const walk = o => { if (moving.has(o)) return;   // whatever stands on the ground, and the shade right under a tree
       if (o.isMesh && !o.isInstancedMesh && o.geometry.type !== 'TubeGeometry') { b.setFromObject(o); const w = b.max.x - b.min.x, d = b.max.z - b.min.z;

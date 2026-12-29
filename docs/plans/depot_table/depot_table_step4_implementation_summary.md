@@ -23,3 +23,16 @@ The repo has no tests. The checks below were run with scripts kept outside the r
   - Top-down screenshot checked.
 - Notes:
   - Each road is still one route from the Depot switch, so the switch, the free-road choice and Park all are unchanged.
+
+## Stage 2 - Every train under the shed
+
+- Changes:
+  - The shed is 9.5 long (it was 6.4).
+  - Each road's stopping place is near the end the trains leave by, so the longest train is centred under the roof.
+  - The charger stands 0.95 from Green's road (it was 1.15), so it stays on the table.
+  - The ground kept clear for the shed follows its new shape.
+- Verification:
+  - At the start, measured car by car: Red's cars span 7.8 and stand from 3.9 inside one end to 0.85 inside the other. Green and Service are shorter and stop at the same place. No part of any train is outside the roof.
+  - Top-down screenshot of the shed: no train shows, the roof and charger are on the table.
+- Notes:
+  - The opening measures "out of the depot building" against the shed's size, so it follows the longer shed with no change.
