@@ -1212,7 +1212,7 @@ function start(saved) {
     for (let i = 0; i < h.length; i++) { const end = i + 1 < h.length ? h[i+1].odo : tr.T.odo; if (h[i].seg === id && end > tail) return true; }
     return false;
   }
-  // the far side of the single-track bridge (the balloon, the depot loop and the depot roads) is one block: one train at a time
+  // the far side of the single-track bridge (the balloon, the turn-back and the depot roads) is one block: one train at a time
   // each single-track branch (the bridge to the east table, the lake line) is one block: one train at a time
   const blockIds = l => l.id === 'east' ? ['east', 'loop', ...depotRoads.map(r => r.id)] : [l.id];
   const inBlock = (o, l) => blockIds(l).some(id => occupies(o, id));
@@ -1263,7 +1263,7 @@ function start(saved) {
     tr.jobDist = 0; tr.jobSeen = false; tr.jobOdo = tr.T.odo;
   }
   // a job is a full lap of its loop, or a visit to the east table that works every depot road and the balloon's far end that
-  // needs it (turning back through the depot loop) before heading back over the bridge
+  // needs it (coming round again through the turn-back) before heading back over the bridge
   function stepJob(tr) {
     if (!tr.service || state.park) return;
     if (tr.parked) { if (tr.resting && clock - tr.arrivedAt > MIN_REST && needsWork(WAKE)) Object.assign(tr, {parked: false, resting: false, dwell: 1, job: null, parkMsg: '', status: 'leaving the depot'}); return; }

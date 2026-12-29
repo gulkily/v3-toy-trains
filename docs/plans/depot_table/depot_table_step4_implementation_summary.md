@@ -64,3 +64,17 @@ The repo has no tests. The checks below were run with scripts kept outside the r
   - Views compared with the baseline, side by side: Overview, Depot, East End station, East End Store. The Depot and East End views frame the same things as before. The signal box map draws the new track.
 - Notes:
   - Signals: 33 now, 27 before. The new ones are on the east table and the bridge line.
+
+## Stage 5 - Behaviour
+
+- Changes:
+  - None to the trains' rules. Two comments now say "turn-back" where they said "depot loop".
+- Verification:
+  - One simulated hour, run twice: the same 60 fingerprints, 204 scenes and 1836 events, no errors, no pickup-arm slips, no train stuck.
+  - Against the baseline hour: Red stopped at East End 15 times (16 before), at Central 37 (37), at Lakeside 18 (18). Green stopped at Hillside Halt 88 times (89) and Pondside 87 (89). The works train rested 3 times and left 3 times, as before. The pickup's trips are the same.
+  - The works train's visit, from a 45-minute run: round the balloon, then road 3, road 1 and road 2 through the turn-back, then back over the bridge. Three roads in one visit, three visits out of three.
+  - Park all pressed and released five times over two runs: every time each train parked on its own road with no car outside the roof.
+  - Closest any two trains came: 1.0, side by side in the shed. Nothing nearer on the shared lead.
+- Notes:
+  - The two Step 3 high risks did not need a fix. The route rules already send the works train round three times, and Park all brings the trains in one behind another.
+  - The spacing check covers these runs only. Two trains meeting on the shared lead in some other order is still possible in principle.
