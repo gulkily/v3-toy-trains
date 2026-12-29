@@ -1,6 +1,6 @@
 Cycle: toy_picture; Mode: one-shot; Record/index: [this record](./toy_picture_one_shot.md) · [plans index](../README.md)
 Debug mode: disabled
-Status: plan committed; building on `feat/toy-picture`
+Status: built and verified on `feat/toy-picture`; PR open; merging stays with Ilya
 
 ## Original request
 
@@ -40,6 +40,16 @@ v3's `tests/browser/toys.mjs` with `TOY_PACKS` set to this folder, on v3's `feat
 
 ## Execution history
 
-Planning commit: pending.
+Planning commit: `f579063`. Built as planned: 13 lines in `index.html`, beside `keep()`, and one call after the frame is drawn.
+
+## Verification
+
+- v3's `tests/browser/toys.mjs` on v3's `feat/toy-picture`, with `TOY_PACKS` set to this folder, Chrome 159 with software rendering: the site's page asks, the picture arrives (375 by 640, 137 distinct colours, about 33 KB as JPEG) and shows as the thumbnail under Attach screenshot. Looked at: the three tables, as on screen.
+- Reading the canvas took about 2.5 seconds there, with the scene drawing at 3 frames a second. The site's wait was raised from 2 to 5 seconds for that. On a device with a graphics chip it should be far quicker; not measured.
+- Not checked: an iPhone, Firefox, WebKit, zenmemes.com.
+
+## Outcome
+
+Delivered as planned. To see it on a site: merge v3's PR and deploy, merge this PR, then update the toy there (Update on the Toys page, or `git pull` in `state/toys/v3-toy-trains`).
 
 *— Claude · 2026-12-29 UTC · Model: claude-fable-5-2*

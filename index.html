@@ -238,6 +238,19 @@ else start(window.claude?.hot?.data ?? {});
 function loadKept() { if ('toyState' in window) return window.toyState; try { return localStorage.getItem('trainState'); } catch (e) { return null; } }
 function keep(text) { if ('toyState' in window) { parent.postMessage({type: 'toy-state', state: text}, '*'); return; } try { localStorage.setItem('trainState', text); } catch (e) {} }
 
+// a picture of the town, for someone writing about it on a v3 site (v3's docs/reference/toy_pack.md, "Give a picture of itself"):
+// the site asks with an id, and the draw loop answers right after its next frame, the only moment the canvas holds one
+let pictureAsked = null;
+if ('toyState' in window) {
+  addEventListener('message', e => { if (e.source === parent && e.data && e.data.type === 'toy-picture') pictureAsked = e.data.id; });
+  parent.postMessage({type: 'toy-can', picture: true}, '*');
+}
+function givePicture(canvas) {
+  if (pictureAsked === null) return;
+  const id = pictureAsked; pictureAsked = null;
+  canvas.toBlob(async blob => { if (!blob) return; const bytes = await blob.arrayBuffer(); parent.postMessage({type: 'toy-picture', id, bytes}, '*', [bytes]); }, 'image/jpeg', .85);
+}
+
 function start(saved) {
   document.getElementById('msg').hidden = true;
   const state = {ride: saved.ride || 0, mode: saved.mode || 'overview', running: saved.running ?? true, speed: saved.speed ?? 45, auto: saved.auto ?? true, stops: saved.stops ?? true, wobble: saved.wobble ?? true, park: saved.park ?? true, spot: null, bare: false, switches: saved.switches || {}};
@@ -3114,6 +3127,7 @@ function start(saved) {
     placeCamera(dt);
     tickWatch(now);
     drawLeaving(); renderer.render(scene, camera); renderer.shadowMap.autoUpdate = true;
+    givePicture(cvs);
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
