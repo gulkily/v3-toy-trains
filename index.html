@@ -179,12 +179,14 @@ const LAYOUT = {
     {id:'east', name:'Bridge switch', short:'Bridge', from:'outer', at:[14.6756,-6.7563], to:'outer', join:[14.6756,6.7563],
       J:[22,0], K:[32.5,0],
       out:[['straight',7.2111],['arc',3.5,-49.8595]],
-      balloon:[[33.7,-.12],[35.5,-1.6],[38,-4.8],[40.8,-8.2],[44,-7],[45.5,-3],[45.5,3],[44,7],[40.8,8.2],[38,4.8],[35.5,1.6],[33.7,.12]],
+      // the balloon, laid like sectional track from the bridge end at K: up the back leg, along the back straight, down East End's
+      // straight, and home along the front. The neck and the near corners are radius 3.5; the far corners are wider, at 4.5.
+      pieces:[['arc',3.5,-90],['straight',2],['arc',3.5,90],['straight',2],['arc',4.5,90],['straight',9],['arc',4.5,90],['straight',2],['arc',3.5,90],['straight',2],['arc',3.5,-90]],
       back:[['arc',3.5,-49.8595],['straight',7.2111]]},
-    // a short turn-back inside the balloon's neck, just past where the depot roads rejoin: it leads a train coming off the
-    // depot round to the depot entrance again without crossing the bridge, so the works train can service the whole depot
-    // area in one visit; only the works train (or a hand-set switch) takes it
-    {id:'loop', name:'Loop switch', short:'Loop', from:'east', at:[35.9,2.3], to:'east', join:[35.9,-2.3], service:true},
+    // the turn-back: a straight across the balloon's neck, from the front leg to the back leg, just past where the depot roads
+    // rejoin. It leads a train coming off the depot to the depot entrance again without crossing the bridge, so the works train
+    // can service the whole depot area in one visit; only the works train (or a hand-set switch) takes it
+    {id:'loop', name:'Loop switch', short:'Loop', from:'east', at:[36,3.5], to:'east', join:[36,-3.5], pieces:[['straight',7]], service:true},
     // the lake line: a wye off the outer loop's back straight, a single-track bridge over to the lake table behind, and a
     // loop round the lake past Lakeside station; built the same way as the east route
     {id:'lake', name:'Lake switch', short:'Lake', from:'outer', at:[2,-8], to:'outer', join:[11,-8],
@@ -206,16 +208,34 @@ const LAYOUT = {
     {name:'Central', loop:'outer', at:[-8,8], outward:true, roof:0x7c2f24, len:5},
     {name:'Hillside Halt', loop:'inner', at:[-7.6,-4], outward:true, roof:0x35577a, len:4, sets:{front:true}, island:'outer'},   // one platform on each side: the inner loop, and the outer loop ahead of the Back switch
     {name:'Pondside', loop:'inner', at:[11,0], outward:true, roof:0x3f6b4a, len:4},   // leaving here sets the front switch to lead back out to the outer loop
-    {name:'East End', loop:'east', at:[45.5,0], outward:false, roof:0x5b4a86, len:4},
+    {name:'East End', loop:'east', at:[46,0], outward:false, roof:0x5b4a86, len:4},
     {name:'Lakeside', loop:'lake', at:[6.5,-38], outward:false, roof:0x2f6f8f, len:4}   // platform on the lake side
   ],
-  // a three-track depot off the balloon on the east table: one lead leaves the balloon at `at`, fans into three
-  // roads that run round the outside of the balloon's far end under an engine shed, and rejoin it at `join`.
-  // base points are road 1's path, each with the outward direction later roads are offset along.
-  depot: {name:'Depot', from:'east', at:[36.6,-3.1], join:[36.6,3.1], roads:3, spacing:1.05, roof:0x6b4a2f,
-    lead:[[37.6,-5.9],[38.7,-7.8]],
-    base:[[40.8,-9.6,-.3,-1],[43.8,-10.5,0,-1],[47.2,-8,.7,-.7],[48.6,-3.4,1,0],[48.6,3.4,1,0],[47.2,8,.7,.7],[43.8,10.5,0,1],[40.8,9.6,-.3,1]],
-    shed:{x:49.65, z:0, w:3.6, d:6.4}},
+  // a three-road depot yard on the east table, laid like sectional track. The lead leaves the balloon's back leg straight on at
+  // `at`, turns along the back edge, and a ladder of two turnouts opens three roads. They take the two far corners side by side
+  // round one centre (radius 3.5, 4.5, 5.5), run straight down the far edge through the engine shed, close through a second
+  // ladder on the front edge, and rejoin the balloon's front leg at `join`. `lead` is the track every road shares on the way in;
+  // the way out is the same pieces in reverse. `own` is each road's track between the two, road 1 nearest the balloon.
+  depot: {name:'Depot', from:'east', at:[36,-5.5], join:[36,5.5], roads:3, spacing:1, roof:0x6b4a2f,
+    lead:[['straight',3.1],['arc',3.5,90],['straight',.2]],
+    own:[[['arc',3.5,30],['straight',2.1243556],['arc',3.5,-30],['straight',.660254],['arc',3.5,90],['straight',13.2],['arc',3.5,90],['straight',.660254],['arc',3.5,-30],['straight',2.1243556],['arc',3.5,30]],
+      [['arc',3.5,30],['straight',0.1243556],['arc',3.5,-30],['straight',2.392305],['arc',4.5,90],['straight',13.2],['arc',4.5,90],['straight',2.392305],['arc',3.5,-30],['straight',0.1243556],['arc',3.5,30]],
+      [['straight',6],['arc',5.5,90],['straight',13.2],['arc',5.5,90],['straight',6]]],
+    shed:{x:50.2, z:0, w:3.2, d:9.5}},
+  // the nine turnouts on the east table, for drawing their parts. `at` is the toe (the single end), `h` the way the turnout faces
+  // from there in degrees, `branch` the diverging route's pieces. The main route runs straight on unless `main` gives its pieces.
+  // The toes repeat points that the piece lists above already fix, so change both together.
+  turnouts: [
+    {at:[32.5,0], h:0, main:[['arc',3.5,-90]], branch:[['arc',3.5,90]]},   // the balloon's own points, at the bridge end
+    {at:[36,-3.5], h:90, branch:[['arc',3.5,90]]},    // the turn-back joins the back leg
+    {at:[36,-5.5], h:-90, branch:[['arc',3.5,90]]},   // the depot lead leaves the back leg
+    {at:[39.7,-12.1], h:0, branch:[['arc',3.5,30],['straight',2.5]]},   // back ladder: road 3 straight on
+    {at:[41.557695,-11.568911], h:30, branch:[['arc',3.5,-30],['straight',2.5]]},   // back ladder: road 1 straight on, road 2 off
+    {at:[41.557695,11.568911], h:-30, branch:[['arc',3.5,30],['straight',2.5]]},    // front ladder
+    {at:[39.7,12.1], h:0, branch:[['arc',3.5,-30],['straight',2.5]]},   // front ladder
+    {at:[36,5.5], h:90, branch:[['arc',3.5,-90]]},    // the depot lead rejoins the front leg
+    {at:[36,3.5], h:-90, branch:[['arc',3.5,-90]]}    // the turn-back leaves the front leg
+  ],
   tables: [{cx:2, cz:0, w:42, d:24}, {cx:40.25, cz:0, w:24.5, d:27}, {cx:2, cz:-29.5, w:42, d:24}],   // main board; the east one, past a gap from x=23 to 28, bigger for the depot; the lake table behind, as big as the main one, past a gap from z=-12 to -17.5
   bridge: {x1:22.6, x2:28.4, halfW:.95},
   lakeBridge: {x:6.5, z1:-11.6, z2:-17.9, halfW:.95},
@@ -223,7 +243,10 @@ const LAYOUT = {
   // the oldest thing on the layout: a stone circle that turned up when the inner loop was being laid, so the line bends round it
   monument: {x:0, z:3.3},
   store: {x:41, z:-3},   // the East End Store, inside the balloon by East End station
-  trees: 140, seed: 7
+  trees: 140, seed: 7,
+  // what the tree planting decided for each try on the east table before its track was relaid (1 = planted). The planting still
+  // draws its numbers by this record, so the trees on the other tables stay where they were whatever the east table's track does.
+  eastTreeRecord: '01000000100000000100011111101000000100011000000100010101000101010110111001000'
 };
 const CAR_LEN = 1.15, GAP = .18, ACC = 1.1, DEC = 1.3, DWELL = 3.5, STOP_AHEAD = 2;
 // track wear, 0 = just serviced, 1 = filthy: every train running over a stretch wears it a little, and all track wears slowly
@@ -392,7 +415,7 @@ function start(saved) {
       else { const d = b * Math.PI / 180, sg = Math.sign(d), cx = x + a * Math.cos(h + sg * Math.PI / 2), cz = z + a * Math.sin(h + sg * Math.PI / 2), a0 = h - sg * Math.PI / 2;
         curves.push(new ArcCurve(cx, cz, a, a0, a0 + d)); x = cx + a * Math.cos(a0 + d); z = cz + a * Math.sin(a0 + d); h += d; }
     }
-    const path = new THREE.CurvePath(); curves.forEach(c => path.add(c)); path.end = new THREE.Vector3(x, 0, z); return path;
+    const path = new THREE.CurvePath(); curves.forEach(c => path.add(c)); path.end = new THREE.Vector3(x, 0, z); path.heading = h; return path;
   }
   // pieces that must end at a known point: says so in the console if they miss it
   function layTo(id, start, heading, list, end) {
@@ -434,21 +457,24 @@ function start(saved) {
     segs[l.id] = {id: l.id, curve, len: curve.getLength(), loop: false, to: l.to, sTo: uT * To.len};
     return {...l, sFrom: uF * F.len, p0, t0, p1, cross: state.switches[l.id] ?? false};
   });
-  // depot roads: one-way links from the balloon back to it, all leaving at one point; one Depot switch sends a train in,
-  // and it takes the first road no other train is on
+  // depot roads: one-way links from the balloon back to it. Each is one route from the Depot switch to the rejoin, so one switch
+  // sends a train in and it takes the first road no other train is on. The roads share the lead and the ladders; shared track is
+  // drawn once
   const D = LAYOUT.depot, DE = segs[D.from];
   const dsw = {id: 'depot', name: 'Depot switch', short: 'Depot', aheadSeg: 'depot1', cross: state.switches.depot ?? false};
   const depotRoads = [];
   { const uB = nearestU(DE.curve, D.at), uM = nearestU(DE.curve, D.join);
     const pB = DE.curve.getPointAt(uB), tB = DE.curve.getTangentAt(uB), pM = DE.curve.getPointAt(uM), tM = DE.curve.getTangentAt(uM);
-    const mirror = ([x, z]) => v3([x, -z]);
     Object.assign(dsw, {p0: pB, t0: tB, p1: pM});
+    const out = D.lead.slice().reverse(), inn = layPieces(pB, headingOf(tB), D.lead);
+    drawList.push(piece(inn));
     for (let i = 0; i < D.roads; i++) {
-      const o = i * D.spacing, id = 'depot' + (i + 1);
-      const curve = cat([pB, pB.clone().addScaledVector(tB, 1.4), ...D.lead.map(v3), ...D.base.map(([x, z, nx, nz]) => v3([x + nx * o, z + nz * o])),
-        ...D.lead.slice().reverse().map(mirror), pM.clone().addScaledVector(tM, -1.4), pM]);
+      const id = 'depot' + (i + 1);
+      const curve = layTo(id, pB, headingOf(tB), [...D.lead, ...D.own[i], ...out], pM); curve.arcLengthDivisions = 3000;
       segs[id] = {id, curve, len: curve.getLength(), loop: false, to: D.from, sTo: uM * DE.len};
-      drawList.push(piece(curve));
+      const own = layPieces(inn.end, inn.heading, D.own[i]);
+      drawList.push(piece(own));
+      if (!i) drawList.push(piece(layPieces(own.end, own.heading, out)));
       const l = {id, from: D.from, road: i + 1, sw: dsw, sFrom: uB * DE.len};
       links.push(l); depotRoads.push(l);
     }
@@ -483,6 +509,11 @@ function start(saved) {
         const dx = p.x - o.p.x, dz = p.z - o.p.z, along = Math.abs(dx * o.tg.x + dz * o.tg.z), side = dx * o.tg.z - dz * o.tg.x;
         if (along < best && Math.abs(side) < TIE.len && Math.abs(tg.dot(o.tg)) > .85 && !(o.seg === seg && s - o.s < 2)) { under = o; best = along; under.side = side; }
       }
+      // on the east table, a sleeper that would lie on another track's bed at an angle (inside a turnout) is left out, and the
+      // nearest one already there is lengthened to reach under it, so no two sleepers cross
+      if (!under && p.x > LAYOUT.tables[1].cx - LAYOUT.tables[1].w / 2) { let near = .5;
+        for (const o of sleepers) { const dx = p.x - o.p.x, dz = p.z - o.p.z, dist = Math.hypot(dx, dz);
+          if (dist < near && !(o.seg === seg && s - o.s < 2)) { under = o; near = dist; under.side = dx * o.tg.z - dz * o.tg.x; } } }
       if (under) { under.lo = Math.min(under.lo, under.side - TIE.len / 2); under.hi = Math.max(under.hi, under.side + TIE.len / 2); }
       else sleepers.push({p, tg, seg, s, lo: -TIE.len / 2, hi: TIE.len / 2});
     }
@@ -493,6 +524,26 @@ function start(saved) {
     sleepers.forEach(({p, tg, lo, hi}, i) => { const mid = (lo + hi) / 2;
       dummy.position.set(p.x + tg.z * mid, .07, p.z - tg.x * mid); dummy.rotation.set(0, Math.atan2(tg.x, tg.z), 0); dummy.scale.x = (hi - lo) / TIE.len; dummy.updateMatrix(); ties.setMatrixAt(i, dummy.matrix); });
     ties.receiveShadow = true; scene.add(ties); }
+
+  // turnout parts: a tie bar and its machine at the toe, a frog where the two inner rails cross, and a check rail inside each
+  // outer rail opposite the frog
+  { const frogM = mat(0x8a8e94, {metalness:.7, roughness:.4}), barM = mat(0x25282c), boxM = mat(0x3a3f45);
+    const right = tg => new THREE.Vector3(-tg.z, 0, tg.x), yaw = tg => Math.atan2(tg.x, tg.z);
+    for (const t of LAYOUT.turnouts) {
+      const p0 = v3(t.at), h = t.h * Math.PI / 180, A = layPieces(p0, h, t.main || [['straight', 4]]), B = layPieces(p0, h, t.branch), LA = A.getLength(), LB = B.getLength();
+      const at = (c, L, d) => c.getPointAt(Math.min(1, d / L)), tgt = (c, L, d) => c.getTangentAt(Math.min(1, d / L));
+      const side = Math.sign(right(tgt(A, LA, 1.2)).dot(at(B, LB, 1.2).sub(at(A, LA, 1.2)))) || 1;   // which side of the main route the branch leaves on
+      let d = .4; while (d < 3.4 && at(A, LA, d).distanceTo(at(B, LB, d)) < .44) d += .02;   // the inner rails cross where the routes are one gauge apart
+      const ta = tgt(A, LA, d), tb = tgt(B, LB, d), fa = at(A, LA, d).addScaledVector(right(ta), side * .22), fb = at(B, LB, d).addScaledVector(right(tb), -side * .22);
+      const dir = ta.clone().add(tb).normalize(), nose = fa.lerp(fb, .5);
+      const frog = box(.1, .05, .62, frogM); frog.position.copy(nose).addScaledVector(dir, .22).setY(.15); frog.rotation.y = yaw(dir); scene.add(frog);
+      const plate = box(.36, .02, .9, barM); plate.position.copy(nose).addScaledVector(dir, .1).setY(.105); plate.rotation.y = yaw(dir); scene.add(plate);
+      for (const [c, L, tg, sg] of [[A, LA, ta, -side], [B, LB, tb, side]]) { const r = box(.03, .05, .85, steel); r.position.copy(at(c, L, d)).addScaledVector(right(tg), sg * .15).setY(.135); r.rotation.y = yaw(tg); scene.add(r); }
+      const t0 = tgt(A, LA, .15), q = at(A, LA, .15);
+      const bar = box(.95, .03, .05, barM); bar.position.copy(q).addScaledVector(right(t0), -side * .2).setY(.1); bar.rotation.y = yaw(t0); scene.add(bar);
+      const motor = box(.2, .16, .34, boxM); motor.position.copy(q).addScaledVector(right(t0), -side * .66).setY(.08); motor.rotation.y = yaw(t0); scene.add(motor);
+    }
+  }
 
   // switch stands: a post with a lamp on the side away from the crossover; green = through, amber = cross
   const hitTargets = [];
@@ -894,12 +945,13 @@ function start(saved) {
   // the depot: a stop on each road under an open engine shed
   { const {x, z, w, d} = D.shed, shed = new THREE.Group(), postM = mat(0x3a3f45), roofM = mat(D.roof);
     { const nx = x - 40.25, nz = z, l = Math.hypot(nx, nz) || 1; stationViews.push({name: 'Depot', x, z, nx: nx / l, nz: nz / l, tx: -nz / l, tz: nx / l}); }
-    depotRoads.forEach(r => { const S = segs[r.id], u = nearestU(S.curve, [x - w / 2 + .6 + (r.road - 1) * D.spacing, z]);
-      stops.push({name: D.name, depot: true, seg: r.id, s: Math.min(u * S.len + STOP_AHEAD, S.len - .5)}); });
+    // each road's stopping place is just inside the end the trains leave by, so the longest train stands wholly under the roof
+    depotRoads.forEach(r => { const S = segs[r.id], u = nearestU(S.curve, [x - w / 2 + .6 + (r.road - 1) * D.spacing, z + d / 2 - 1.4]);
+      stops.push({name: D.name, depot: true, seg: r.id, s: u * S.len}); });
     // a charging post on the outside of the edge road, just past the shed wall, with its cable over to the loco's stopping place
     { const st = stops.find(q => q.seg === chargeRoad.id), S = segs[chargeRoad.id], p = S.curve.getPointAt(st.s / S.len), tg = S.curve.getTangentAt(st.s / S.len);
       const out = new THREE.Vector3().crossVectors(up, tg).normalize(); if (out.x < 0) out.negate();
-      const at = p.clone().addScaledVector(tg, -.55), base = at.clone().addScaledVector(out, 1.15);
+      const at = p.clone().addScaledVector(tg, -.55), base = at.clone().addScaledVector(out, .95);
       const cab = box(.32, .72, .42, mat(0x2f4a3a)); cab.position.set(base.x, .36, base.z); cab.rotation.y = Math.atan2(tg.x, tg.z); scene.add(cab);
       const lampM = new THREE.MeshBasicMaterial({color: 0x333333}), lamp = new THREE.Mesh(new THREE.SphereGeometry(.07, 12, 8), lampM); lamp.position.set(base.x, .8, base.z); scene.add(lamp);
       const mast = cyl(.03, 1.5, mat(0x6d7178, {metalness:.5, roughness:.5}), 8); mast.position.set(base.x, .75, base.z); scene.add(mast);
@@ -922,7 +974,7 @@ function start(saved) {
       shed.add(hinge); gateLeaves.push(hinge);
     });
     shed.position.set(x, 0, z); scene.add(shed);
-    keepOut.push([x, z, Math.max(w, d) * .75]);
+    for (const pz of [-d / 3, 0, d / 3]) keepOut.push([x, z + pz, w * .75 + .6]);
   }
   // overhead line over the inner loop: masts on the inside of the loop, arms reaching over, a zigzag contact wire
   { const S = segs.inner, mp = S.curve.getSpacedPoints(80), mid = mp.reduce((m, q) => m.add(q), new THREE.Vector3()).divideScalar(mp.length);
@@ -1012,14 +1064,23 @@ function start(saved) {
     plantMesh('stem', stems); plantMesh('tuft', tufts); plantMesh('head', heads);
   }
   const leaf = [0x2f5e2c, 0x3c7334, 0x25502a].map(c => mat(c, {flatShading:true})), trunk = mat(0x6b4a2f);
-  for (let n = 0, tries = 0; n < LAYOUT.trees && tries < 1500; tries++) {
-    const r0 = rnd(), tb = LAYOUT.tables[r0 < .45 ? 0 : r0 < .65 ? 1 : 2], x = tb.cx + (rnd() - .5) * (tb.w - 1.6), z = tb.cz + (rnd() - .5) * (tb.d - 1.6);
-    if (!onTable(x, z) || !clearOf(x, z, 1.35) || keepOut.some(([a,b,r]) => Math.hypot(x-a, z-b) < r)) continue;
-    const h = .7 + rnd()*1.1, g = new THREE.Group();
+  const treeFits = (x, z) => onTable(x, z) && clearOf(x, z, 1.35) && !keepOut.some(([a,b,r]) => Math.hypot(x-a, z-b) < r);
+  const plantTree = (x, z, h, n) => { const g = new THREE.Group();
     const tr = cyl(.07, h*.4, trunk, 6); tr.position.y = h*.2; g.add(tr);
     const cone = new THREE.Mesh(new THREE.ConeGeometry(h*.38, h, 7), leaf[n % 3]); cone.position.y = h*.9; cone.castShadow = true; g.add(cone);
-    g.position.set(x, 0, z); scene.add(g); n++;
+    g.position.set(x, 0, z); scene.add(g); };
+  let eastTry = 0, eastLost = 0;
+  for (let n = 0, tries = 0; n < LAYOUT.trees && tries < 1500; tries++) {
+    const r0 = rnd(), tb = LAYOUT.tables[r0 < .45 ? 0 : r0 < .65 ? 1 : 2], x = tb.cx + (rnd() - .5) * (tb.w - 1.6), z = tb.cz + (rnd() - .5) * (tb.d - 1.6);
+    const fits = treeFits(x, z), east = tb === LAYOUT.tables[1] && eastTry < LAYOUT.eastTreeRecord.length;
+    if (!(east ? LAYOUT.eastTreeRecord[eastTry++] === '1' : fits)) continue;
+    const h = .7 + rnd()*1.1;
+    if (fits) plantTree(x, z, h, n); else eastLost++;   // on the east table a tree the new track is in the way of is planted again below
+    n++;
   }
+  { let es = 20261229; const ernd = () => (es = es * 16807 % 2147483647) / 2147483647, tb = LAYOUT.tables[1];   // its own numbers, so nothing else moves
+    for (let tries = 0; eastLost > 0 && tries < 400; tries++) { const x = tb.cx + (ernd() - .5) * (tb.w - 1.6), z = tb.cz + (ernd() - .5) * (tb.d - 1.6), h = .7 + ernd() * 1.1;
+      if (treeFits(x, z)) { plantTree(x, z, h, eastLost); eastLost--; } } }
 
   // ---------- train ----------
   const black = mat(0x1d1f22, {roughness:.5}), brass = mat(0xd4a548, {metalness:.7, roughness:.3});
@@ -1151,7 +1212,7 @@ function start(saved) {
     for (let i = 0; i < h.length; i++) { const end = i + 1 < h.length ? h[i+1].odo : tr.T.odo; if (h[i].seg === id && end > tail) return true; }
     return false;
   }
-  // the far side of the single-track bridge (the balloon, the depot loop and the depot roads) is one block: one train at a time
+  // the far side of the single-track bridge (the balloon, the turn-back and the depot roads) is one block: one train at a time
   // each single-track branch (the bridge to the east table, the lake line) is one block: one train at a time
   const blockIds = l => l.id === 'east' ? ['east', 'loop', ...depotRoads.map(r => r.id)] : [l.id];
   const inBlock = (o, l) => blockIds(l).some(id => occupies(o, id));
@@ -1202,7 +1263,7 @@ function start(saved) {
     tr.jobDist = 0; tr.jobSeen = false; tr.jobOdo = tr.T.odo;
   }
   // a job is a full lap of its loop, or a visit to the east table that works every depot road and the balloon's far end that
-  // needs it (turning back through the depot loop) before heading back over the bridge
+  // needs it (coming round again through the turn-back) before heading back over the bridge
   function stepJob(tr) {
     if (!tr.service || state.park) return;
     if (tr.parked) { if (tr.resting && clock - tr.arrivedAt > MIN_REST && needsWork(WAKE)) Object.assign(tr, {parked: false, resting: false, dwell: 1, job: null, parkMsg: '', status: 'leaving the depot'}); return; }
@@ -1656,7 +1717,7 @@ function start(saved) {
     // the places the train doesn't sow
     const sowable = (x, z, q) => onTable(x, z, .3) && trackDist(x, z) > .62 && !onPlatform(x, z) && !onPad(x, z)
       && !nearRoad(x, z, RW / 2 + .6)   // roads, and a gap each side of a crossing so the pickup can see trains
-      && !near(yard, x, z, 1.3) && Math.hypot(x - D.shed.x, z - D.shed.z) > 4   // the depot yard
+      && !near(yard, x, z, 1.3) && (Math.abs(x - D.shed.x) > D.shed.w / 2 + 1 || Math.abs(z - D.shed.z) > D.shed.d / 2 + 1)   // the depot yard
       && ((x - K.x) / (K.rx + .65)) ** 2 + ((z - K.z) / (K.rz + .65)) ** 2 > 1   // the lake and its shore
       && !near(culverts, x, z, .95) && !(x > W.x[0] && x < W.x[1] && z > W.z[0] && z < W.z[1])
       && !(Math.hypot(q.x - M.x, q.z - M.z) < 3.8 && Math.hypot(x - M.x, z - M.z) < Math.hypot(q.x - M.x, q.z - M.z))   // the Stones' side of the bend
@@ -2382,7 +2443,7 @@ function start(saved) {
     for (const [x, z] of HOMES_AT.bees) oval(x, z, .9);
     for (const [id, at] of HOMES_AT.culverts) { const p = segs[id].curve.getPointAt(nearestU(segs[id].curve, at)); oval(p.x, p.z, .95); }
     oval(...HOMES_AT.fox, 1); oval(K.x, K.z, K.rx + .65, K.rz + .65); oval(6.5, 0, 2.15, 1.45); oval(-6, 0, 3.1, 2.4);   // the den, the lake, the pond, the hill
-    oval(M.x, M.z, 3.4); rect(...O.x, ...O.z); oval(D.shed.x, D.shed.z, 4); oval(CHURCH[0], CHURCH[1], 1.6); oval(LAYOUT.store.x, LAYOUT.store.z, 2.4);   // the Stones, the owl's grass, the depot, the Church, the Store
+    oval(M.x, M.z, 3.4); rect(...O.x, ...O.z); rect(D.shed.x - D.shed.w / 2 - 1, D.shed.x + D.shed.w / 2 + 1, D.shed.z - D.shed.d / 2 - 1, D.shed.z + D.shed.d / 2 + 1); oval(CHURCH[0], CHURCH[1], 1.6); oval(LAYOUT.store.x, LAYOUT.store.z, 2.4);   // the Stones, the owl's grass, the depot, the Church, the Store
     scene.updateMatrixWorld(); const moving = new Set([...trains.flatMap(t => t.cars), truck.g, underThings]), b = new THREE.Box3();
     const walk = o => { if (moving.has(o)) return;   // whatever stands on the ground, and the shade right under a tree
       if (o.isMesh && !o.isInstancedMesh && o.geometry.type !== 'TubeGeometry') { b.setFromObject(o); const w = b.max.x - b.min.x, d = b.max.z - b.min.z;

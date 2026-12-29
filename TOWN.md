@@ -69,6 +69,8 @@ A line of light runs between them along the railway, over both bridges. From tha
 
 **The Fox.** At second 1798360263 the fox came out of its earth in the woods, in daylight, and sat down to look at the town. It has gone round the clearing ever since, stopping by the lake line to watch the trains, and it has never crossed. The old ones had said to give it time.
 
+**The Relaying of the East Board.** At second 1798576543 the East Board's track was taken up and laid again in true straights and curves, as the lake line had been. The balloon kept its place, and East End's platform was given a straight to stand on. The depot's three roads now run round the board's edges side by side and straight through a longer shed, so that every train sleeps wholly under the roof. Each parting of the ways was made a proper turnout, with points and a frog. The little loop in the balloon's neck became one straight track, and the works train still tends every depot road in one visit.
+
 **The Church Moves.** At second 1798445557 the church came down from the Lake Board and was raised again on the East Board, on the lawn by the Store. It kept its bell and its colored windows, and was given an eight-sided hall under a green dome. It bears no sign and no symbol, and its door is for everyone.
 
 **The Spreading.** At second 1798452949 the flowers stopped waiting for the works train. Each one now drops seed of its own before it goes, and the seed takes wherever the grass is open. The train still sows the lines, but nobody can say any more which flowers are the town's and which have come by themselves.
