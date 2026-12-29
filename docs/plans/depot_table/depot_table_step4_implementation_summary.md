@@ -2,7 +2,7 @@
 
 Debug mode: disabled
 
-Status: Step 4 in progress on `feat/depot_table`
+Status: Step 4 built 2026-12-29 on `feat/depot_table`; PR open for Ilya to merge
 
 Step 3 approval: commit `b255080`.
 
@@ -78,3 +78,31 @@ The repo has no tests. The checks below were run with scripts kept outside the r
 - Notes:
   - The two Step 3 high risks did not need a fix. The route rules already send the works train round three times, and Park all brings the trains in one behind another.
   - The spacing check covers these runs only. Two trains meeting on the shared lead in some other order is still possible in principle.
+
+## Stage 6 - Written down and checked
+
+- Changes:
+  - `TOWN.md`: "The Relaying of the East Board", at second 1798576543.
+  - `README.md`: all the track is now laid like sectional track; the depot table's turnouts and shed.
+  - `docs/concepts/README.md`: three new entries, "Track laid in pieces", "Turnouts" and "The depot". "Works train jobs" needed no change.
+- Verification, against Step 2's success criteria:
+  - No freehand curve is left; every track closes with no warning. Met.
+  - Nine turnouts, each on straight track. Met. Away from the lead they all use, neighbouring roads share ballast for about 2 at each ladder (8 to 9 before).
+  - Every road has 13.2 of straight, and with Park all on no car is outside the shed. Met.
+  - The hour: no errors, no train stuck, every train leaves and returns, the works train tends all three roads in one visit, two runs match. Met. A third run on the final page gave the same fingerprints.
+  - Park all brings every train to its own road, and release sends them out forward. Met.
+  - No track touches a building, a road outside a crossing, a tree or a home. Trees and signals are measured; buildings and roads were checked on the top-down picture, not measured.
+  - Screenshots: top-down and close pictures of the junctions at desktop size, and the opening at phone size. Close junction pictures at phone size were not taken. No real phone was used.
+  - A layout kept on `main` opens in the new page with no error and every train on its depot road.
+- Notes:
+  - The plaques by the Store are a short selection of the history and were not changed.
+
+## Differences from the plan
+
+- **A kept layout brings back less than Steps 2 and 3 said.** They said the camera, the flowers and the pickup return as they were. In fact the page's existing rule for a changed track brings back the settings and the camera only. The clock, the flowers and the pickup start again, as they do after any track change. This was found in Stage 6 and not changed, because it is the rule for every kept layout.
+- **Stage 5 changed no rules.** Both high risks in Step 3 were checked and needed no fix.
+- **The yard is 0.5 further in** than the Step 3 sketch, and the charger is 0.2 nearer its road, so both stay on the table.
+- **One new equivalent beyond Step 3:** `LAYOUT.eastTreeRecord`, which keeps the other tables' trees in place.
+- **Draw calls rose 4%** (3088 to 3215), from the turnout parts. Frame time did not rise.
+
+*— Claude · 2026-12-29 UTC · Model: claude-fable-5-2*

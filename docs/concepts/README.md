@@ -87,3 +87,26 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 - `state.spot` is `Watch` all the while, whatever is in the picture; anything that changes it leaves Watch.
 - To change what counts as interesting, change the impacts in `stories`. It must only read the layout: check that an hour of driving stays the same.
 - Source: `stories`, `nextUp`, `watchPlace`, `tickWatch`, `WATCHED`.
+
+## Track laid in pieces
+
+- Purpose: track that looks like a railway, and that can be changed by editing a list.
+- How it works: every line is a list of straights and curves of a fixed radius, turned by degrees (+ is to the right of the way it is laid). A loop must end where it began, and a link must end on the track it joins; a list that misses by more than 0.01 writes a warning to the console. Where several routes share track, the shared part is drawn once.
+- Radii in use: 2.5 and 3.5 on the Middle Board, 4 round the lake, 3.5, 4.5 and 5.5 on the East Board.
+- Source: `LAYOUT.loops`, `LAYOUT.links` (`pieces`, `out`, `back`), `LAYOUT.depot` (`lead`, `own`); `layPieces`, `layTo`, `ArcCurve`, `drawList`.
+
+## Turnouts
+
+- Purpose: junctions on the East Board that look like turnouts.
+- How it works: every junction there is the same turnout: one route straight on, the other leaving on radius 3.5, each on straight track. The balloon's own points split both ways. Each has a tie bar and machine at the toe, a frog where the inner rails cross, and a check rail inside each outer rail. Sleepers under two routes are lengthened to carry both, and on the East Board none lies at an angle across another.
+- Not yet: the other boards' junctions have no parts, and no points move when a switch is set.
+- When changing the East Board's track: `LAYOUT.turnouts` repeats the toe of each turnout, so change it with the piece lists.
+- Source: `LAYOUT.turnouts`; the "turnout parts" block and the sleepers loop in the track visuals section.
+
+## The depot
+
+- Purpose: where the trains start, park and rest.
+- How it works: the lead leaves the balloon's back leg, a ladder on the back edge opens three roads, they run straight through the shed on the far edge, and a ladder on the front edge closes them before the lead rejoins the front leg. Each road is one route from the Depot switch to the rejoin, so one switch sends a train in and it takes its home road, or the first free one. Red's home is road 1 (nearest the balloon), Service's road 2, Green's road 3 with the charger. Each train stops near the end it leaves by, wholly under the roof.
+- The turn-back: a straight across the balloon's neck. Only the works train takes it by itself. It leads from the front leg to the back leg, so the works train tends the balloon and every depot road in one visit before it goes back over the bridge.
+- One train at a time: everything past the bridge is one block. A parked train does not hold it.
+- Source: `LAYOUT.depot`, `depotRoads`, `dsw`, `freeRoad`, `roadFree`, `blockIds`, `D.shed`, `stops`, `chargeRoad`; the `loop` link; `serviceWant` for the works train's choices.
