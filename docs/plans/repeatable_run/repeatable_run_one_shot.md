@@ -1,6 +1,6 @@
 Cycle: repeatable_run; Mode: one-shot with approval; Record/index: [this record](./repeatable_run_one_shot.md) · [plans index](../README.md) · [checklist](../town_life_checklist.md) item 28
 Debug mode: disabled
-Status: plan written 2026-12-28, awaiting Ilya's approval; next permitted action: none until he approves
+Status: plan written 2026-12-28, revised the same day (per-minute fingerprint), awaiting Ilya's approval; next permitted action: none until he approves
 
 ## Original request
 
@@ -17,6 +17,7 @@ A first visit, and Start over, play the same hour every time: the same trains in
 - **One seed.** Every random choice (Watch's scenes, the seeds and flowers, the cars' lean) comes from one seeded generator in place of `Math.random()`. The seed is a fixed number in the code. The opening sets it again, so Start over repeats a first visit.
 - **A fixed step.** The layout moves in steps of exactly 1/60 second, however fast the screen draws. Today each step is as long as the last frame took, so two devices drift apart within minutes.
 - **A check that can be run again.** A script plays the first hour without drawing and writes the list of scenes and of what each vehicle did. Two runs must give the same list. The plot cycle will use the same script.
+- **A fingerprint every minute.** The script also writes one short code for each minute of the hour, made from every vehicle's position, the current scene, the number of plants and the generator's state. When two runs differ, the codes show the first minute where they part. Nothing is saved or restored. (Added 2026-12-28 at Ilya's request: "Yes, please add the per minute fingerprint.")
 
 ## What was measured before this plan (main at `89890a3`)
 
@@ -39,7 +40,7 @@ So nothing else stands in the way: no clock time or other outside input reaches 
 - **Risk: trains drive slightly differently from `main`.** Step lengths change, so positions will not match `main` to the hundredth of a second. Check: the same number of station stops, trips and meets in the hour, within a few.
 - A kept layout (a return visit) still opens where it was left; what follows from there is not promised to repeat, because Watch's own state is not kept. Not changed here.
 - The ducks, the charger's blinking lamp and the eyes under the tables run on real time. They stay as they are; nothing depends on them.
-- For the script: one read-only hook, `window.trainProbe`, returns the clock, the current scene and each vehicle's status. The script may set `window.trainSeed` before the page loads to try another seed. Neither has any effect in normal use.
+- For the script: one read-only hook, `window.trainProbe`, returns the clock, the current scene, each vehicle's status and position, the number of plants and the generator's state. The script makes the fingerprint from these. The script may set `window.trainSeed` before the page loads to try another seed. Neither has any effect in normal use.
 - The script goes in `tools/hour.py`. It needs Python, Playwright and Chrome, and is not part of the toy.
 
 Concepts touched: a new entry, "Repeatable runs", in `docs/concepts/README.md`.
@@ -48,14 +49,15 @@ Storage changes: none.
 
 ## Verification plan
 
-- The script, twice, at computer and at phone size: identical lists.
+- The script, twice, at computer and at phone size: identical lists and identical fingerprints for all 60 minutes.
+- Another seed: the fingerprints differ, so they do catch a difference.
 - The script with uneven frame times (as a real screen gives): identical to the even run.
 - Start over after ten minutes, then ten minutes more: identical to the first ten minutes of a first visit.
 - The hour's counts of stops, trips, meets and scenes against the numbers above.
 - A kept layout opens where it was left. Pause and Play. Reduced motion.
 - `./v3 toys check`.
 
-Not included: the plot, a video, a seed control on the page, 120 steps a second, keeping Watch's state between visits, a real phone test.
+Not included: checkpoints that save and restore the whole layout (discussed 2026-12-28; replaying from the start takes about two minutes, so they are left for a later cycle if a return visit should carry on the same sequence), the plot, a video, a seed control on the page, 120 steps a second, keeping Watch's state between visits, a real phone test.
 
 ## After this is done
 
