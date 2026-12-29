@@ -2,102 +2,107 @@
 
 Debug mode: disabled
 
-Status: Step 1 written 2026-12-29; awaiting approval
+Status: Step 1 written 2026-12-29; revised 2026-12-29 after Ilya clarified the bug; awaiting approval
 
 ## Original Query
 
 2026-12-29: "please look for the 6 latest screenshots in onedrive\pictures and identify the bug with the signaling system and write step 1 for fixing it" (`Screenshot 2026-12-29 165645.png`, `165701.png`, `165710.png`, `165716.png`, `165723.png`, `165736.png`).
 
-All six frames watch the Hill House curve signal on the inner loop (`inner`, `s = 48.0`):
+(Clarification, 2026-12-29:) "basically the bug is that the light turns green while the truck is still on the tracks as it's jumping off, and also the truck's jumping off the tracks switches the signal to green even though the green train just entered that segment"
 
-1. `165645`: The Service train rolls past the signal toward the Hill House crossing and Hillside Halt; the signal is **red**, and the pickup approaches behind it.
-2. `165701`: The Service train clears the crossing toward Hillside Halt; the pickup stops before the **red** signal.
-3. `165710`: The Service train is at Hillside Halt — still inside this signal's block, with no signal between it and the Hill House curve — yet the signal turns **yellow**. Green enters from the right.
-4. `165716`: The pickup proceeds past the **yellow** signal into the same block as the Service train; once the pickup passes the post, the signal turns **red**.
-5. `165723`: The Service train is still leaving Hillside Halt; the pickup reaches the wooden crossing to lift off the rails, holding the signal **red** as Green slows for it.
-6. `165736`: The pickup drives off the crossing onto the dirt road. The signal jumps straight from **red to green** even though the Service train has either not yet reached the next signal (`s = 12.0`, 21.35 ahead) or has only just entered the next block (leaving that next signal red). Green rolls across the signal with its locomotive nose already past the post while the lamp still shows **green**.
+## Revised direction (2026-12-29)
+
+The first draft (`7e14cad`) focused mainly on fixed-distance `BLOCK = 7` vs. signal-to-signal blocks and dropped inner-loop signals. Re-tracing the exact pickup lift-off sequence in the running code confirmed the exact two defects Ilya described, both reproducing cleanly on `origin/main` (`7c896b7`). This revision centres the assessment and recommendation on those two defects (Option A), while keeping true signal-to-signal blocks and restored inner-loop signals available as Option B.
 
 ## Problem
 
-Signals do not protect real signal-to-signal blocks, three inner-loop signals were silently dropped by overhead wire masts, and trains trigger and stop at signals by lead-car centre rather than nose.
+When the hi-rail pickup finishes a rail lap and jumps off the tracks at a level crossing (`inner` `s = 48.0` in the screenshots, and `outer` `s = 75.0`), two bugs combine to switch the protecting signal to **green** at the wrong time:
 
-1. **Fixed-distance aspects instead of signal-to-signal blocks.** `updateSignals()` checks `trainAhead(g.seg, g.s, BLOCK * 2)` against fixed distances (`BLOCK = SAFE_GAP + 3 = 7` for red, `BLOCK * 2 = 14` for yellow), ignoring where the next signal actually stands. Every regular block on the layout is at least `9` units long — and up to `21.35` on the inner loop — so a signal drops to **yellow** (and on long spans, **green**) while the leading vehicle is still inside its own block, and shows **green** while the very next signal is **red**.
-2. **Missing signals on the inner loop.** Regular signals are placed every `9` units on the train's right (`0.62` from track centre), which on the clockwise inner loop is the same inside edge as the overhead wire masts (`0.78` from centre, `keepOut` radius `0.5`, checked at `r + 0.15 = 0.65`). Three of six regular candidates (`s = 3`, `21`, `39`) landed within `0.65` of a mast and were dropped without nudging, leaving only **4 signals** on the `57.35`-unit inner loop and a **`21.35`-unit** unprotected stretch from Hill House (`s = 48.0`) past Hillside Halt all the way to `s = 12.0`.
-3. **Nose vs. centre offset and polling lag.** `tr.T.s` is the centre of the lead car (`CAR_LEN = 1.15`, half-length `0.575`), not its nose. Stopping at `RED_STOP = 0.4` leaves a stopped locomotive's front bumper `0.175` units past the red post. Likewise, `coming(o)` in `trainAhead()` ignores an arriving vehicle until `at.s > s0`, so a moving locomotive's nose travels `0.575` units past a green or yellow post — plus up to `0.15 s` until the next `updateSignals()` tick — before the lamp turns red.
+1. **The signal turns green while the pickup is still on the tracks jumping off.**
+   - Right after `stepRail()` finishes lifting the guide wheels (`m.ph === 'up'`, `f >= 1`), the pickup switches to its exit road path (`path(b)`) starting dead-centre on the rails (`T.d = 0`, `T.vel = 0`, `z.d0 = 0`).
+   - `step()` sets `T.onTrack = m.zones.some(z => T.d > z.d0 + .01 && T.d < z.d1 + .3)`. Because `T.d` accelerates from `0` at `TACC = 0.8`, `T.d <= 0.01` for **9 frames (`0.15 s`)**, during which **`T.onTrack` drops to `false`** and the pickup disappears from `railUsers()` while sitting right on top of the rails. Because `updateSignals()` runs every `0.15 s` (`sigT`), it fires inside that blackout and flips the protecting signal from **red to green** while the truck is still on the tracks (letting a waiting train start rolling into the segment).
+   - Even after `T.d > 0.01` restores `T.onTrack = true`, `trainAhead()` only checks whether the pickup's **centre** is within `1.05` of track centre (`Math.hypot < 1.05`). Because the pickup is `0.84` long, `trainAhead()` stops seeing it around `T.d ≈ 1.25` — **before** `T.onTrack` even turns `false` at `T.d ≈ 1.30` and while the truck's rear bumper is still right at the edge of the crossing planks (`Screenshot 2026-12-29 165736.png`).
+2. **When the pickup clears (or drops out), the signal switches to green even though the following train has already entered that segment.**
+   - `tr.T.s` is the **centre** of the lead car (`CAR_LEN = 1.15`, half-length `0.575`), not its nose.
+   - A train waiting at a red signal stops at `tr.red - RED_STOP` (`RED_STOP = 0.4`), leaving its locomotive nose already `0.175` units **past** the signal post — and once the signal flashes green (during the lift-off blackout or as the pickup exits), the train rolls further into the segment.
+   - `coming(o)` in `trainAhead()` excludes any vehicle with `at.s - s0 <= 0` (lead-car centre at or behind the signal). So even after Green's locomotive nose has clearly entered the segment past the post, `coming(Green)` still hides Green from `trainAhead()`. With the pickup gone and Green excluded, the signal flips straight to **green** (and stays green for up to another `0.15 s` polling tick after Green's centre crosses `s0`).
+
+*(Secondary finding noted in the same screenshots: `updateSignals()` uses fixed `BLOCK = 7` / `BLOCK * 2 = 14` distances rather than signal-to-signal blocks, and overhead wire masts knocked out 3 of 6 regular inner-loop signals, leaving a `21.35`-unit span past Hillside Halt. Option B addresses that too if wanted.)*
 
 ## What the page does today
 
-Checked at `7c896b7` (`origin/main`), by running the deterministic simulation for 30 simulated minutes at 45 km/h. Lengths are in board units; a car is `1.15` long (`1.33` with gap).
+Checked at `7c896b7` (`origin/main`), by stepping the deterministic simulation (`dt = 1/60 s`) at 45 km/h. Lengths are in board units; a train car is `1.15` long (`0.575` half-length), the pickup is `0.84` long (`0.42` half-length).
 
-- **33 signals placed** across four running lines:
-  - `outer` (length `87.99`): 11 signals; gaps between consecutive signals `3.85` to `9.20`.
-  - `inner` (length `57.35`): **4 signals** (`s = 12.00`, `27.15`, `30.00`, `48.00`); gaps `2.85`, `15.15`, `18.00`, **`21.35`** (`s = 3`, `21`, `39` all dropped by mast `keepOut`).
-  - `east` (length `94.64`): 8 signals; gaps `3.95` to `17.81` (long spans cross the bridge and depot neck).
-  - `lake` (length `97.69`): 10 signals; gaps `4.69` to `18.00` (the `18.00` span crosses the lake bridge).
-- **In 30 minutes at 45 km/h (744 signal passings, 0 passed at red):**
-  - **19 times** a vehicle passed a **yellow** signal into a block already occupied by another vehicle before the next signal.
-  - **4 times** a vehicle passed a **green** signal into an occupied block (including `inner` `s = 48.0` and `s = 30.0`).
-  - **17 times** a vehicle passed a **green** signal while the very next signal ahead was **red**.
-  - Across 59,400 one-second signal samples: **1,735** showed yellow with the signal's own block occupied, **446** showed green with its own block occupied, and **1,887** showed green while the next signal was red.
-  - **11 stops** left a train's front bumper protruding past a red signal post; moving trains' noses passed up to `0.575` units (plus polling lag) beyond a non-red signal before it turned red.
+- **Pickup lift-off blackout (`t = 63.750` to `64.000 s`, first inner-loop lift-off at `inner` `s = 48.0`):**
+  - At `63.733 s`, `m.ph === 'up'` ends (`onTrack = true`, signal **red**, pickup at `(-10.94, 0.33)`).
+  - From `63.750 s` (`T.d = 0.0002`) to `63.883 s` (`T.d = 0.0100`), `T.onTrack` drops to **`false`** while the pickup sits dead-centre on the crossing.
+  - At `63.850 s`, `updateSignals()` fires during the blackout and switches `inner` `s = 48.0` from **red to green**; it stays **green** for `0.167 s` until `64.017 s`, when it flips back to **red**.
+  - At `65.517 s` (`T.d = 1.275`, `pos = (-12.04, -0.31)`), `trainAhead()` clears `inner` `s = 48.0` to **green** even while `T.onTrack` is still `true` (centre distance `1.21 > 1.05`, rear bumper still at the crossing edge).
+  - **5 of 5 lift-offs** in 30 simulated minutes (3 on `inner` `s = 48.0`, 2 on `outer` `s = 75.0`) reproduced the same `T.onTrack = false` blackout and false clear while the pickup was on the tracks.
+- **Train nose vs. centre and polling lag (30 simulated minutes at 45 km/h):**
+  - **11 stops** left a train's front bumper protruding `0.175` units past a red signal post (`RED_STOP = 0.4 < 0.575`).
+  - Moving trains' noses travel up to **`0.575` units** past a green/yellow signal before `coming(o)` stops ignoring them, plus up to **`0.15 s`** until the next `updateSignals()` tick.
+- *(Secondary — fixed `BLOCK` vs. signal spacing in 30 minutes, 744 passings: 19 passed yellow into an occupied block, 4 passed green into an occupied block, 17 passed green before a red next signal; `inner` has only 4 signals with a `21.35`-unit gap past Hillside Halt.)*
 
 ## Concepts touched
 
-- **Signals and right of way** ([concepts](../../concepts/README.md)): changed in every option, from fixed-distance `BLOCK` windows to signal-to-signal blocks and nose-accurate stopping/triggering.
-- **Repeatable runs** (`tools/hour.py`): signal timing and stopping distances change, so the first hour's fingerprints change once; two runs must still match each other.
-- **Meadows** (`verges`): untouched in Option A; in Options B and C, verges leave a `0.14` clearance around any restored inner-loop signal posts. Trees are placed before signals, so no tree moves in any option.
-- **Kept layouts** (`lamps`): `load()` already checks `o.lamps[1].length === signals.length` and recomputes via `updateSignals()` when signal counts differ.
+- **Signals and right of way** ([concepts](../../concepts/README.md)): changed in every option, to fix pickup crossing occupancy and nose-accurate stopping/triggering (and block logic in Options B and C).
+- **Roads and level crossings**: `T.onTrack` boundary on crossing exits (`step()` / `path()`) fixed in every option.
+- **Repeatable runs** (`tools/hour.py`): fixing the false green and nose stop changes train timing slightly, so the first hour's fingerprints change once; two runs must still match each other.
+- **Meadows** (`verges`): untouched in Option A; tiny local clearance (`0.14`) around restored inner-loop posts in Options B and C. No tree moves in any option.
 
 ## The same in every option
 
-- Keep `SAFE_GAP` spacing and the `comingAt` / `hold` join rule as a second safeguard.
-- Keep the existing hooded single-lamp posts, three aspects (green / yellow / red) and `drawDiagram` dots.
-- Keep all 140 trees in their current positions.
-- Handle the Depot switch (`east` `s = 26.05`) cleanly when a train is parked on one depot road while another parks on a different road, so `Park all` cannot jam.
-- Verify with multi-hour simulations at 45, 70 and 100 km/h (plus `Stops` off, `AI` off, `Park all`, `tools/hour.py` repeatability and saved-layout reload) to ensure no jam is introduced.
+- Eliminate the `T.onTrack = false` blackout when a path starts on a crossing (`z.d0 < 0.02`, after `ph === 'up'`) so the pickup never vanishes from `railUsers()` while sitting on the rails.
+- Keep the pickup counted by `trainAhead()` until it is genuinely clear of the crossing (aligned with `T.onTrack`, accounting for the pickup's own length rather than clearing early while the rear bumper is still on the planks).
+- Measure both red-signal stopping (`RED_STOP`) and signal passage (`coming(o)`) from each vehicle's **nose** (`at.s + halfLen`), and refresh lamps promptly when a vehicle nose crosses a signal or when `railTruck.on` changes — so a train stops clearly before a red post and a signal never switches to green while a train has already entered that segment.
+- Keep `SAFE_GAP` spacing, `comingAt` / `hold` join rules, existing hooded lamps and all 140 trees unchanged.
+- Verify with multi-hour simulations at 45, 70 and 100 km/h (plus `Park all`, `Stops` off, `AI` off, `tools/hour.py` repeatability and saved-layout reload) so no jam is introduced.
 
-The options differ in whether the missing inner-loop signals are restored and whether trains also slow down for yellow signals.
+The options differ in whether we stop at this surgical fix or also overhaul fixed-distance blocks and the missing inner-loop signals in the same cycle.
 
-## Option A: True signal-to-signal blocks and nose trigger only
+## Option A: Targeted fix for pickup lift-off and train-entry signaling
 
 **Effort: small, about two stages.**
 
-Replace fixed `BLOCK` / `BLOCK * 2` in `updateSignals()` with a two-pass block calculation: for each signal `g`, walk along the currently set switches to the next signal `g1`; `g` is **red** if any vehicle occupies `[g, g1]`, **yellow** if `[g, g1]` is clear and `g1` is **red**, and **green** otherwise. Measure stopping (`RED_STOP`) and passage (`coming(o)`) from each vehicle's nose (`at.s + halfLen`), and update lamps immediately when a nose crosses a signal (or on a tighter cadence) so a train stops before the post and turns it red as its nose passes. Signal placement stays untouched.
+Fix only the two bugs above:
 
-- Pro: smallest change; `signals.length` stays 33, so kept layouts keep their saved lamps and no verge flower moves.
-- Pro: eliminates 100% of premature yellow/green aspects, green-before-red mismatches, and nose-past-signal artefacts.
-- Con: leaves the inner loop with only 4 signals and its `21.35`-unit gap past Hillside Halt. Because a real block holds traffic until the leader clears `s = 12.0` (instead of `7` units), trains and the pickup wait longer at the Hill House curve — especially when a passenger train holds up to 15 s at Hillside Halt for a connection.
+1. **Continuous pickup crossing occupancy:** On any path starting on the rails (`z.d0 < 0.02`), hold `T.onTrack = true` from `T.d = 0` with no `z.d0 + 0.01` gap; align `trainAhead()`'s pickup clearance with `T.onTrack` (with enough exit margin that the rear bumper is clear of the crossing planks before the protecting signal can clear). Also clean up the stray `T.onRail = true` on the exit frame of `ph === 'up'`.
+2. **Nose-accurate stopping, entry detection and immediate lamp refresh:** Use each vehicle's nose (`at.s + halfLen`) in `RED_STOP` and `coming(o)` so trains stop with their front bumper clearly behind a red signal and trigger red the instant their nose enters the segment past the post. Update signals immediately (or every step) when a nose crosses a signal or `railTruck.on` transitions, removing the `0.15 s` stale-green window.
 
-## Option B: True blocks, nose trigger, and restore missing inner-loop signals
+- Pro: smallest, surgical fix matching the exact bug reported; lowest risk of unintended traffic delays or jams.
+- Pro: `signals.length` stays 33, so kept layouts keep their saved lamps and no verge flowers move.
+- Con: leaves fixed `BLOCK = 7` / `BLOCK * 2 = 14` and the 3 missing inner-loop signals as they are today (signals can still show yellow or green while a leading train is further down the same block before the next signal).
 
-**Effort: small to medium, about three stages.**
+## Option B: Option A plus true signal-to-signal blocks and restored inner-loop signals
 
-Everything in Option A, plus fix `place()` so a signal candidate blocked by a nearby overhead wire mast (`keepOut`) nudges a short distance along the track (or stands on the outside of the loop) rather than being silently dropped. That restores the 3 missing inner-loop signals (near `s = 3` past Hillside Halt, `s = 21` approaching Pondside, and `s = 39` on the front straight), bringing the inner loop from 4 signals (max gap `21.35`) to 7 signals (max gap `~11`). Bridge spans on `east` and `lake` stay single-train blocks naturally, matching Charter Article 3.
+**Effort: small to medium, about three to four stages.**
 
-- Pro: fixes every symptom shown in the six screenshots — true 3-aspect blocks, balanced inner-loop spacing matching the outer loop, and nose-accurate stopping and red-triggering.
-- Pro: keeps Hillside Halt dwells and pickup laps flowing without stalling traffic behind a 21-unit block.
-- Pro: no trees move, and no new driving states are added.
-- Con: slightly larger than Option A; changes `signals.length` (33 to ~36), so older saved visits recompute their lamps on load (already handled) and a handful of verge flowers near the 3 new posts shift clear by `0.14`.
+Everything in Option A, plus replace fixed `BLOCK` / `BLOCK * 2` with two-pass signal-to-signal 3-aspect blocks (`red` = own block occupied up to the next signal, `yellow` = next signal is red, `green` = two blocks clear), and nudge the 3 dropped inner-loop signal candidates (`s = 3`, `21`, `39`) clear of the overhead wire masts so the inner loop has balanced blocks instead of a `21.35`-unit gap past Hillside Halt.
+
+- Pro: fixes both the pickup lift-off / train-entry bug and the premature yellow / green-before-red aspect mismatches visible in frames `165710` and `165736`.
+- Pro: keeps Hillside Halt dwells flowing without stalling traffic behind a 21-unit block.
+- Con: larger scope; changes `signals.length` (33 to ~36) and lengthens red holds across bridges and the Depot switch (`east` `s = 26.05`), requiring explicit depot-road handling for `Park all` and heavier multi-hour jam verification.
 
 ## Option C: Option B plus caution braking on yellow
 
-**Effort: medium, about three to four stages.**
+**Effort: medium, about four stages.**
 
-Everything in Option B, plus trains and the pickup also react to **yellow** signals — easing down to a caution speed (for example half cruise, or braking smoothly toward the next red signal) rather than running at full speed past yellow and braking only when the red signal comes into view.
+Everything in Option B, plus trains and the pickup also slow down on yellow signals.
 
-- Pro: most prototypical railway driving — yellow signals govern train speed as well as informing the viewer, smoothing stops at 70 and 100 km/h.
-- Con: changes driving dynamics significantly, increases knock-on delays (including Hillside Halt connections), and needs wider tuning and multi-speed testing.
+- Pro: most prototypical railway driving.
+- Con: biggest change to train timing and Hillside Halt connections; well beyond the bug reported.
 
 ## Recommendation
 
-Option B. It directly resolves all three causes visible in the six screenshots (signal-to-signal 3-aspect blocks, the three missing inner-loop signals around Hillside Halt, and nose-accurate stopping and red-triggering), stays small and low-risk, and keeps Option C easy to add later if yellow-aspect speed control is wanted.
+Option A. It directly and cleanly fixes both halves of the bug you spotted — the signal never turns green while the pickup is jumping off or still clearing the crossing, and the signal never switches to green while a train has already entered that segment — with minimal risk and no layout or saved-lamp churn. Option B can follow as its own small cycle later if you also want signal aspects tied to full signal-to-signal block lengths.
 
-Main risk: longer red holds — especially at the Depot switch (`east` `s = 26.05` looking into `depot1` while `Park all` is bringing other trains into `depot2`/`depot3`), over the bridge spans, and at loop joins — can introduce a jam that fixed `BLOCK = 7` masked. Step 2 should define the exact depot-lead and join-block rules, and Step 3 should verify multi-hour runs at 45, 70 and 100 km/h plus `Park all`, `Stops` off and `AI` off before finishing.
+Main risk: moving the red stopping point back by `~0.5` units (so the locomotive's nose stops before the post instead of protruding past it) slightly shifts where trains stand before switches and joins. Step 3 should check multi-hour runs at 45, 70 and 100 km/h plus `Park all`, `Stops` off, `AI` off and `tools/hour.py` repeatability to confirm no train stalls or clips a join.
 
 ## Questions, with the answer I'd assume
 
-1. "When an inner-loop signal candidate lands near an overhead wire mast, should it nudge a short distance along the inside of the loop or stand on the outside of the track?" Assumed: nudge slightly along the track (staying on the train's right where clear, falling back to the left only if still blocked) so signals stay on a consistent side.
-2. "Should bridge spans on the east and lake lines stay single-train blocks (no posts on the bridges themselves)?" Assumed: yes — that matches Charter Article 3 and keeps the bridges visually uncluttered.
-3. "Should trains slow down for yellow signals in this cycle, or keep yellow advisory while obeying red?" Assumed: keep yellow advisory for now (Option B); caution braking stays available as a small follow-up if wanted.
+1. "Do you want the surgical fix (Option A) now, or should we also include true signal-to-signal blocks and the missing inner-loop signals in the same cycle (Option B)?" Assumed: Option A now, keeping the fix focused on the pickup jump-off and train-entry bug.
+2. "How far clear of the crossing should the pickup's rear bumper be before the protecting signal can clear?" Assumed: fully off the wooden crossing planks (about `0.5` units past the rail clearance zone, so the whole truck is clearly on the dirt road).
+3. "Should trains stop with a small visible gap between their front bumper and the red signal post (about `0.3` units)?" Assumed: yes — stops the nose clearly before the post, and guarantees a stopped train can never trigger or bypass its own signal.
 
 *— Antigravity · 2026-12-29 UTC*
