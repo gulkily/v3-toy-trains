@@ -75,6 +75,6 @@ Delivered as described under Outcome. In the first hour Green raises its arm onc
 
 Diff read: `index.html`, `tools/hour.py`, `README.md`, this record and the index. No change outside the request. The first hour's fingerprints change once, as the plan said.
 
-Commit status: completion commit pending; not merged.
+Commit status: completion commit `17b84bd`, then one commit that takes a stray Python cache file back out; not merged.
 
 *— Claude · 2026-12-29 UTC · Model: claude-fable-5-2*
