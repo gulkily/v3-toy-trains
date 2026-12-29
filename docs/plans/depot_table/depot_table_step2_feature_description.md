@@ -2,9 +2,16 @@
 
 Debug mode: disabled
 
-Status: Step 2 written 2026-12-29; awaiting approval
+Status: Step 2 written 2026-12-29; approved 2026-12-29 by Ilya ("approved step 2"), with the two changes below
 
 Step 1 approval: commit `910d186`, Option B as revised.
+
+## Changed with the Step 2 approval
+
+Ilya, 2026-12-29: "Please extend the length of the yard so that all the trains can fit completely under. Approved step 2." Then: "Please actually use the wider curves version."
+
+- The shed is long enough to cover the longest train completely, and each train stops fully under it.
+- Curves may be wider than 3.5. The yard's corners use 3.5, 4.5 and 5.5 round one centre, and the balloon's far corners use 4.5. Turnouts keep 3.5. The picture is [depot_table_trial.png](./depot_table_trial.png).
 
 ## Problem
 
@@ -20,9 +27,9 @@ The depot table's track is still freehand curves. Its junctions overlap for a lo
 
 ## Core requirements
 
-1. **Track from pieces.** All track on the East Board is laid from straights and curves of radius 3.5, like the other boards. No freehand curve is left on any board.
+1. **Track from pieces.** All track on the East Board is laid from straights and curves of radius 3.5, 4.5 and 5.5, in the way the other boards are laid. No freehand curve is left on any board.
 2. **One standard turnout.** Every junction on the East Board is the same turnout: a straight main route and a branch on radius 3.5 through 30 degrees. Each one stands on straight track, at least 1.5 from the next, and is drawn with points, a frog and long shared sleepers. No three-way junction.
-3. **The yard.** The lead runs along the back, right and front edges. A ladder on the back edge opens three straight roads through a rectangular shed in the middle of the right edge, and a ladder on the front edge closes them. Every road holds the longest train. Each train keeps its home road, and Green's keeps the charger.
+3. **The yard.** The lead runs along the back, right and front edges. A ladder on the back edge opens three straight roads through a rectangular shed in the middle of the right edge, and a ladder on the front edge closes them. The three roads take the corners side by side, round one centre. Every road holds the longest train, and the shed covers it completely. Each train keeps its home road, and Green's keeps the charger.
 4. **The turn-back.** A straight track joins the two legs of the balloon. The works train uses it to tend all three roads and the balloon in one visit.
 5. **East End.** Its platform stands on straight track, inside the balloon, about where it is now.
 6. **No backing.** Trains only run forward. Run, Park all, the opening, the signals and the one-train rule past the bridge work as they do today.
@@ -71,7 +78,7 @@ All in `index.html`.
 - Works train jobs (`JOBS`, `stepJob`, the `east` job): extend for the new roads.
 - Roads and level crossings (`ROADS`, `crossRuns`): reuse unchanged.
 - Placement checks (`trackDist`, `plantable`, `sowable`, `HOMES_AT`): reuse.
-- Kept layout (`snapshot`, `restore`): extend with a mark for the track plan, as `ROAD_KEY` does for roads.
+- Kept layout (`snapshot`, `restore`, `TRACK`): reuse. The existing check on the track plan already sends every train back to the depot when the track has changed.
 - Views (`VIEWS`, `stationViews`) and the first hour (`tools/hour.py`): reuse.
 
 ## Concepts touched
@@ -94,10 +101,12 @@ All in `index.html`.
 
 - No freehand curve is left: every East Board track closes from pieces with no warning in the console.
 - Nine turnouts on the East Board, each on straight track. No two tracks share ballast for more than 3 outside a turnout.
-- Every depot road holds 8.5 or more of straight track.
+- Every depot road holds 8.5 or more of straight track. With Park all on, no part of any train is outside the shed.
 - Over a simulated hour: no page errors, no train stuck, every train leaves and returns to the depot, and the works train tends all three roads in one visit at least once. Two runs give the same fingerprints.
 - Park all brings every train to its own road. Release sends them out forward.
 - No track touches a building, a road outside a level crossing, a tree or an animal's home.
 - Top-down and close screenshots of each junction, at desktop and phone size. A real phone check is left to Ilya's review.
 
 *— Claude · 2026-12-29 UTC · Model: claude-fable-5-2*
+
+*— Revised by Claude · 2026-12-29 UTC · Model: claude-fable-5-2*
