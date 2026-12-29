@@ -100,6 +100,20 @@ Limits:
 
 Concepts touched: "Repeatable runs" added to `docs/concepts/README.md`.
 
+## Brought up to date with `main`, 2026-12-29
+
+Ilya: "Please repair the remaining PR." PR #34 (the main table's track in pieces) and PR #32 (toy_picture) had merged, and this branch conflicted with both. `main` is merged in here. The picture for a v3 site is now read in `loop`, right after the one drawing, not in `stepAll`. A compiled Python file committed by accident (`tools/__pycache__`) is removed.
+
+The numbers above are for the old track. On the new track, played with the frame script from `tools/hour.py`:
+
+- The hour at 1280 by 800, even and uneven frame times: the same 195 scenes and all 60 fingerprints.
+- The hour twice at 390 by 844: identical, 208 scenes and 1,823 events.
+- Start over after 10 minutes: the same 10 fingerprints. Another seed: different from minute 1.
+- Station stops in the hour, counted the same way for both: 298 before, 294 now. No page errors.
+- A page around the train set asks for a picture and gets one, with the town in it. `./v3 toys check`: ok.
+
+Still not seen on a real screen or phone.
+
 ## After this is done
 
 Remind Ilya to keep going: the next thing is the plot. The first hour has none today (see the measurements in the chat of 2026-12-28: after the opening, every ten minutes looks like the last). That is a staged cycle, starting with a Step 1.
