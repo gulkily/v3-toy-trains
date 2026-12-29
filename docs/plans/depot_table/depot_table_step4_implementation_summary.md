@@ -32,7 +32,7 @@ The repo has no tests. The checks below were run with scripts kept outside the r
   - The charger stands 0.95 from Green's road (it was 1.15), so it stays on the table.
   - The ground kept clear for the shed follows its new shape.
 - Verification:
-  - At the start, measured car by car: Red's cars span 7.8 and stand from 3.9 inside one end to 0.85 inside the other. Green and Service are shorter and stop at the same place. No part of any train is outside the roof.
+  - At the start, measured car by car: Red is 7.8 long and stands with about 0.85 of roof beyond each end. Green and Service are shorter and stop at the same place. No part of any train is outside the roof.
   - Top-down screenshot of the shed: no train shows, the roof and charger are on the table.
 - Notes:
   - The opening measures "out of the depot building" against the shed's size, so it follows the longer shed with no change.
@@ -50,3 +50,17 @@ The repo has no tests. The checks below were run with scripts kept outside the r
   - `LAYOUT.turnouts` is the one new equivalent named in Step 3. It repeats four toe positions that the piece lists also fix; a comment says so.
   - The other tables' junctions are not changed.
   - A few sleepers still meet at an angle close to the frogs where a curve joins a straight.
+
+## Stage 4 - Scenery fits the new track
+
+- Changes:
+  - Trees: the planting still draws its numbers by a record of what it decided on the east table before (`LAYOUT.eastTreeRecord`), so no tree on the other tables moves. East-table trees that the new track is in the way of are planted again from their own numbers.
+  - A comment on `LAYOUT.turnouts` says its toes repeat points the piece lists fix.
+  - No change was needed for the heat pipe (its stands already skip the track), the signals, the level crossings, the verges or the views. They place themselves from the track.
+- Verification:
+  - Every placed object compared with the baseline. Other tables: all trees, signals and homes are where they were, except one new signal on the bridge line at the Middle Board end, because the line's signals are spaced along a route that is now longer. The two ducks differ only because they swim.
+  - Before the tree record, 11 trees on the other tables had moved. After it, none.
+  - East table: 7 signals, each 0.6 or more from the nearest track.
+  - Views compared with the baseline, side by side: Overview, Depot, East End station, East End Store. The Depot and East End views frame the same things as before. The signal box map draws the new track.
+- Notes:
+  - Signals: 33 now, 27 before. The new ones are on the east table and the bridge line.

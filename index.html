@@ -224,6 +224,7 @@ const LAYOUT = {
     shed:{x:50.2, z:0, w:3.2, d:9.5}},
   // the nine turnouts on the east table, for drawing their parts. `at` is the toe (the single end), `h` the way the turnout faces
   // from there in degrees, `branch` the diverging route's pieces. The main route runs straight on unless `main` gives its pieces.
+  // The toes repeat points that the piece lists above already fix, so change both together.
   turnouts: [
     {at:[32.5,0], h:0, main:[['arc',3.5,-90]], branch:[['arc',3.5,90]]},   // the balloon's own points, at the bridge end
     {at:[36,-3.5], h:90, branch:[['arc',3.5,90]]},    // the turn-back joins the back leg
@@ -242,7 +243,10 @@ const LAYOUT = {
   // the oldest thing on the layout: a stone circle that turned up when the inner loop was being laid, so the line bends round it
   monument: {x:0, z:3.3},
   store: {x:41, z:-3},   // the East End Store, inside the balloon by East End station
-  trees: 140, seed: 7
+  trees: 140, seed: 7,
+  // what the tree planting decided for each try on the east table before its track was relaid (1 = planted). The planting still
+  // draws its numbers by this record, so the trees on the other tables stay where they were whatever the east table's track does.
+  eastTreeRecord: '01000000100000000100011111101000000100011000000100010101000101010110111001000'
 };
 const CAR_LEN = 1.15, GAP = .18, ACC = 1.1, DEC = 1.3, DWELL = 3.5, STOP_AHEAD = 2;
 // track wear, 0 = just serviced, 1 = filthy: every train running over a stretch wears it a little, and all track wears slowly
@@ -1060,14 +1064,23 @@ function start(saved) {
     plantMesh('stem', stems); plantMesh('tuft', tufts); plantMesh('head', heads);
   }
   const leaf = [0x2f5e2c, 0x3c7334, 0x25502a].map(c => mat(c, {flatShading:true})), trunk = mat(0x6b4a2f);
-  for (let n = 0, tries = 0; n < LAYOUT.trees && tries < 1500; tries++) {
-    const r0 = rnd(), tb = LAYOUT.tables[r0 < .45 ? 0 : r0 < .65 ? 1 : 2], x = tb.cx + (rnd() - .5) * (tb.w - 1.6), z = tb.cz + (rnd() - .5) * (tb.d - 1.6);
-    if (!onTable(x, z) || !clearOf(x, z, 1.35) || keepOut.some(([a,b,r]) => Math.hypot(x-a, z-b) < r)) continue;
-    const h = .7 + rnd()*1.1, g = new THREE.Group();
+  const treeFits = (x, z) => onTable(x, z) && clearOf(x, z, 1.35) && !keepOut.some(([a,b,r]) => Math.hypot(x-a, z-b) < r);
+  const plantTree = (x, z, h, n) => { const g = new THREE.Group();
     const tr = cyl(.07, h*.4, trunk, 6); tr.position.y = h*.2; g.add(tr);
     const cone = new THREE.Mesh(new THREE.ConeGeometry(h*.38, h, 7), leaf[n % 3]); cone.position.y = h*.9; cone.castShadow = true; g.add(cone);
-    g.position.set(x, 0, z); scene.add(g); n++;
+    g.position.set(x, 0, z); scene.add(g); };
+  let eastTry = 0, eastLost = 0;
+  for (let n = 0, tries = 0; n < LAYOUT.trees && tries < 1500; tries++) {
+    const r0 = rnd(), tb = LAYOUT.tables[r0 < .45 ? 0 : r0 < .65 ? 1 : 2], x = tb.cx + (rnd() - .5) * (tb.w - 1.6), z = tb.cz + (rnd() - .5) * (tb.d - 1.6);
+    const fits = treeFits(x, z), east = tb === LAYOUT.tables[1] && eastTry < LAYOUT.eastTreeRecord.length;
+    if (!(east ? LAYOUT.eastTreeRecord[eastTry++] === '1' : fits)) continue;
+    const h = .7 + rnd()*1.1;
+    if (fits) plantTree(x, z, h, n); else eastLost++;   // on the east table a tree the new track is in the way of is planted again below
+    n++;
   }
+  { let es = 20261229; const ernd = () => (es = es * 16807 % 2147483647) / 2147483647, tb = LAYOUT.tables[1];   // its own numbers, so nothing else moves
+    for (let tries = 0; eastLost > 0 && tries < 400; tries++) { const x = tb.cx + (ernd() - .5) * (tb.w - 1.6), z = tb.cz + (ernd() - .5) * (tb.d - 1.6), h = .7 + ernd() * 1.1;
+      if (treeFits(x, z)) { plantTree(x, z, h, eastLost); eastLost--; } } }
 
   // ---------- train ----------
   const black = mat(0x1d1f22, {roughness:.5}), brass = mat(0xd4a548, {metalness:.7, roughness:.3});
