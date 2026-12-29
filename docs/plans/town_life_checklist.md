@@ -80,7 +80,7 @@ Read at `06e2a43` (main) and `cc4c20b` (`feat/pollinator_plants`). Each item re-
 - [x] **25. `clear_signs`** (one-shot; merged 2026-12-28, with PR #28) — the camera keeps station names clear, and scenes last up to a minute where there is something to follow. [Record](./clear_signs/clear_signs_one_shot.md)
 - [x] **26. `wild_seeds`** (one-shot; merged 2026-12-28, PR #28) — the sown seeds look like wildflower seed, not sparks. [Record](./wild_seeds/wild_seeds_one_shot.md)
 - [x] **27. `flower_growth`** (one-shot with approval; built 2026-12-28, awaiting merge) — flowers that grow quickly, drop several seeds each and spread over the open ground. [Plan](./flower_growth/flower_growth_one_shot.md)
-- [ ] **28. `repeatable_run`** (one-shot with approval; approved and built 2026-12-28, awaiting merge) — a first visit, and Start over, play the same hour every time, with a script that checks it. Asked for by Ilya on 2026-12-28, ahead of looking at whether the first hour has a plot. [Plan](./repeatable_run/repeatable_run_one_shot.md)
+- [ ] **28. `repeatable_run`** (one-shot with approval; approved and built 2026-12-28, PR #33, awaiting merge) — a first visit, and Start over, play the same hour every time, with a script that checks it. Asked for by Ilya on 2026-12-28, ahead of looking at whether the first hour has a plot. [Plan](./repeatable_run/repeatable_run_one_shot.md)
 - MVP line: items 1–2. Items 3–16 are candidates, not commitments.
 
 ## Decisions so far

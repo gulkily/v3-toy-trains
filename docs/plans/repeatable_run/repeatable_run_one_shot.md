@@ -1,6 +1,6 @@
 Cycle: repeatable_run; Mode: one-shot with approval; Record/index: [this record](./repeatable_run_one_shot.md) · [plans index](../README.md) · [checklist](../town_life_checklist.md) item 28
 Debug mode: disabled
-Status: built 2026-12-28 on `feat/repeatable_run`, PR pending; next permitted action: Ilya reviews and merges
+Status: built 2026-12-28 on `feat/repeatable_run`, PR #33; next permitted action: Ilya reviews and merges
 
 ## Original request
 
@@ -63,7 +63,7 @@ Not included: checkpoints that save and restore the whole layout (discussed 2026
 
 ## Built and checked
 
-Implementation commit: pending (see the PR).
+Implementation commit: `dcd7bda`.
 
 - **One seed:** `chance()` replaces all 31 uses of `Math.random()`. The seed is `SEED` in `index.html`.
 - **A fixed step:** 60 steps a second (`stepAll`), 0 to 3 steps for each drawing.
