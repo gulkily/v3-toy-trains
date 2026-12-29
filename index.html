@@ -1312,12 +1312,13 @@ function start(saved) {
   // depot road 3. With too little charge to reach the wire, Green waits on the charger after Park all is released.
   const BATT_RANGE = 450, CHARGE_TIME = 60, WIRE_TOPUP = 300, LEAVE_CHARGE = .45;
   const onCharger = tr => tr.electric && tr.T.seg === chargeRoad.id && tr.vel === 0 && (tr.parked || tr.dwell > 0);
+  const onWire = tr => tr.T.seg === 'inner' && tr.pk > .5;   // under the wire with the arm on it; arm down, it is one more stretch of plain track
   // the service train is a hybrid: electric under the wire, battery around the depot table and while standing (diesel off,
   // no exhaust), diesel elsewhere; the wire, the running diesel and its own braking charge the battery
   function stepHybrid(tr, dt) {
     const want = tr.T.seg !== 'inner' && tr.batt > .05 && (inEast(tr) || tr.dwell > 0 || tr.parked);
     if (want !== tr.hyb) { tr.hyb = want; tr.modeMsg = want ? 'diesel off, battery' : 'diesel on'; tr.modeT = 3; }
-    if (tr.T.seg === 'inner') tr.batt += dt / WIRE_TOPUP;
+    if (onWire(tr)) tr.batt += dt / WIRE_TOPUP;
     else if (tr.hyb) tr.batt -= tr.vel * dt / BATT_RANGE;
     else if (tr.vel > 0) tr.batt += dt / 900;
     if (tr.vel < tr.vPrev) tr.batt += (tr.vPrev - tr.vel) * .03;   // braking puts a little back
@@ -1327,7 +1328,7 @@ function start(saved) {
     if (tr.service) return stepHybrid(tr, dt);
     if (!tr.electric) return;
     if (onCharger(tr)) tr.batt += dt / CHARGE_TIME;
-    else if (tr.T.seg === 'inner') tr.batt += dt / WIRE_TOPUP;
+    else if (onWire(tr)) tr.batt += dt / WIRE_TOPUP;
     else tr.batt -= tr.vel * dt / BATT_RANGE;
     tr.batt = Math.max(0, Math.min(1, tr.batt));
   }
@@ -1479,7 +1480,7 @@ function start(saved) {
     trains.forEach(t => {
       const road = depotRoads[t.home - 1], st = stops.find(x => x.seg === road.id);
       t.T = {seg: road.id, s: st.s, odo: 0, hist: [{seg: road.id, odo: -1e5, s: st.s - 1e5}]};
-      Object.assign(t, {vel: 0, parked: true, dwell: Infinity, atStop: st, parkMsg: 'parked in the depot', status: 'parked in the depot', elec: 0, pk: 0});
+      Object.assign(t, {vel: 0, parked: true, dwell: Infinity, atStop: st, parkMsg: 'parked in the depot', status: 'parked in the depot', elec: 0, pk: 0, arm: null});
       if (t.panto) setPanto(t.panto, 0);
     });
   }
@@ -1517,9 +1518,30 @@ function start(saved) {
     const L = segs[S.to].len;
     return railUsers().find(o => { const at = o.isTruck ? truck.railAt : o.T; return o !== tr && o.vel > .02 && at && at.seg === S.to && wrap((S.sTo - at.s) / L) * L < SAFE_GAP + 2 + o.vel * o.vel / (2 * DEC); });
   }
+  // ---------- the pickup arm moves only while its train stands ----------
+  // A train coming onto the wired loop stops just inside it and raises the arm; one about to leave stops just before the
+  // switch, still under the wire, and lowers it. `arm` is that stop: the odometer reading to stand at, and where the arm goes.
+  // An arm found in the wrong place (a route that changed late, an older saved visit) is put right at the first comfortable stop.
+  const ARM_CLEAR = .8;   // how far inside the wire's end the loco stands
+  function setArm(tr, to) {
+    if (to === tr.elec) return;
+    tr.elec = to; tr.modeMsg = tr.electric ? (to ? 'pantograph up' : 'pantograph down, battery') : to ? 'pantograph up, electric' : 'pantograph down, diesel'; tr.modeT = 3;
+  }
+  function armPlan(tr) {
+    const T = tr.T, S = segs[T.seg], brake = tr.vel * tr.vel / (2 * DEC);
+    if (T.seg === 'inner') {
+      const out = links.filter(l => l.from === 'inner' && !(l.road > 1)).map(l => ({l, d: wrap((l.sFrom - T.s) / S.len) * S.len})).find(q => q.d < brake + ARM_CLEAR + 3 && route(tr, q.l));
+      if (out) return tr.elec ? {at: T.odo + Math.max(out.d - ARM_CLEAR, brake), to: 0} : null;
+      return tr.elec ? null : {at: T.odo + brake, to: 1};
+    }
+    if (!S.loop && S.to === 'inner' && !tr.elec) return {at: T.odo + Math.max(S.len - T.s + ARM_CLEAR + tr.loco * (CAR_LEN + GAP), brake), to: 1};
+    return tr.elec ? {at: T.odo + brake, to: 0} : null;
+  }
   function drive(tr, dt) {
+    if (tr.panto && (tr.parked || tr.dwell > 0)) setArm(tr, tr.T.seg === 'inner' ? 1 : 0);   // standing anyway: the arm goes where it belongs
     if (tr.parked) { tr.vel = 0; tr.status = onCharger(tr) && tr.batt < 1 ? 'charging in the depot, ' + pct(tr) : tr.parkMsg || 'parked in the depot'; return; }   // held on its road until Release, whatever else changes
     if (tr.skip && tr.T.odo - tr.skipOdo > 3) tr.skip = null;
+    if (tr.panto && tr.pk !== tr.elec && !(tr.dwell > 0)) { tr.vel = 0; tr.status = 'stopped to ' + (tr.elec ? 'raise' : 'lower') + ' the pantograph'; return; }   // it does not move while the arm does
     if (tr.dwell > 0) { tr.vel = 0; tr.dwell -= dt;
       if (tr.dwell <= 0 && tr.electric && tr.T.seg === chargeRoad.id && tr.atStop?.depot && tr.batt < LEAVE_CHARGE && !state.park) { tr.dwell = dt; tr.status = 'charging before leaving, ' + pct(tr); }
       else if (tr.dwell <= 0) { const o = connection(tr); if (o && (tr.held += dt) < CONNECT_WAIT) { tr.dwell = dt; tr.status = 'holding at ' + CONNECT + ' for the ' + o.name + ' train'; } else depart(tr); }
@@ -1547,6 +1569,16 @@ function start(saved) {
     if (blk) { want = Math.min(want, Math.sqrt(2 * DEC * Math.max(0, room))); if (want < cruise * .7) msg = blk.o.isTruck ? 'waiting for the pickup' : 'waiting for the ' + blk.o.name + ' train'; }
     if (stopAt < room) { want = Math.min(want, Math.sqrt(2 * DEC * Math.max(0, stopAt))); if (want < cruise * .7) msg = join && stopAt < tr.red - RED_STOP ? (join.isTruck ? 'waiting for the pickup' : 'waiting for the ' + join.name + ' train') : 'waiting at a red signal'; }
     const nx = (state.stops || state.park || (tr.service && tr.job === 'rest')) ? nextStop(tr) : null;
+    if (tr.panto && (tr.arm ||= armPlan(tr))) {
+      const d = Math.max(0, tr.arm.at - tr.T.odo);
+      if (d < Math.min(room, stopAt)) {
+        want = Math.min(want, Math.sqrt(2 * DEC * d));
+        if (!msg && !(nx && nx.d < d) && (tr.vel < cruise * .95 || d < 6)) msg = 'stopping to ' + (tr.arm.to ? 'raise' : 'lower') + ' the pantograph';
+        if (d <= Math.max(tr.vel * dt, .004) && cruise > 0) {
+          advance(tr, d); tr.vel = 0; setArm(tr, tr.arm.to); tr.arm = null; tr.status = 'stopped to ' + (tr.elec ? 'raise' : 'lower') + ' the pantograph'; return;
+        }
+      }
+    }
     if (nx && nx.d < Math.min(room, stopAt)) {
       want = Math.min(want, Math.sqrt(2 * DEC * nx.d));
       if (!msg && (tr.vel < cruise * .95 || nx.d < 6)) msg = 'arriving at ' + nx.st.name;
@@ -2239,7 +2271,7 @@ function start(saved) {
         const t = throttleOf(tr.vel, tr.cruiseNow || state.speed * KMH, info.acc);
         speed.set(tr.vel / KMH / 100); batt.set(tr.batt ?? 0);
         thr.rotation.z = -t * 1.2; brk.rotation.z = info.acc < -.05 ? .9 : .2;
-        const onWire = tr.T.seg === 'inner'; dsl.on(!tr.hyb && !onWire); bat.on(tr.hyb); wire.on(onWire);
+        const wired = onWire(tr); dsl.on(!tr.hyb && !wired); bat.on(tr.hyb); wire.on(wired);
         work.on(tr.working && !state.park && Math.floor(clock * 3) % 2);
       }};
     }
@@ -2260,9 +2292,9 @@ function start(saved) {
       k.B(.003, .05, .07, 0x9fd8ff, .272, .78, -.1); k.B(.0035, .02, .07, 0x3c7334, .272, .762, -.1);   // postcard: sky over hills
       k.B(.004, .025, .025, 0xf6e05e, .51, .7, .2);
       return {group: g, eye: [.3, .78, -.07], pol: -.32, blockers: car.userData.blockers || [], update(tr, dt, info) {
-        const t = throttleOf(tr.vel, state.speed * KMH, info.acc), onWire = tr.T.seg === 'inner';
-        speed.set(tr.vel / KMH / 100); batt.set(tr.batt ?? 0); volts.set(onWire ? .82 : .04); amps.set(tr.vel > .01 ? t * .9 : 0);
-        ctl.rotation.y = -t * 1.3; panto.on(onWire); low.on((tr.batt ?? 1) < .25 && Math.floor(clock * 2) % 2); chg.on(onCharger(tr) || onWire);
+        const t = throttleOf(tr.vel, state.speed * KMH, info.acc), wired = onWire(tr);
+        speed.set(tr.vel / KMH / 100); batt.set(tr.batt ?? 0); volts.set(wired ? .82 : .04); amps.set(tr.vel > .01 ? t * .9 : 0);
+        ctl.rotation.y = -t * 1.3; panto.on(wired); low.on((tr.batt ?? 1) < .25 && Math.floor(clock * 2) % 2); chg.on(onCharger(tr) || wired);
       }};
     }
     // the pickup: bench seat, coffee in the holder, a pine freshener swinging off the mirror, a hard hat and clipboard riding shotgun
@@ -3044,7 +3076,7 @@ function start(saved) {
   // Everything the trains, the pickup, the track, the flowers and the camera go by. New state that should survive a visit
   // belongs in snapshot() and restore(). When the track plan has changed since, only the settings and the camera come back.
   const TRACK = JSON.stringify([Object.values(segs).map(S => [S.id, +S.len.toFixed(2)]), stops.map(st => [st.name, st.seg]), trains.map(t => [t.name, t.cars.length])]);
-  const TRAIN_KEYS = ['vel', 'parked', 'resting', 'skipOdo', 'status', 'parkMsg', 'batt', 'hyb', 'vPrev', 'lastBin', 'skips', 'arrivedAt', 'held', 'job', 'next', 'jobsDone', 'jobDist', 'jobSeen', 'jobOdo', 'working', 'cruiseNow', 'elec', 'pk', 'modeMsg', 'modeT', 'puffClock', 'T', 'lean'];
+  const TRAIN_KEYS = ['vel', 'parked', 'resting', 'skipOdo', 'status', 'parkMsg', 'batt', 'hyb', 'vPrev', 'lastBin', 'skips', 'arrivedAt', 'held', 'job', 'next', 'jobsDone', 'jobDist', 'jobSeen', 'jobOdo', 'working', 'cruiseNow', 'elec', 'pk', 'arm', 'modeMsg', 'modeT', 'puffClock', 'T', 'lean'];
   const SETTINGS = ['ride', 'mode', 'running', 'speed', 'stops', 'wobble', 'park', 'spot', 'bare'];
   const r2 = x => Math.round(x * 100) / 100;
   function snapshot(now) {
@@ -3091,7 +3123,7 @@ function start(saved) {
   // for tests (tools/hour.py): what the layout is doing now. Reads only
   window.trainProbe = () => ({clock, running: state.running, chance: chanceAt, plants: flowers.length, opening: !!place?.opening,
     scene: upNow && {at: upNow.t, name: upNow.name, level: upNow.level, story: upNow.story?.name || null, who: (upNow.story?.who || []).map(q => q.name), mode: state.mode},
-    vehicles: [...trains.map(t => ({name: t.name, status: t.status || '', vel: t.vel, at: t.cars[t.loco].position.toArray()})), {name: 'Pickup', status: truck.status || '', vel: truck.vel, at: truck.g.position.toArray()}]});
+    vehicles: [...trains.map(t => ({name: t.name, status: t.status || '', vel: t.vel, at: t.cars[t.loco].position.toArray(), arm: t.panto ? t.pk : null})), {name: 'Pickup', status: truck.status || '', vel: truck.vel, at: truck.g.position.toArray()}]});
   // the layout moves in steps of exactly 1/60 s, however fast the screen draws, so every device plays the same hour. A frame runs as many
   // steps as its time rounds to (one on a 60 Hz screen, none or one on a 120 Hz screen) and draws once; a slow device gets at most 3, and
   // the layout runs slower rather than jumping
@@ -3113,10 +3145,9 @@ function start(saved) {
       afterDrive(dt);
       stepTruck(dt);
       for (const tr of trains) {
-        if (tr.panto) {   // electric under the wire on the inner loop, diesel everywhere else
-          const want = tr.T.seg === 'inner' ? 1 : 0;
-          if (want !== tr.elec) { tr.elec = want; tr.modeMsg = tr.electric ? (want ? 'pantograph up' : 'pantograph down, battery') : want ? 'pantograph up, electric' : 'pantograph down, diesel'; tr.modeT = 3; }
-          tr.pk += Math.max(-dt * .8, Math.min(dt * .8, want - tr.pk)); setPanto(tr.panto, tr.pk);
+        if (tr.panto) {   // electric under the wire on the inner loop, diesel everywhere else; drive() says where the arm should be, and it moves only on a standing train
+          if (tr.vel === 0) { tr.pk += Math.max(-dt * .8, Math.min(dt * .8, tr.elec - tr.pk)); if (Math.abs(tr.elec - tr.pk) < 1e-9) tr.pk = tr.elec; }
+          setPanto(tr.panto, tr.pk);
           tr.modeT -= dt;
         }
         tr.puffClock += tr.parked ? 0 : dt * (tr.vel / KMH + (tr.dwell > 0 ? 6 : 0)) / 40;   // no steam once parked   // a lazy puff or two while standing
