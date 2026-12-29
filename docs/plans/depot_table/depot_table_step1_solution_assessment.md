@@ -52,7 +52,7 @@ The three roads still run round the outside of the balloon and through the shed.
 ![Option A](./depot_table_option_a.png)
 
 - Pro: the trains behave as they do now.
-- Con: there are 6.5 of straight and a proper ladder needs about 7.5, so the last road still splits on a curve.
+- Con: the back straight is 6 long and a proper ladder needs about 7.5, so the last road still splits on a curve.
 - Con: four tracks side by side round the end. The table stays the busiest.
 
 ## Option B: Through yard along the right edge
@@ -65,7 +65,7 @@ A lead climbs from the back straight to the back edge and turns down the right e
 
 - Pro: seven turnouts, all proper and all on straight track.
 - Pro: the trains behave as they do now.
-- Con: two ladders use 10.7 of the edge. The roads hold 17, 9.6 and 6.1, so only one fits Service and only two fit Red.
+- Con: two ladders use 10.7 of the edge. The roads hold 17, 9.6 and 6.1, so the third is too short for Red and for Service.
 - Con: the most track of any option. Little open ground is left on the right.
 
 ## Option C: Corner depot, one track in and out
