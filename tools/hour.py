@@ -8,7 +8,8 @@ same file. This script feeds the page its frame times, so an hour takes a couple
     python3 tools/hour.py out.json --minutes 10 --size 390x844 --seed 7 --uneven
     python3 tools/hour.py b.json --compare a.json   # also say where the two runs part
 
-The file holds: scenes (what Watch showed, and when), events (each change of a vehicle's status), and
+The file holds: scenes (what Watch showed, and when), events (each change of a vehicle's status), slips
+(each time a pickup arm moved on a moving train; there should be none), and
 marks (one fingerprint a minute, made from every vehicle's position, the scene, the number of plants and
 the generator's state). Not part of the toy. Needs Python, Playwright and Chrome or Chromium.
 """
@@ -22,12 +23,13 @@ INIT = """
   let now = 0, cb = null, j = 12345; performance.now = () => now; Date.now = () => 1700000000000 + now; window.requestAnimationFrame = f => { cb = f; return 1; };
   let even = false;   // even frames at the end of each minute, so every run stops on the same step
   const gap = () => { if (!o.uneven || even) return 1000 / 60; j = Math.imul(j, 1103515245) + 12345 >>> 0; const r = j / 4294967296; return r < .05 ? 33 + r * 300 : r < .1 ? 4 : 13 + r * 8; };   // frames as a real screen gives them
-  let sceneAt = null; const status = {};
-  window.hourRun = secs => { const scenes = [], events = [], end = window.trainProbe().clock + secs - 1e-6; let p = window.trainProbe(), stuck = 0;
+  let sceneAt = null; const status = {}, arm = {};
+  window.hourRun = secs => { const scenes = [], events = [], slips = [], end = window.trainProbe().clock + secs - 1e-6; let p = window.trainProbe(), stuck = 0;
     while (p.clock < end && stuck < 100000) { const was = p.clock; even = p.clock > end - .5; now += gap(); const f = cb; cb = null; f(now); p = window.trainProbe(); stuck = p.clock === was ? stuck + 1 : 0;
       if (p.scene && p.scene.at !== sceneAt) { sceneAt = p.scene.at; scenes.push({...p.scene, at: +p.scene.at.toFixed(2)}); }
-      for (const v of p.vehicles) if (status[v.name] !== v.status) { status[v.name] = v.status; events.push([+p.clock.toFixed(2), v.name, v.status]); } }
-    return {scenes, events, probe: p, stuck: stuck >= 100000}; };
+      for (const v of p.vehicles) { if (status[v.name] !== v.status) { status[v.name] = v.status; events.push([+p.clock.toFixed(2), v.name, v.status]); }
+        if (v.arm != null) { const was = arm[v.name]; if (was && was.arm !== v.arm && v.vel > 0) slips.push([+p.clock.toFixed(2), v.name]); arm[v.name] = {arm: v.arm, vel: v.vel}; } } }   // a pickup arm that moved on a moving train
+    return {scenes, events, slips, probe: p, stuck: stuck >= 100000}; };
 })();
 """
 
@@ -47,11 +49,11 @@ def run(a):
         pg.on('pageerror', lambda e: errors.append(str(e)))
         pg.add_init_script(INIT % json.dumps({'seed': a.seed, 'uneven': a.uneven, 'draw': a.draw}))
         pg.goto(PAGE.as_uri()); pg.wait_for_function('window.trainProbe')
-        out = {'page': hashlib.sha256(PAGE.read_bytes()).hexdigest()[:12], 'seed': a.seed, 'size': a.size, 'uneven': a.uneven, 'minutes': a.minutes, 'scenes': [], 'events': [], 'marks': []}
+        out = {'page': hashlib.sha256(PAGE.read_bytes()).hexdigest()[:12], 'seed': a.seed, 'size': a.size, 'uneven': a.uneven, 'minutes': a.minutes, 'scenes': [], 'events': [], 'marks': [], 'slips': []}
         for m in range(a.minutes):
             r = pg.evaluate('s => window.hourRun(s)', 60)
             if r['stuck']: sys.exit('The layout stopped running at minute %d (paused?).' % m)
-            out['scenes'] += r['scenes']; out['events'] += r['events']; out['marks'].append(mark(r['probe']))
+            out['scenes'] += r['scenes']; out['events'] += r['events']; out['slips'] += r['slips']; out['marks'].append(mark(r['probe']))
         if a.start_over:   # press Start over twice, then play the same minutes again: 'again' must equal the first run
             pg.evaluate("() => { const b = document.getElementById('startOver'); b.click(); b.click(); }")
             out['again'] = {'scenes': [], 'events': [], 'marks': []}
@@ -81,7 +83,8 @@ if __name__ == '__main__':
     ap.add_argument('--compare', help='an earlier file to compare with'); ap.add_argument('--chrome', default=None, help='path to Chrome, if Playwright has no browser of its own')
     a = ap.parse_args(); out = run(a); json.dump(out, open(a.out, 'w'))
     print('%d minutes, %d scenes, %d events, last fingerprint %s%s' % (a.minutes, len(out['scenes']), len(out['events']), out['marks'][-1], '; page errors: %s' % out['errors'][:3] if out['errors'] else ''))
-    ok = True
+    ok = not out['slips']
+    if out['slips']: print('A pickup arm moved on a moving train %d times, first at %s.' % (len(out['slips']), out['slips'][0]))
     if a.start_over: ok = part(out, out['again'], 'plays (first visit, after Start over)') and ok
     if a.compare: ok = part(json.load(open(a.compare)), out) and ok
     sys.exit(0 if ok and not out['errors'] else 1)
