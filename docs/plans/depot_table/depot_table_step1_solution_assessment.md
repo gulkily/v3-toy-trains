@@ -2,13 +2,23 @@
 
 Debug mode: disabled
 
-Status: Step 1 written 2026-12-29; awaiting approval
+Status: Step 1 written 2026-12-29; revised 2026-12-29 after Ilya's feedback (Option B, changed); awaiting approval
 
 ## Original Query
 
 (With three pictures of the junctions on the depot table.) Something looks off about these junctions on the depot table. Do you think we should just "audit" the track shapes like we did for the other tables and replan the whole table? Can we see how existing junctions look and function in real life and in model trains? I heard there are not really 3-way junctions? We could make the depot exit and enter on the same track, if that helps, possibly move it to a corner. Also considered: turntable?
 
 (After the answer.) Yes please. Since Step 1 has multiple options, can you please mock up each option you come up with?
+
+## Revised direction (2026-12-29)
+
+Ilya's reply: "I propose that we try option B first, please. Can we move the station inwards a little to give the depot more space?" His answers to the questions are in the last section. This is feedback, not an approval.
+
+What changed in this revision:
+
+- Option B is drawn again. The first sketch is kept as [depot_table_option_b_first.png](./depot_table_option_b_first.png).
+- The turn-back stays in Option B, so the works train can do all three depot roads in one visit.
+- East End moves inwards. The recommendation is now Option B.
 
 ## Problem
 
@@ -37,9 +47,9 @@ Checked at `6328b0f`, by measuring a running copy of the page. Lengths are in bo
 
 ## The same in every option
 
-- The balloon is laid again from pieces, with radius 2.5 at the neck and 3.5 at the far end. East End's platform stands on a straight, 2.5 to the right of where it is now.
+- The balloon is laid again from pieces, with radius 2.5 at the neck and 3.5 at the far end. East End's platform stands on a straight. In A, C and D it is 2.5 to the right of where it is now; in B it is 0.5 to the right.
 - One standard turnout is used everywhere: the main route stays straight, and the branch leaves on radius 3.5 through 30 degrees. Each turnout stands on straight track and is drawn with points, a frog and long shared sleepers.
-- The turn-back goes. The works train does the depot roads on separate visits.
+- The turn-back goes in A, C and D. In B it stays, as a straight track across the balloon's neck.
 - The Store, the Church, the Depot Hall, the homes and the roads stay where they are.
 - A first visit still opens with the trains leaving the depot forward, one by one.
 
@@ -55,18 +65,20 @@ The three roads still run round the outside of the balloon and through the shed.
 - Con: the back straight is 6 long and a proper ladder needs about 7.5, so the last road still splits on a curve.
 - Con: four tracks side by side round the end. The table stays the busiest.
 
-## Option B: Through yard along the right edge
+## Option B: Through yard, revised
 
 **Effort: medium, about four stages.**
 
-A lead climbs from the back straight to the back edge and turns down the right edge. A ladder at each end opens three straight roads under a rectangular shed.
+The depot lead leaves the balloon straight ahead by the Store's road, runs along the back edge, down the right edge and along the front edge, and joins the balloon again. A ladder on the back edge opens three roads, which run through a rectangular shed in the middle of the right edge. A ladder on the front edge closes them. The balloon is narrower, so East End's track is 3.7 from the nearest depot road. The turn-back is a straight track between the two legs of the balloon, so a train that leaves the depot can go in again without crossing the bridge.
 
-![Option B](./depot_table_option_b.png)
+![Option B, revised](./depot_table_option_b.png)
 
-- Pro: seven turnouts, all proper and all on straight track.
-- Pro: the trains behave as they do now.
-- Con: two ladders use 10.7 of the edge. The roads hold 17, 9.6 and 6.1, so the third is too short for Red and for Service.
-- Con: the most track of any option. Little open ground is left on the right.
+- Pro: nine turnouts, all the standard one and all on straight track. No three-way junction.
+- Pro: no backing. Trains run through forward, as they do now.
+- Pro: every road holds every train (17, 15 and 13).
+- Pro: the works train does all three roads and the balloon in one visit.
+- Con: the most track of any option. Three tracks run round both right corners, and trees near the new lead move.
+- Con: the triangle by the bridge stays. Its three corners are now proper turnouts, 1.5 or more apart.
 
 ## Option C: Corner depot, one track in and out
 
@@ -95,18 +107,25 @@ The lead ends on a turntable with a stall for each engine. The cars wait on sidi
 
 ## Recommendation
 
-Option C. It removes the most junctions, gives every train a full-length road, and matches what you proposed. It works as one cycle: the balloon and the standard turnout, the corner roads and shed, the backing move, then Park all, the opening and the works train. If the backing move proves too big, Option B's yard can stand in, because it needs no new train behaviour.
+Option B as revised, at Ilya's direction. It needs no new train behaviour, every road holds every train, and the works train keeps its one visit. It works as one cycle: the balloon and the standard turnout, the lead and the two ladders, the shed and East End, then the works train's visit and the opening.
 
-A small turntable for the Service engine can follow as its own cycle. Option C leaves the room for it.
+Option C stays possible later. It would remove the lead round the edges, but trains must first learn to reverse.
 
-Main risk: the backing move is new for every rule that looks ahead of a train. Step 3 should give it its own stage and a run of `tools/hour.py` before and after.
+Main risk: the code treats the three depot roads as one branch point. They now branch at two turnouts at each end, so the switch, the signals and the works train's route all change. Step 3 should give that its own stage and a run of `tools/hour.py` before and after.
 
-## Questions, with the answer I'd assume
+## Questions and answers
 
-1. "Do trains back into the depot and drive out forward?" Assumed: yes. Driving in and backing out is the other way.
-2. "Does the turn-back in the balloon's neck go?" Assumed: yes.
-3. "Does the depot go in the back right corner?" Assumed: yes. The front right corner is the other free one.
-4. "May East End's platform move 2.5 to the right?" Assumed: yes.
-5. "Should the works train clean all three depot roads in one visit?" Assumed: no, one road each visit.
+1. "Do trains back into the depot and drive out forward?" Ilya asked whether Option B needs any backing. It does not.
+2. "Does the turn-back in the balloon's neck go?" Ilya: "No, we want the work train to do all of the depot area at once." It stays.
+3. "Does the depot go in the back right corner?" Ilya: "Keep the depot centered for option B, I guess?" The shed is in the middle of the right edge.
+4. "May East End's platform move 2.5 to the right?" Ilya: "Yes, you can move East End around to fit tracks better."
+5. "Should the works train clean all three depot roads in one visit?" Ilya: "Yes, all three in one visit, please."
+
+## New questions, with the answer I'd assume
+
+1. "Is the triangle by the bridge all right if its three corners are proper turnouts?" Assumed: yes. It is the price of the one visit.
+2. "May the trees near the new lead move?" Assumed: yes.
 
 *— Claude · 2026-12-29 UTC · Model: claude-fable-5-2*
+
+*— Revised by Claude · 2026-12-29 UTC · Model: claude-fable-5-2*
