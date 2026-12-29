@@ -179,12 +179,14 @@ const LAYOUT = {
     {id:'east', name:'Bridge switch', short:'Bridge', from:'outer', at:[14.6756,-6.7563], to:'outer', join:[14.6756,6.7563],
       J:[22,0], K:[32.5,0],
       out:[['straight',7.2111],['arc',3.5,-49.8595]],
-      balloon:[[33.7,-.12],[35.5,-1.6],[38,-4.8],[40.8,-8.2],[44,-7],[45.5,-3],[45.5,3],[44,7],[40.8,8.2],[38,4.8],[35.5,1.6],[33.7,.12]],
+      // the balloon, laid like sectional track from the bridge end at K: up the back leg, along the back straight, down East End's
+      // straight, and home along the front. The neck and the near corners are radius 3.5; the far corners are wider, at 4.5.
+      pieces:[['arc',3.5,-90],['straight',2],['arc',3.5,90],['straight',2],['arc',4.5,90],['straight',9],['arc',4.5,90],['straight',2],['arc',3.5,90],['straight',2],['arc',3.5,-90]],
       back:[['arc',3.5,-49.8595],['straight',7.2111]]},
-    // a short turn-back inside the balloon's neck, just past where the depot roads rejoin: it leads a train coming off the
-    // depot round to the depot entrance again without crossing the bridge, so the works train can service the whole depot
-    // area in one visit; only the works train (or a hand-set switch) takes it
-    {id:'loop', name:'Loop switch', short:'Loop', from:'east', at:[35.9,2.3], to:'east', join:[35.9,-2.3], service:true},
+    // the turn-back: a straight across the balloon's neck, from the front leg to the back leg, just past where the depot roads
+    // rejoin. It leads a train coming off the depot to the depot entrance again without crossing the bridge, so the works train
+    // can service the whole depot area in one visit; only the works train (or a hand-set switch) takes it
+    {id:'loop', name:'Loop switch', short:'Loop', from:'east', at:[36,3.5], to:'east', join:[36,-3.5], pieces:[['straight',7]], service:true},
     // the lake line: a wye off the outer loop's back straight, a single-track bridge over to the lake table behind, and a
     // loop round the lake past Lakeside station; built the same way as the east route
     {id:'lake', name:'Lake switch', short:'Lake', from:'outer', at:[2,-8], to:'outer', join:[11,-8],
@@ -206,16 +208,20 @@ const LAYOUT = {
     {name:'Central', loop:'outer', at:[-8,8], outward:true, roof:0x7c2f24, len:5},
     {name:'Hillside Halt', loop:'inner', at:[-7.6,-4], outward:true, roof:0x35577a, len:4, sets:{front:true}, island:'outer'},   // one platform on each side: the inner loop, and the outer loop ahead of the Back switch
     {name:'Pondside', loop:'inner', at:[11,0], outward:true, roof:0x3f6b4a, len:4},   // leaving here sets the front switch to lead back out to the outer loop
-    {name:'East End', loop:'east', at:[45.5,0], outward:false, roof:0x5b4a86, len:4},
+    {name:'East End', loop:'east', at:[46,0], outward:false, roof:0x5b4a86, len:4},
     {name:'Lakeside', loop:'lake', at:[6.5,-38], outward:false, roof:0x2f6f8f, len:4}   // platform on the lake side
   ],
-  // a three-track depot off the balloon on the east table: one lead leaves the balloon at `at`, fans into three
-  // roads that run round the outside of the balloon's far end under an engine shed, and rejoin it at `join`.
-  // base points are road 1's path, each with the outward direction later roads are offset along.
-  depot: {name:'Depot', from:'east', at:[36.6,-3.1], join:[36.6,3.1], roads:3, spacing:1.05, roof:0x6b4a2f,
-    lead:[[37.6,-5.9],[38.7,-7.8]],
-    base:[[40.8,-9.6,-.3,-1],[43.8,-10.5,0,-1],[47.2,-8,.7,-.7],[48.6,-3.4,1,0],[48.6,3.4,1,0],[47.2,8,.7,.7],[43.8,10.5,0,1],[40.8,9.6,-.3,1]],
-    shed:{x:49.65, z:0, w:3.6, d:6.4}},
+  // a three-road depot yard on the east table, laid like sectional track. The lead leaves the balloon's back leg straight on at
+  // `at`, turns along the back edge, and a ladder of two turnouts opens three roads. They take the two far corners side by side
+  // round one centre (radius 3.5, 4.5, 5.5), run straight down the far edge through the engine shed, close through a second
+  // ladder on the front edge, and rejoin the balloon's front leg at `join`. `lead` is the track every road shares on the way in;
+  // the way out is the same pieces in reverse. `own` is each road's track between the two, road 1 nearest the balloon.
+  depot: {name:'Depot', from:'east', at:[36,-5.5], join:[36,5.5], roads:3, spacing:1, roof:0x6b4a2f,
+    lead:[['straight',3.1],['arc',3.5,90],['straight',.2]],
+    own:[[['arc',3.5,30],['straight',2.1243556],['arc',3.5,-30],['straight',.660254],['arc',3.5,90],['straight',13.2],['arc',3.5,90],['straight',.660254],['arc',3.5,-30],['straight',2.1243556],['arc',3.5,30]],
+      [['arc',3.5,30],['straight',0.1243556],['arc',3.5,-30],['straight',2.392305],['arc',4.5,90],['straight',13.2],['arc',4.5,90],['straight',2.392305],['arc',3.5,-30],['straight',0.1243556],['arc',3.5,30]],
+      [['straight',6],['arc',5.5,90],['straight',13.2],['arc',5.5,90],['straight',6]]],
+    shed:{x:50.2, z:0, w:3.2, d:9.5}},
   tables: [{cx:2, cz:0, w:42, d:24}, {cx:40.25, cz:0, w:24.5, d:27}, {cx:2, cz:-29.5, w:42, d:24}],   // main board; the east one, past a gap from x=23 to 28, bigger for the depot; the lake table behind, as big as the main one, past a gap from z=-12 to -17.5
   bridge: {x1:22.6, x2:28.4, halfW:.95},
   lakeBridge: {x:6.5, z1:-11.6, z2:-17.9, halfW:.95},
@@ -392,7 +398,7 @@ function start(saved) {
       else { const d = b * Math.PI / 180, sg = Math.sign(d), cx = x + a * Math.cos(h + sg * Math.PI / 2), cz = z + a * Math.sin(h + sg * Math.PI / 2), a0 = h - sg * Math.PI / 2;
         curves.push(new ArcCurve(cx, cz, a, a0, a0 + d)); x = cx + a * Math.cos(a0 + d); z = cz + a * Math.sin(a0 + d); h += d; }
     }
-    const path = new THREE.CurvePath(); curves.forEach(c => path.add(c)); path.end = new THREE.Vector3(x, 0, z); return path;
+    const path = new THREE.CurvePath(); curves.forEach(c => path.add(c)); path.end = new THREE.Vector3(x, 0, z); path.heading = h; return path;
   }
   // pieces that must end at a known point: says so in the console if they miss it
   function layTo(id, start, heading, list, end) {
@@ -434,21 +440,24 @@ function start(saved) {
     segs[l.id] = {id: l.id, curve, len: curve.getLength(), loop: false, to: l.to, sTo: uT * To.len};
     return {...l, sFrom: uF * F.len, p0, t0, p1, cross: state.switches[l.id] ?? false};
   });
-  // depot roads: one-way links from the balloon back to it, all leaving at one point; one Depot switch sends a train in,
-  // and it takes the first road no other train is on
+  // depot roads: one-way links from the balloon back to it. Each is one route from the Depot switch to the rejoin, so one switch
+  // sends a train in and it takes the first road no other train is on. The roads share the lead and the ladders; shared track is
+  // drawn once
   const D = LAYOUT.depot, DE = segs[D.from];
   const dsw = {id: 'depot', name: 'Depot switch', short: 'Depot', aheadSeg: 'depot1', cross: state.switches.depot ?? false};
   const depotRoads = [];
   { const uB = nearestU(DE.curve, D.at), uM = nearestU(DE.curve, D.join);
     const pB = DE.curve.getPointAt(uB), tB = DE.curve.getTangentAt(uB), pM = DE.curve.getPointAt(uM), tM = DE.curve.getTangentAt(uM);
-    const mirror = ([x, z]) => v3([x, -z]);
     Object.assign(dsw, {p0: pB, t0: tB, p1: pM});
+    const out = D.lead.slice().reverse(), inn = layPieces(pB, headingOf(tB), D.lead);
+    drawList.push(piece(inn));
     for (let i = 0; i < D.roads; i++) {
-      const o = i * D.spacing, id = 'depot' + (i + 1);
-      const curve = cat([pB, pB.clone().addScaledVector(tB, 1.4), ...D.lead.map(v3), ...D.base.map(([x, z, nx, nz]) => v3([x + nx * o, z + nz * o])),
-        ...D.lead.slice().reverse().map(mirror), pM.clone().addScaledVector(tM, -1.4), pM]);
+      const id = 'depot' + (i + 1);
+      const curve = layTo(id, pB, headingOf(tB), [...D.lead, ...D.own[i], ...out], pM); curve.arcLengthDivisions = 3000;
       segs[id] = {id, curve, len: curve.getLength(), loop: false, to: D.from, sTo: uM * DE.len};
-      drawList.push(piece(curve));
+      const own = layPieces(inn.end, inn.heading, D.own[i]);
+      drawList.push(piece(own));
+      if (!i) drawList.push(piece(layPieces(own.end, own.heading, out)));
       const l = {id, from: D.from, road: i + 1, sw: dsw, sFrom: uB * DE.len};
       links.push(l); depotRoads.push(l);
     }
