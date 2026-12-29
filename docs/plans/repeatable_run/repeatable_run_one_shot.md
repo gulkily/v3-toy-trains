@@ -1,6 +1,6 @@
 Cycle: repeatable_run; Mode: one-shot with approval; Record/index: [this record](./repeatable_run_one_shot.md) · [plans index](../README.md) · [checklist](../town_life_checklist.md) item 28
 Debug mode: disabled
-Status: plan written 2026-12-28, revised the same day (per-minute fingerprint), awaiting Ilya's approval; next permitted action: none until he approves
+Status: built 2026-12-28 on `feat/repeatable_run`, PR pending; next permitted action: Ilya reviews and merges
 
 ## Original request
 
@@ -9,6 +9,8 @@ Status: plan written 2026-12-28, revised the same day (per-minute fingerprint), 
 ## Authorization
 
 The last message above, 2026-12-28: write this plan and wait. Once Ilya approves it: build, push and open a PR. Merging stays with Ilya. The plot is a later cycle and is not authorized here.
+
+2026-12-28, after the fingerprint was added and the question "Do you approve the repeatable_run plan, at 60 steps a second?": "I approve." Plan commits: `6f04e67`, `d32d72a`.
 
 ## Outcome
 
@@ -58,6 +60,45 @@ Storage changes: none.
 - `./v3 toys check`.
 
 Not included: checkpoints that save and restore the whole layout (discussed 2026-12-28; replaying from the start takes about two minutes, so they are left for a later cycle if a return visit should carry on the same sequence), the plot, a video, a seed control on the page, 120 steps a second, keeping Watch's state between visits, a real phone test.
+
+## Built and checked
+
+Implementation commit: pending (see the PR).
+
+- **One seed:** `chance()` replaces all 31 uses of `Math.random()`. The seed is `SEED` in `index.html`.
+- **A fixed step:** 60 steps a second (`stepAll`), 0 to 3 steps for each drawing.
+- **The same beginning:** a first visit and Start over now both go through `begin`: set the seed, bring back the starting layout, play the opening.
+- **The script:** `tools/hour.py`, with `--minutes`, `--size`, `--seed`, `--uneven`, `--start-over`, `--compare` and `--draw`.
+
+| Check | Result |
+| --- | --- |
+| The hour twice, 1280 by 800 | identical: 214 scenes, 1,832 events, all 60 fingerprints |
+| The hour twice, 390 by 844 | identical: 209 scenes, 1,832 events, all 60 fingerprints |
+| The hour with uneven frame times (0 to 3 steps a frame) | same 214 scenes and all 60 fingerprints as the even run |
+| Another seed, 10 minutes | fingerprints differ from minute 1, scenes from the fourth |
+| Start over after 10 minutes, then 10 more | identical to the first 10: 31 scenes, 305 events, 10 fingerprints |
+| With drawing on, 3 seconds | same fingerprint as without |
+| A kept layout | after 2 minutes and a reload: same clock, same plants, Red in the same place, no opening, runs on |
+| Reduced motion | opens paused; after Play: Overview, then a cut to Red at 22 s |
+| `./v3 toys check` | ok |
+
+Against `main` with a seed and a fixed step put in from outside: 298 station stops in the hour both times, 78 pickup trips both times, every count of a vehicle's status within 1; 214 scenes against 208, 30 meets shown against 29.
+
+Found on the way:
+
+- The page already had a function called `rnd`, a fixed sequence that places the scenery. The new generator first took that name and was silently replaced by it. It is `chance` now, and the concept entry says which is which.
+- Start over did not repeat a first visit: seeds were still in the air, the flowers came back in another order, and bringing them back takes choices before the opening. Hence `begin`, and `bringFlowers` now clears the seeds in the air.
+- The script needed one more thing from the page than planned: `window.trainNoDraw`, which turns drawing off. It has no effect unless a test sets it.
+- With uneven frames the script can miss a status that lasts under one frame (1,795 events seen against 1,832). The layout itself is the same, as the fingerprints show; `--compare` leaves events out when one run is even and the other uneven.
+
+Limits:
+
+- Not seen on a real screen or a real phone. This machine has no graphics card and draws about 4 frames a second, so smoothness could not be judged here, and the drawing check is only 3 seconds long.
+- A 120 Hz screen shows 60 movements a second; dragging the view there also follows at 60.
+- The first hour is not the hour `main` played: the seed is new. The opening is the same (Overview 22 s, then Red); the scenes after it differ.
+- The trains and the pickup do the same on every window shape; the scenes do not.
+
+Concepts touched: "Repeatable runs" added to `docs/concepts/README.md`.
 
 ## After this is done
 

@@ -2,6 +2,16 @@
 
 What the parts of the train set do and why. Entries are added as Railspike cycles touch them, so this list is not complete. All the code is in `index.html`; the names in brackets are what to search for.
 
+## Repeatable runs
+
+- Purpose: a first visit, and Start over, play the same hour every time, so the hour can be studied, filmed and compared before and after a change.
+- How it works: the layout moves in steps of exactly 1/60 second (`stepAll`); the screen only decides how many steps run before each drawing. Every choice left to chance comes from one seeded generator (`chance`), never from `Math.random()`. A first visit and Start over both go through `begin`: set the seed, bring back the starting layout, play the opening.
+- Holds for: the same window shape with nobody touching the picture or the controls. Watch picks scenes by what fits in the picture, so a phone and a computer see different scenes; the trains and the pickup do the same on both. A kept layout opens where it was left, but what follows is not promised to repeat, because Watch's own state is not kept.
+- Not on the layout's clock: the ducks, the charger's blinking lamp and the eyes under the tables. Nothing depends on them.
+- Checking it: `python3 tools/hour.py out.json` plays the hour without drawing and writes the scenes, each vehicle's changes of status and one fingerprint a minute. `--compare` says where two runs part; `--uneven` gives frame times like a real screen's; `--start-over` plays again after Start over.
+- When adding to the page: use `chance()`, and put anything that moves the layout or chooses a scene inside `stepAll`. `rnd` and `vrnd` are older fixed sequences that only place the scenery.
+- Source: `SEED`, `reseed`, `chance`; `STEP`, `loop`, `stepAll`; `begin`; for tests `window.trainProbe`, `window.trainSeed`, `window.trainNoDraw`; `tools/hour.py`.
+
 ## Works train jobs
 
 - Purpose: keep all the track in good shape, one job at a time.
