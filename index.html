@@ -233,6 +233,13 @@ const WORK_AT = .5, WORK_STAY = .3;   // track this worn needs the works train's
 const SAFE_GAP = 4;   // trains keep at least this far apart (a car is about 1.3)
 const TRAIN_WEAR = .05, TIME_WEAR = 1 / 1500, START_WEAR = .5, WORN = .4, NEED = .35, LOOKAHEAD = 24, MARGIN = .05;
 
+// every choice left to chance comes from chance(), never from Math.random(), so the same seed gives the same hour (docs/concepts: Repeatable runs).
+// A first visit and Start over set the seed again (begin); a test may set window.trainSeed before the page loads.
+// (rnd and vrnd, further down, are older fixed sequences that only place the scenery.)
+const SEED = 20261228; let chanceAt = 0;
+const reseed = () => { chanceAt = (window.trainSeed ?? SEED) >>> 0; }; reseed();
+function chance() { chanceAt = chanceAt + 0x6D2B79F5 | 0; let t = Math.imul(chanceAt ^ chanceAt >>> 15, 1 | chanceAt); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }   // mulberry32
+
 const stage = document.getElementById('stage');
 if (!window.THREE) { document.getElementById('msg').textContent = 'Could not load the 3D library.'; }
 else start(window.claude?.hot?.data ?? {});
@@ -260,7 +267,7 @@ function start(saved) {
   const state = {ride: saved.ride || 0, mode: saved.mode || 'overview', running: saved.running ?? true, speed: saved.speed ?? 45, auto: saved.auto ?? true, stops: saved.stops ?? true, wobble: saved.wobble ?? true, park: saved.park ?? true, spot: null, bare: false, switches: saved.switches || {}};
   window.claude?.hot?.snapshot?.(() => state);
 
-  const renderer = new THREE.WebGLRenderer({antialias:true});
+  const renderer = new THREE.WebGLRenderer({antialias:true}); if (window.trainNoDraw) renderer.render = () => {};   // a test plays the hour without drawing (tools/hour.py)
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1117,7 +1124,7 @@ function start(saved) {
     return {idx, name: def.name, service: !!def.service, electric: !!def.electric, outer: !!def.outer, home: def.home || idx + 1, batt: def.electric ? .55 : def.service ? .8 : null, hyb: false, vPrev: 0, cars, LEN: cars.length * (CAR_LEN + GAP), vel: 0, dwell: 0, lastBin: null, skips: {}, skip: null, skipOdo: 0, atStop: null, puffClock: 0, status: '',
       T: {seg: S0.id, s: s0, odo: 0, hist: [{seg: S0.id, odo: -1e5, s: s0 - 1e5}]},
       loco: def.loco || 0, panto: cars[def.loco || 0].userData.panto || null, elec: def.start[0] === 'inner' ? 1 : 0, pk: def.start[0] === 'inner' ? 1 : 0, modeMsg: '', modeT: 0,
-      lean: cars.map(() => ({a: 0, v: 0, ph: Math.random() * 6}))};
+      lean: cars.map(() => ({a: 0, v: 0, ph: chance() * 6}))};
   }
   const trains = LAYOUT.trains.map(makeTrain);
   // generous invisible boxes around each car so a train is easy to tap even from the overview
@@ -1664,14 +1671,14 @@ function start(saved) {
   for (let i = 0; i < SEEDS; i++) seedMesh.setColorAt(i, plantCol.setHex(SEED_COLS[i % SEED_COLS.length])); [seedMesh, tuftMesh].forEach(m => { m.visible = false; m.frustumCulled = false; scene.add(m); });
   let seedDue = 0, seedNext = 0;
   // one seed on its way from (x0, y0, z0) to the ground at (x, z): `fall` seconds in the air, `lie` seconds on the soil
-  const throwSeed = o => Object.assign(seeds[seedNext++ % SEEDS], {age: 0, still: false, lift: o.light ? .3 : .16, turn: Math.random() * 6.3, size: .8 + Math.random() * .7}, o);
+  const throwSeed = o => Object.assign(seeds[seedNext++ % SEEDS], {age: 0, still: false, lift: o.light ? .3 : .16, turn: chance() * 6.3, size: .8 + chance() * .7}, o);
   function castSeed(tr, g, dt) {
     const V = tr.vel > .1 ? vergeAt(tr) : null, on = !!V && V.plants.length > 0;
     if (sowing(tr) && tr.vel > .1) g.userData.spreaders.forEach((d, i) => d.rotation.y += (i ? 1 : -1) * dt * 18);
-    for (seedDue = on ? seedDue + dt * SEED_RATE : 0; seedDue >= 1; seedDue--) { const p = V.plants[Math.floor(Math.random() * V.plants.length)], light = Math.random() < .15;
+    for (seedDue = on ? seedDue + dt * SEED_RATE : 0; seedDue >= 1; seedDue--) { const p = V.plants[Math.floor(chance() * V.plants.length)], light = chance() < .15;
       let best = 9; for (const d of g.userData.spreaders) { d.getWorldPosition(plantPose.position); const m = Math.hypot(plantPose.position.x - p.x, plantPose.position.z - p.z); if (m < best) { best = m; seedFrom.copy(plantPose.position); } }   // from the spreader on the plant's side
-      const a = Math.random() * 6.3, r = Math.random() * .07;
-      throwSeed({light, fall: light ? 1.8 + Math.random() * 1.6 : .45 + Math.random() * .3, lie: 10 + Math.random() * 5, x0: seedFrom.x, y0: seedFrom.y, z0: seedFrom.z, x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r}); }
+      const a = chance() * 6.3, r = chance() * .07;
+      throwSeed({light, fall: light ? 1.8 + chance() * 1.6 : .45 + chance() * .3, lie: 10 + chance() * 5, x0: seedFrom.x, y0: seedFrom.y, z0: seedFrom.z, x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r}); }
   }
   function flySeeds(dt) {
     let moved = false;
@@ -2406,11 +2413,11 @@ function start(saved) {
   const sp1Top = new THREE.Vector3();
   function dropSeeds(p) {
     p.done = true; const top = p.h + .02, [few, many] = GROW.fill, room = GROW.crowd + (GROW.thin - GROW.crowd) * Math.max(0, Math.min(1, (flowers.length - few) / (many - few)));   // the more there are in town, the less crowding a seed bears, so they move on to open ground
-    for (let n = 0; n < GROW.seeds; n++) { const q = Math.random(), far = q < .82 ? .14 + Math.random() * .46 : q < .96 ? .6 + Math.random() * 1.2 : 2 + Math.random() * 4, a = Math.random() * Math.PI * 2, x = p.x + Math.cos(a) * far, z = p.z + Math.sin(a) * far;
+    for (let n = 0; n < GROW.seeds; n++) { const q = chance(), far = q < .82 ? .14 + chance() * .46 : q < .96 ? .6 + chance() * 1.2 : 2 + chance() * 4, a = chance() * Math.PI * 2, x = p.x + Math.cos(a) * far, z = p.z + Math.sin(a) * far;
       let spot = -1, near = 9, crowd = 0; spotsNear(x, z, .15, (i, d) => { if (!standing[i] && d < near) { near = d; spot = i; } }); if (spot < 0) continue;   // not on open grass, or taken
       spotsNear(x, z, .6, i => { if (standing[i]) crowd++; });
-      const light = far > 1.4 || (FLUFFY[p.kind] && Math.random() < .5), fall = light ? 2 + far * .7 : .5 + Math.random() * .4, takes = crowd <= room;
-      throwSeed({light, fall, lie: takes ? GROW.sprout - 1 : 3 + Math.random() * 4, lift: light ? .3 + far * .12 : .12, x0: p.x, y0: top, z0: p.z, x: spotX[spot], z: spotZ[spot]});
+      const light = far > 1.4 || (FLUFFY[p.kind] && chance() < .5), fall = light ? 2 + far * .7 : .5 + chance() * .4, takes = crowd <= room;
+      throwSeed({light, fall, lie: takes ? GROW.sprout - 1 : 3 + chance() * 4, lift: light ? .3 + far * .12 : .12, x0: p.x, y0: top, z0: p.z, x: spotX[spot], z: spotZ[spot]});
       if (takes) plantOn(spot, p.kind, clock + fall); }
   }
   // a few times a second for each plant, a share of them in each frame. all: every one, now
@@ -2424,8 +2431,8 @@ function start(saved) {
   // where the train sows: the spots nearest to each verge's plants, and the kind that grows there. Half the time a lap brings another kind
   for (const V of Object.values(verges)) { const took = new Set(); V.spots = []; for (const p of V.plants) { let spot = -1, near = 9; spotsNear(p.x, p.z, .3, (i, d) => { if (!took.has(i) && d < near) { near = d; spot = i; } }); if (spot >= 0) { took.add(spot); V.spots.push([spot, FLOWERS.indexOf(p.col)]); } } }
   function sowVerge(V, age) {
-    const other = Math.random() < .5 ? Math.floor(Math.random() * FLOWERS.length) : -1;
-    for (const [i, kind] of V.spots) plantOn(i, other >= 0 && Math.random() < .8 ? other : kind, age ? clock - age[0] - Math.random() * (age[1] - age[0]) : clock + .6 + Math.random() * 1.4);
+    const other = chance() < .5 ? Math.floor(chance() * FLOWERS.length) : -1;
+    for (const [i, kind] of V.spots) plantOn(i, other >= 0 && chance() < .8 ? other : kind, age ? clock - age[0] - chance() * (age[1] - age[0]) : clock + .6 + chance() * 1.4);
   }
   // a few patches are already in flower when the page opens
   const FLOWERING = {outer: [[4, 9], [38, 44], [62, 66]], inner: [[8, 13], [30, 34]], lake: [[30, 36], [58, 63]], east: [[31, 36], [52, 58]]};
@@ -2437,6 +2444,7 @@ function start(saved) {
   function keepFlowers(now) { if (keptList && !now && clock >= keptAt && clock - keptAt < 10) return keptList; keptAt = clock; let at = 0; return keptList = [...flowers].sort((a, b) => a.i - b.i).flatMap(p => { const step = p.i - at; at = p.i; return [step, p.kind * 2 + p.done, Math.round(p.born * 10)]; }); }
   function bringFlowers(list, sown) {
     while (flowers.length) pullUp(flowers[flowers.length - 1]);
+    for (const n of seeds) n.age = 99; seedDue = seedNext = 0;   // and no seed left in the air
     if (list) for (let n = 0, at = 0; n + 2 < list.length; n += 3) plantOn(at += list[n], list[n + 1] >> 1, list[n + 2] / 10, list[n + 1] % 2 === 1);
     else for (const id in sown || {}) if (verges[id]) sowVerge(verges[id], [70, 160]);   // kept by an older page
     tended = 0; keptList = null; tendFlowers(0, true);
@@ -2546,7 +2554,7 @@ function start(saved) {
         for (const more of grow) { const R = Math.min(SCENE.r * 3, r * more); lookFrom(probe, at, az, pol, R);
           let out = way.findIndex(p => !inPicture(probe, p, .06)); if (out < 0) out = N + 1; const stay = out * AHEAD_STEP;
           const alike = last && Math.abs(az - last.az) < .5 && Math.abs(Math.log(R / last.r)) < .35;
-          found.push({at, az, pol, r: R, out, score: (stay < SCENE.min ? stay / SCENE.min * 2 - 3 : stay < aim ? 1 - (aim - stay) / 12 : 1 + .9 * Math.min(1, (Math.min(stay, max) - aim) / 35)) + near * Math.min(1.3, 11 / R) - (alike ? 1.5 : 0) + Math.random() * .7}); }
+          found.push({at, az, pol, r: R, out, score: (stay < SCENE.min ? stay / SCENE.min * 2 - 3 : stay < aim ? 1 - (aim - stay) / 12 : 1 + .9 * Math.min(1, (Math.min(stay, max) - aim) / 35)) + near * Math.min(1.3, 11 / R) - (alike ? 1.5 : 0) + chance() * .7}); }
       }
     }
     found.sort((a, b) => b.score - a.score);
@@ -2659,25 +2667,25 @@ function start(saved) {
     const big = e => e.impact >= HIGH && e.when < 9;
     if (thirst > .9 && now.some(big)) rest = 0;   // quiet for long enough
     if (ball && ball.left > 0 && of(ball.who) && (of(ball.who).impact >= .4 || (thirst > .5 && now.some(big)))) {   // stay with the ball, unless it goes to the other one, or to something far better
-      const was = upNow?.story?.who || [], other = was.find(q => q !== ball.who); if (other && of(other) && Math.random() < .5) ball.who = other;
+      const was = upNow?.story?.who || [], other = was.find(q => q !== ball.who); if (other && of(other) && chance() < .5) ball.who = other;
       const more = top(now.filter(e => big(e) && !e.who.includes(ball.who)), e => e.impact); if (more && thirst > .5 && more.impact > of(ball.who).impact + .15) ball = {who: more.who[0], left: Math.max(2, ball.left)};
       who = ball.who; ball.left--;
     } else if (rest > 0 || !now.some(e => e.who.length)) {   // calm: whatever hasn't been seen for longest, from further off
       rest--; ball = null; low = true;
       const quiet = [...VIEWS.filter(v => v.inWatch && v.label !== lastUp && (v.label !== 'The Fox' || stepFox.left() > 11) && busy(v)), ...now.filter(e => e.name === 'alone' && e.who[0].name !== lastUp && of(e.who[0]).impact < .5).map(e => e.who[0])];
-      const pick = top(quiet, v => since(v.label || v.name) / 300 + (v.label === 'The Fox' ? .3 : v.label ? 0 : .35) + Math.random() * .5); if (pick.set) view = pick; else who = pick;
+      const pick = top(quiet, v => since(v.label || v.name) / 300 + (v.label === 'The Fox' ? .3 : v.label ? 0 : .35) + chance() * .5); if (pick.set) view = pick; else who = pick;
     } else {   // a new ball
       // a vehicle not seen for a few minutes gets its turn, whatever it is doing
-      const e = top(now.filter(x => x.name !== 'fox' || since('The Fox') > 200), x => { const old = x.who.length ? Math.max(...x.who.map(q => since(q.name))) : 0; return x.impact * (.5 + thirst) - x.when / 60 + old / 250 + (old > 200 ? 1 : 0) + Math.random() * .35; });
+      const e = top(now.filter(x => x.name !== 'fox' || since('The Fox') > 200), x => { const old = x.who.length ? Math.max(...x.who.map(q => since(q.name))) : 0; return x.impact * (.5 + thirst) - x.when / 60 + old / 250 + (old > 200 ? 1 : 0) + chance() * .35; });
       if (!e.who.length) view = VIEWS.find(v => v.label === 'The Fox');
-      else { who = top(e.who, q => since(q.name) + Math.random() * 60); ball = {who, left: 1 + Math.floor(Math.random() * 3)}; }
-      rest = Math.random() < .15 ? 2 : 1;
+      else { who = top(e.who, q => since(q.name) + chance() * 60); ball = {who, left: 1 + Math.floor(chance() * 3)}; }
+      rest = chance() < .15 ? 2 : 1;
     }
     quietFor = 0; const before = shot; lastUp = view ? view.label : who.name; shown[lastUp] = clock; if (who) { story = of(who); state.ride = who.idx; }
     const high = !low && story && story.impact >= HIGH && story.when < 9 && wait > 35; if (high) { lastHigh = clock; for (const q of story.who) shown[q.name] = clock; shown[story.name] = clock; }
     upNow = {level: high ? 'high' : low || story && story.impact < .4 ? 'low' : 'mid', story, name: lastUp, t: clock};
     enterMode(view ? 'overview' : 'follow', true); state.spot = WATCH;
-    if (view) { view.set(); const v = views.overview; place = {age: 0, at: view.at, stay: (low ? 10.5 : 8) + Math.random() * 3, touched: -9, was: [v.az, v.pol, v.zoom, v.px, v.pz].join()}; return; }
+    if (view) { view.set(); const v = views.overview; place = {age: 0, at: view.at, stay: (low ? 10.5 : 8) + chance() * 3, touched: -9, was: [v.az, v.pol, v.zoom, v.px, v.pz].join()}; return; }
     const aim = high ? Math.max(6.5, Math.min(9, story.when + 2)) : 0;
     chooseScene({last: before, ...(high ? {aim, max: 20, near: 1.8, grow: [1, 1.15], show: story.spots} : upNow.level === 'low' ? {aim: 13, near: .4, grow: [1.5, 2.2]} : {aim: 9.5})});
   }
@@ -3066,20 +3074,39 @@ function start(saved) {
     syncRide(); placeCamera(); if (diag.classList.contains('open')) drawDiagram();
   }
   const fresh = JSON.stringify(snapshot());
-  { const text = loadKept(); if (text) try { const o = JSON.parse(text); if (o.v === 1) restore(o); else opening(); } catch (e) { console.warn('The kept layout could not be used.', e); restore(JSON.parse(fresh)); opening(); } else opening(); }
+  // a first visit and Start over begin the same way, with the same seed and from the same kept text, so they play the same hour.
+  // The seed comes first: bringing the flowers back already takes choices
+  const begin = () => { reseed(); restore(JSON.parse(fresh)); opening(); };
+  { const text = loadKept(); if (text) try { const o = JSON.parse(text); if (o.v === 1) restore(o); else begin(); } catch (e) { console.warn('The kept layout could not be used.', e); begin(); } else begin(); }
   let kept = '';
   const keepNow = now => { const text = JSON.stringify(snapshot(now === true)); if (text !== kept) keep(kept = text); };
   setInterval(keepNow, 1000);
   document.addEventListener('visibilitychange', () => { if (document.hidden) keepNow(true); }); addEventListener('pagehide', () => keepNow(true));
   // the first tap asks, the second within 3 seconds puts everything back to the beginning
   { const b = document.getElementById('startOver'); let asked = 0; const ask = on => { clearTimeout(asked); asked = on ? setTimeout(() => ask(false), 3000) : 0; b.textContent = on ? 'Sure?' : 'Start over'; };
-    b.onclick = () => { if (!asked) { ask(true); return; } ask(false); restore(JSON.parse(fresh)); opening(); keepNow(); }; }
+    b.onclick = () => { if (!asked) { ask(true); return; } ask(false); begin(); keepNow(); }; }
 
   solids = findSolids(); boards = findBoards();   // now, not in the middle of the first change of scene
   let diagT = 0;
-  let last = performance.now();
+  // for tests (tools/hour.py): what the layout is doing now. Reads only
+  window.trainProbe = () => ({clock, running: state.running, chance: chanceAt, plants: flowers.length, opening: !!place?.opening,
+    scene: upNow && {at: upNow.t, name: upNow.name, level: upNow.level, story: upNow.story?.name || null, who: (upNow.story?.who || []).map(q => q.name), mode: state.mode},
+    vehicles: [...trains.map(t => ({name: t.name, status: t.status || '', vel: t.vel, at: t.cars[t.loco].position.toArray()})), {name: 'Pickup', status: truck.status || '', vel: truck.vel, at: truck.g.position.toArray()}]});
+  // the layout moves in steps of exactly 1/60 s, however fast the screen draws, so every device plays the same hour. A frame runs as many
+  // steps as its time rounds to (one on a 60 Hz screen, none or one on a 120 Hz screen) and draws once; a slow device gets at most 3, and
+  // the layout runs slower rather than jumping
+  const STEP = 1 / 60, MOST = 3;
+  let last = performance.now(), owed = 0;
   function loop(now) {
-    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    owed += Math.min(.25, (now - last) / 1000); last = now;
+    let n = Math.round(owed / STEP); if (n > MOST) { n = MOST; owed = 0; } else owed -= n * STEP;
+    while (n-- > 0) stepAll(STEP, now);
+    tickWatch(now);
+    drawLeaving(); renderer.render(scene, camera); renderer.shadowMap.autoUpdate = true;
+    givePicture(cvs);
+    requestAnimationFrame(loop);
+  }
+  function stepAll(dt, now) {   // not "step": the pickup has a step of its own
     if (state.running) clock += dt;
     if (state.running) {
       for (const tr of trains) drive(tr, dt);
@@ -3137,10 +3164,6 @@ function start(saved) {
     stepFox(dt);
     updateCab(state.running ? dt : 0);
     placeCamera(dt);
-    tickWatch(now);
-    drawLeaving(); renderer.render(scene, camera); renderer.shadowMap.autoUpdate = true;
-    givePicture(cvs);
-    requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
 }
