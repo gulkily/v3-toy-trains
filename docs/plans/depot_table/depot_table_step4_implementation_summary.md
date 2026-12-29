@@ -2,7 +2,7 @@
 
 Debug mode: disabled
 
-Status: Step 4 built 2026-12-29 on `feat/depot_table`; PR open for Ilya to merge
+Status: Step 4 built 2026-12-29 on `feat/depot_table`; PR #36 open for Ilya to merge
 
 Step 3 approval: commit `b255080`.
 
