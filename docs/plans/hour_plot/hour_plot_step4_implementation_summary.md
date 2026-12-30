@@ -2,7 +2,7 @@
 
 Debug mode: disabled
 
-Status: being built on `claude/project-thread-sg3zjh`
+Status: built 2026-12-30 on `claude/project-thread-sg3zjh`; pull request open, awaiting merge
 
 Step 3 approval: commit `89bb81a`. Approved earlier: Step 1 in `ab4cd10`, Step 2 in `57fa7d2`.
 
@@ -50,3 +50,34 @@ All simulated hours are played with `tools/hour.py`, whose Playwright calls were
 
 - Changes: in the evening Watch goes to whichever train is nearest the depot. Once all are in, `toStill` flies slowly up to the whole town. That picture is held through the still minute and for 14 seconds after the trains are let out.
 - Verification: at both sizes, the three trains are each filmed coming home, and the last scene runs from 59:13 to 60:27.
+
+## Stage 6 - Checks and documents
+
+![Nine turning points of the day](./hour_plot_turning_points.png)
+
+- Changes:
+  - Two corrections to the evening: the last flight starts as soon as the last train stands, where before Watch could show another place for a second or two first, and it is a flight at every size.
+  - `docs/concepts/README.md` (new entry The first day; Track wear, Works train jobs, Watch and Repeatable runs corrected), `README.md`, a chapter in `TOWN.md`, and the indexes.
+- Verification, on the finished page unless noted:
+
+| Check | Result |
+| --- | --- |
+| 64 minutes at 1280 by 800 and at 390 by 844 | every turning point happens in order and is filmed; no signal faults, no page errors |
+| Twice, at both sizes | identical |
+| With uneven frame times, and after Start over (before the two corrections) | identical |
+| All four constants off, 60 minutes | the same trains and scenes as `main` |
+| `scenes` off | the trains do the same |
+| Three hours at 45 (Stage 3's page), 70 and 100 km/h | no signal faults, nobody stuck |
+| One hour each with Park all, Stops off and AI off (before the two corrections) | no signal faults, nobody stuck |
+| Each line's wear over three hours, with and without the lesson | no other line passes 70% on average at any minute, so none is neglected |
+| A layout kept by `main` at 400 s | opens and runs on, without a day |
+| Reduced motion | opens paused; the last scene is a cut, not a flight |
+| Changing the view, and coming back to Watch in the still minute | the day goes on, and Watch shows the whole town |
+| `tools/selfhold.py`, `./v3 toys check` | pass |
+
+- Times: rest at 18:38; Green slow from 24:50 to 28:52; called home 57:00; all home 59:10; setting out 60:13, all moving by 60:25.
+- Notes:
+  - Green misses one connection at Hillside Halt, not several, as Step 2 already says.
+  - Not seen on a real screen or phone. Whether the story is clear without words is for Ilya to judge.
+
+*— Claude · 2026-12-30 UTC · Model: claude-opus-5-6*

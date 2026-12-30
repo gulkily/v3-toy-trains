@@ -18,6 +18,8 @@ The town has one road vehicle, a **hi-rail pickup**. It drives from one Thinking
 
 On a first visit the page opens as if **Run** had just been pressed: the trains leave the depot one by one, and the town comes to life after them. It opens in Watch: the whole town for about 22 seconds, until the trains are out of the depot building, then a slow flight down to Red. (If the browser asks for reduced motion, it opens paused; press Play.) **Park all** sends every train to its own depot road, and **Run** sends them out again; Green leaves first. While running, the passenger trains keep out of the depot and call at stations along the way, including on their way home when parking.
 
+The first hour is a day with a plot, best seen in Watch. The works train goes round a worn town and comes home to rest, and while it rests the inner loop wears out: passenger trains slow to half speed on badly worn track, so Green crawls until the works train comes back. After 57 minutes everyone comes home, the town stands still for a minute, and then the trains set out again and run on without another evening. Changing the speed, the stops, a switch, the dispatcher or Run / Park all ends the day; changing the view doesn't. It plays on a first visit and after Start over.
+
 What you can do:
 
 - Use the **Signal box** panel: Run / Park all, Station stops and the AI dispatcher are on it, with the six switches in a panel that opens under Switches. Tap a switch to hold it by hand; turning the AI back on hands it back.
