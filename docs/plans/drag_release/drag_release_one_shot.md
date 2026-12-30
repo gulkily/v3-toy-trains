@@ -82,6 +82,6 @@ Not done: the cab view's look-around, panning, zooming and Watch are unchanged. 
 
 Diff read: `index.html`, `tools/drag.py`, `README.md`, this record and the index. The second request is recorded above with its authorization. No other change.
 
-Commit status: completion commit pending; not merged.
+Commit status: completion commit `c915f74`; not merged.
 
 *— Claude · 2026-12-30 UTC · Model: claude-fable-5-2*
