@@ -2,7 +2,7 @@
 
 Debug mode: disabled
 
-Status: Step 3 written 2026-12-29; awaiting approval
+Status: Step 3 written 2026-12-29; approved 2026-12-29 by Ilya ("approved step 3")
 
 Step 2 approval: commit `00d77f3`. No scope was added after it.
 
