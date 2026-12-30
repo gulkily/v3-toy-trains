@@ -1,4 +1,4 @@
-> **Feature plan:** [Step 1](./hour_plot_step1_solution_assessment.md) · [Step 2](./hour_plot_step2_feature_description.md) · Step 3 · Step 4 (not written yet)
+> **Feature plan:** [Step 1](./hour_plot_step1_solution_assessment.md) · [Step 2](./hour_plot_step2_feature_description.md) · Step 3 · [Step 4](./hour_plot_step4_implementation_summary.md)
 
 Debug mode: disabled
 
