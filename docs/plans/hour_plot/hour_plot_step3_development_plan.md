@@ -2,7 +2,7 @@
 
 Debug mode: disabled
 
-Status: Step 3 written 2026-12-30; revised 2026-12-30 (constants, below); awaiting approval
+Status: Step 3 written 2026-12-30; revised 2026-12-30 (constants, below); approved 2026-12-30 by Ilya ("approved step 3")
 
 Step 2 approval: commit `57fa7d2`. One addition since, asked for by Ilya: the constants below.
 
