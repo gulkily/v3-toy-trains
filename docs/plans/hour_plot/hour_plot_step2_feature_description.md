@@ -2,7 +2,7 @@
 
 Debug mode: disabled
 
-Status: Step 2 written 2026-12-30; awaiting approval
+Status: Step 2 written 2026-12-30; approved 2026-12-30 by Ilya on a decision card ("Approve Step 2")
 
 Step 1 approval: commit `ab4cd10`, Option B. The three questions keep their assumed answers: no words on screen, one day for every first visit, no darkness.
 
