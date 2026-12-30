@@ -2,12 +2,13 @@
 
 Railspike cycles for the Ringhallow train set, newest first.
 
+- [hour_plot](./hour_plot/hour_plot_step1_solution_assessment.md): give the first hour a plot. Step 1 written 2026-12-30; awaiting approval.
 - [signal_blocks](./signal_blocks/signal_blocks_step1_solution_assessment.md) (item 1 of the [signal blocks checklist](./signal_blocks_checklist.md)): keep signals red while the pickup jumps off the tracks and once a train's nose enters the segment. Step 1 approved 2026-12-29 (Option A, with the review revisions). [Step 2](./signal_blocks/signal_blocks_step2_feature_description.md) approved 2026-12-29. [Step 3](./signal_blocks/signal_blocks_step3_development_plan.md) approved 2026-12-29. [Step 4](./signal_blocks/signal_blocks_step4_implementation_summary.md) built 2026-12-29 on `fix/signal-blocks`; PR #37 open.
 - [avatar_table](./avatar_table/avatar_table_step1_solution_assessment.md): a visitor's avatar in the town is a picnic table that they place. Step 1 written 2026-12-30; awaiting approval.
 - [pickup_stop](./pickup_stop/pickup_stop_one_shot.md): trains stop to raise or lower the pickup arm. One-shot, 2026-12-29; awaiting merge.
 - [depot_table](./depot_table/depot_table_step1_solution_assessment.md): the depot table's track laid again from pieces, with real turnouts and a replanned depot. Step 1 approved 2026-12-29 (Option B, revised). [Step 2](./depot_table/depot_table_step2_feature_description.md) approved 2026-12-29 (wider curves, longer shed). [Step 3](./depot_table/depot_table_step3_development_plan.md) approved 2026-12-29. [Step 4](./depot_table/depot_table_step4_implementation_summary.md) built 2026-12-29 on `feat/depot_table`; PR #36 open.
 - [toy_picture](./toy_picture/toy_picture_one_shot.md): the train set gives a v3 site a picture of the town, for the Attach screenshot checkbox. One-shot with approval, 2026-12-29; awaiting merge.
-- [repeatable_run](./repeatable_run/repeatable_run_one_shot.md): a first visit plays the same hour every time. One-shot with approval, 2026-12-28 (approved the same day); built, PR #33, awaiting merge.
+- [repeatable_run](./repeatable_run/repeatable_run_one_shot.md): a first visit plays the same hour every time. One-shot with approval, 2026-12-28 (approved the same day). Merged in PR #33.
 - [flower_growth](./flower_growth/flower_growth_one_shot.md): flowers that grow fast, drop their own seed and spread. One-shot with approval, 2026-12-28; awaiting merge.
 - [wild_seeds](./wild_seeds/wild_seeds_one_shot.md): seeds that look like wildflower seed. One-shot, 2026-12-28. Merged in PR #28.
 - [clear_signs](./clear_signs/clear_signs_one_shot.md): station names nothing covers, and scenes of up to a minute. One-shot, 2026-12-28. Merged in PR #28 (with PR #27).
