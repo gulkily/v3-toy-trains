@@ -8,21 +8,30 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 - How it works: the layout moves in steps of exactly 1/60 second (`stepAll`); the screen only decides how many steps run before each drawing. Every choice left to chance comes from one seeded generator (`chance`), never from `Math.random()`. A first visit and Start over both go through `begin`: set the seed, bring back the starting layout, play the opening.
 - Holds for: the same window shape with nobody touching the picture or the controls. Watch picks scenes by what fits in the picture, so a phone and a computer see different scenes; the trains and the pickup do the same on both. A kept layout opens where it was left, but what follows is not promised to repeat, because Watch's own state is not kept.
 - Not on the layout's clock: the ducks, the charger's blinking lamp and the eyes under the tables. Nothing depends on them.
-- Checking it: `python3 tools/hour.py out.json` plays the hour without drawing and writes the scenes, each vehicle's changes of status and one fingerprint a minute. `--compare` says where two runs part; `--uneven` gives frame times like a real screen's; `--start-over` plays again after Start over. It also lists faults (signal rules broken, read from where things are), takes `--speed`, `--park`, `--no-stops` and `--no-auto`, and opens or writes a kept layout with `--layout` and `--keep`.
+- Checking it: `python3 tools/hour.py out.json` plays the hour without drawing and writes the scenes, each vehicle's changes of status and one fingerprint a minute. `--compare` says where two runs part; `--uneven` gives frame times like a real screen's; `--start-over` plays again after Start over. It also lists faults (signal rules broken, read from where things are) and the turning points of the first day, turns parts of the day off with `--off`, takes `--speed`, `--park`, `--no-stops` and `--no-auto`, and opens or writes a kept layout with `--layout` and `--keep`.
 - When adding to the page: use `chance()`, and put anything that moves the layout or chooses a scene inside `stepAll`. `rnd` and `vrnd` are older fixed sequences that only place the scenery.
 - Source: `SEED`, `reseed`, `chance`; `STEP`, `loop`, `stepAll`; `begin`; for tests `window.trainProbe`, `window.trainSeed`, `window.trainNoDraw`; `tools/hour.py`.
+
+## The first day
+
+- Purpose: a plot for the first hour. The works train mends a worn town and goes to rest, the inner loop wears out behind its back, Green crawls round it until the works train comes, and in the evening everyone goes home.
+- How it works: most of it comes by itself from track wear and the works train's jobs. A day (`day`) begins on a first visit and with Start over. At 57:00 everyone is called home as Park all does it, and the pickup stays where it next parks. When all are in, the town stands still for a minute; then the trains set out and the day is over. It is not repeated.
+- A visitor who changes how the trains run (speed, stops, switches, the dispatcher, Park all or Run) ends the day at once, and in the evening that also lets the trains out. Changing only the view doesn't end it. A kept layout has no day; one kept in the evening opens with the trains let out.
+- Its parts have a constant each, in `DAY`: `slow`, `lesson` (needs `slow`), `evening` and `scenes`. With all four off, the hour is the one from before there was a day. They are read in few places, so that a switch could take over from them later.
+- The times hold for the speed the page opens with. Anything that changes how the trains run can move or remove the trouble: run `python3 tools/hour.py out.json --minutes 64 --day`, which prints the turning points and fails if one is missing.
+- Source: `DAY`, `ROUGH`, `EVENING`; `day`, `startDay`, `stepDay`, `endDay`, `evening`; `moment`, `tell`, `due`, `toStill`, `LAST` for Watch; for tests `window.trainDay`.
 
 ## Works train jobs
 
 - Purpose: keep all the track in good shape, one job at a time.
-- How it works: the Service train picks the line that is most worn or longest unvisited (outer loop, inner loop, lake line or depot table), cleans it, then picks again. When everything is in good shape it rests in the depot. Every third finished job is followed by a sowing lap, which seeds the verges of that job's own line. Sowing never changes which job comes next. A sowing lap cut short by Park all is taken up again after Run.
-- Source: `JOBS`, `jobScore`, `nextJob`, `stepJob`, `endJob`, `sowing`, `vergeAt`, `sowAsYouGo`; the signal box text is in `duty`.
+- How it works: the Service train picks the line that is most worn or longest unvisited (outer loop, inner loop, lake line or depot table), cleans it, then picks again. When everything is in good shape it rests in the depot. Every third finished job is followed by a sowing lap, which seeds the verges of that job's own line. Sowing never changes which job comes next. Once a passenger train has had to slow down on a line, that line's wear counts twice in the choice, for good (`learned`); Start over forgets it. A sowing lap cut short by Park all is taken up again after Run.
+- Source: `JOBS`, `jobScore`, `nextJob`, `learn`, `stepJob`, `endJob`, `sowing`, `vergeAt`, `sowAsYouGo`; the signal box text is in `duty`.
 
 ## Track wear
 
-- Purpose: give the Service train a reason to work, and show where trains have been.
-- How it works: each half-unit of track gets dirtier with time and with every train. The Service train cleans what it runs over. The ballast is dark where worn and light where clean.
-- Source: `WEAR_BIN`, `wearOf`, `binOf`, `stepWear`, `paintWear`.
+- Purpose: give the Service train a reason to work, slow the passenger trains where it hasn't been, and show where trains have been.
+- How it works: each half-unit of track gets dirtier with time and with every train. The Service train cleans what it runs over. The ballast is dark where worn and light where clean. A passenger train drops to half speed on track more than 85% worn, until it is better than 70% (`ROUGH`); not while everyone is heading home, and never the works train or the pickup.
+- Source: `WEAR_BIN`, `wearOf`, `binOf`, `stepWear`, `paintWear`; `tr.rough`, `paceOf` in `drive`.
 
 ## Meadows
 
@@ -86,6 +95,7 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 - Every scene needs something moving in it from the start (`action`, `busy`, `setsOff`), and ends soon after everything in it has stopped (`lull`). `PEACEFUL` places, the Lake and the Fox, are exempt.
 - A scene lasts until its vehicle leaves the picture, up to a minute (`SCENE.long`); a stop at a station is part of it (`soon`).
 - Station names (`signBoards`) hang on the roof edge. A camera place where one is partly covered or cut off scores lower (`signTrouble`), and each station portrait takes the first of its angles where the name is clear.
+- On the first day the turning points go before everything else (`moment`, `tell`), and the evening ends on the whole town (`toStill`). See The first day.
 - The opening (`opening`, `toRed`) is Watch's first scene on a first visit and after Start over. It is not repeated for a kept layout.
 - A change of scene draws both pictures live until the old one has gone (`leaving`). Scenes on the same vehicle change only by dissolve or wipe.
 - `state.spot` is `Watch` all the while, whatever is in the picture; anything that changes it leaves Watch.

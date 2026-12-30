@@ -11,8 +11,9 @@ same file. This script feeds the page its frame times, so an hour takes a couple
 The file holds: scenes (what Watch showed, and when), events (each change of a vehicle's status), slips
 (each time a pickup arm moved on a moving train; there should be none), faults (each time a signal rule
 was broken: a lamp not red with the pickup on the rails, a train past a red post, a train held at a signal
-behind its nose, the pickup's rail flag on while on a road; there should be none), and
-marks (one fingerprint a minute, made from every vehicle's position, the scene, the number of plants and
+behind its nose, the pickup's rail flag on while on a road; there should be none), turns (the turning
+points of the first day: rests, slow stretches, everyone called home and setting out), wear (each line's, once a
+minute), and marks (one fingerprint a minute, made from every vehicle's position, the scene, the number of plants and
 the generator's state). Not part of the toy. Needs Python, Playwright and Chrome or Chromium.
 """
 import argparse, hashlib, json, pathlib, sys
@@ -21,7 +22,7 @@ PAGE = pathlib.Path(__file__).resolve().parent.parent / 'index.html'
 
 # runs in the page before its own script: frame times come from here, not from the clock or the screen
 INIT = """
-(() => { const o = %s; if (o.seed !== null) window.trainSeed = o.seed; window.trainNoDraw = !o.draw; if (o.layout) window.toyState = o.layout;   // a kept layout to open with
+(() => { const o = %s; if (o.off) window.trainDay = Object.fromEntries(o.off.map(k => [k, false])); if (o.seed !== null) window.trainSeed = o.seed; window.trainNoDraw = !o.draw; if (o.layout) window.toyState = o.layout;   // a kept layout to open with
   let now = 0, cb = null, j = 12345; performance.now = () => now; Date.now = () => 1700000000000 + now; window.requestAnimationFrame = f => { cb = f; return 1; };
   let even = false;   // even frames at the end of each minute, so every run stops on the same step
   const gap = () => { if (!o.uneven || even) return 1000 / 60; j = Math.imul(j, 1103515245) + 12345 >>> 0; const r = j / 4294967296; return r < .05 ? 33 + r * 300 : r < .1 ? 4 : 13 + r * 8; };   // frames as a real screen gives them
@@ -42,18 +43,24 @@ INIT = """
       const h = 'held:' + v.name; if (!(waits && !mine.some(i => red(i) && gap(v, i) >= 0 && gap(v, i) < 1.5))) since[h] = t;   // waiting at a red signal with no red post just ahead of its nose
       rise(h, t - since[h] > 60, 'held over 60 s at a signal its nose has passed', v.name);
       rise('stuck:' + v.name, t - since[k] > 600, 'waiting over 600 s', v.name + ': ' + v.status); }   /* with the dispatcher off, trains queue for six minutes behind the electric train on a flat battery: slow, not a jam */ lampsWere = p.lamps; };
+  let wasRough = [], wasRest = false, wasPark = null, wasHome = null;
+  const turn = (p, turns) => { const t = +p.clock.toFixed(2), rest = p.vehicles.some(v => v.status === 'resting in the depot');   // the turning points of the day
+    for (const n of p.rough) if (!wasRough.includes(n)) turns.push([t, 'slow', n]); for (const n of wasRough) if (!p.rough.includes(n)) turns.push([t, 'full speed', n]); wasRough = p.rough;
+    if (rest !== wasRest) turns.push([t, rest ? 'rest' : 'back to work', 'Service']); wasRest = rest;
+    if (wasPark !== null && p.park !== wasPark) turns.push([t, p.park ? 'called home' : 'sets out', 'everyone']); wasPark = p.park;
+    if (wasHome !== null && p.home && !wasHome) turns.push([t, 'all home', 'everyone']); wasHome = p.home; };
   window.hourSet = o => { const q = id => document.getElementById(id);   // the page's own controls, as a visitor would use them
     if (o.speed != null) { q('speed').value = o.speed; q('speed').dispatchEvent(new Event('input')); }
     if (o.park) document.querySelector('[data-park="1"]').click();
     if (o.noStops && q('stops').checked) q('stops').click();
     if (o.noAuto && q('auto').checked) q('auto').click(); };
-  window.hourRun = secs => { const scenes = [], events = [], slips = [], faults = [], end = window.trainProbe().clock + secs - 1e-6; let p = window.trainProbe(), stuck = 0;
+  window.hourRun = secs => { const scenes = [], events = [], slips = [], faults = [], turns = [], end = window.trainProbe().clock + secs - 1e-6; let p = window.trainProbe(), stuck = 0;
     while (p.clock < end && stuck < 100000) { const was = p.clock; even = p.clock > end - .5; now += gap(); const f = cb; cb = null; f(now); p = window.trainProbe(); stuck = p.clock === was ? stuck + 1 : 0;
-      check(p, faults);
+      check(p, faults); turn(p, turns);
       if (p.scene && p.scene.at !== sceneAt) { sceneAt = p.scene.at; scenes.push({...p.scene, at: +p.scene.at.toFixed(2)}); }
       for (const v of p.vehicles) { if (status[v.name] !== v.status) { status[v.name] = v.status; events.push([+p.clock.toFixed(2), v.name, v.status]); }
         if (v.arm != null) { const was = arm[v.name]; if (was && was.arm !== v.arm && v.vel > 0) slips.push([+p.clock.toFixed(2), v.name]); arm[v.name] = {arm: v.arm, vel: v.vel}; } } }   // a pickup arm that moved on a moving train
-    return {scenes, events, slips, faults, passed, probe: p, stuck: stuck >= 100000}; };
+    return {scenes, events, slips, faults, turns, passed, probe: p, stuck: stuck >= 100000}; };
 })();
 """
 
@@ -71,14 +78,14 @@ def run(a):
         b = pw.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'], **kind)
         pg = b.new_page(viewport={'width': w, 'height': h}); errors = []
         pg.on('pageerror', lambda e: errors.append(str(e)))
-        pg.add_init_script(INIT % json.dumps({'seed': a.seed, 'uneven': a.uneven, 'draw': a.draw, 'layout': open(a.layout).read() if a.layout else None}))
+        pg.add_init_script(INIT % json.dumps({'seed': a.seed, 'uneven': a.uneven, 'draw': a.draw, 'off': a.off.split(',') if a.off else None, 'layout': open(a.layout).read() if a.layout else None}))
         pg.goto(PAGE.as_uri()); pg.wait_for_function('window.trainProbe')
         pg.evaluate('o => window.hourSet(o)', {'speed': a.speed, 'park': a.park, 'noStops': a.no_stops, 'noAuto': a.no_auto})
-        out = {'page': hashlib.sha256(PAGE.read_bytes()).hexdigest()[:12], 'seed': a.seed, 'size': a.size, 'uneven': a.uneven, 'minutes': a.minutes, 'scenes': [], 'events': [], 'marks': [], 'slips': [], 'faults': []}
+        out = {'page': hashlib.sha256(PAGE.read_bytes()).hexdigest()[:12], 'seed': a.seed, 'size': a.size, 'uneven': a.uneven, 'minutes': a.minutes, 'scenes': [], 'events': [], 'marks': [], 'slips': [], 'faults': [], 'turns': [], 'wear': []}
         for m in range(a.minutes):
             r = pg.evaluate('s => window.hourRun(s)', 60)
             if r['stuck']: sys.exit('The layout stopped running at minute %d (paused?).' % m)
-            out['scenes'] += r['scenes']; out['events'] += r['events']; out['slips'] += r['slips']; out['faults'] += r['faults']; out['checks'] = r['probe']['lampChecks']; out['passed'] = r['passed']; out['marks'].append(mark(r['probe']))
+            out['scenes'] += r['scenes']; out['events'] += r['events']; out['slips'] += r['slips']; out['faults'] += r['faults']; out['turns'] += r['turns']; out['wear'].append({k: round(v, 3) for k, v in r['probe']['wear'].items()}); out['checks'] = r['probe']['lampChecks']; out['passed'] = r['passed']; out['marks'].append(mark(r['probe']))
         if a.start_over:   # press Start over twice, then play the same minutes again: 'again' must equal the first run
             pg.evaluate("() => { const b = document.getElementById('startOver'); b.click(); b.click(); }")
             out['again'] = {'scenes': [], 'events': [], 'marks': []}
@@ -88,6 +95,16 @@ def run(a):
         if a.keep: open(a.keep, 'w').write(pg.evaluate("() => { dispatchEvent(new Event('pagehide')); return localStorage.getItem('trainState'); }") or '')   # the layout as the page kept it
         out['errors'] = errors; b.close()
     return out
+
+def told(turns):
+    """The turning points in words, with a train's short slow stretches told as one."""
+    at = lambda t: '%d:%02d' % divmod(int(t), 60); out, slow = [], {}   # slow: each train's latest slow stretch
+    for t, what, who in turns:
+        if what == 'slow' and not (who in slow and slow[who]['to'] and t - slow[who]['to'] < 90):
+            slow[who] = {'who': who, 'from': t}; out.append(slow[who])
+        if what in ('slow', 'full speed'): slow[who]['to'] = t if what == 'full speed' else None
+        else: out.append('%s %s %s' % (at(t), who, what))
+    return [o if isinstance(o, str) else '%s to %s %s slow over worn track' % (at(o['from']), at(o['to']) if o['to'] else 'the end', o['who']) for o in out]
 
 def part(a, b, what='runs'):
     """Say where two runs part, or that they don't."""
@@ -108,6 +125,8 @@ if __name__ == '__main__':
     ap.add_argument('--start-over', action='store_true', help='then press Start over and play the same minutes again')
     ap.add_argument('--speed', type=int, default=None, help='km/h on the speed slider'); ap.add_argument('--park', action='store_true', help='press Park all first')
     ap.add_argument('--no-stops', action='store_true', help='untick Stops'); ap.add_argument('--no-auto', action='store_true', help='untick the automatic dispatcher')
+    ap.add_argument('--off', help='parts of the first day to turn off, with commas between: the names in DAY in index.html')
+    ap.add_argument('--day', action='store_true', help='fail if a turning point of the first day is missing (give it 64 minutes)')
     ap.add_argument('--layout', help='open with this kept layout (a file written by --keep)'); ap.add_argument('--keep', help='write the kept layout here at the end')
     ap.add_argument('--compare', help='an earlier file to compare with'); ap.add_argument('--chrome', default=None, help='path to Chrome, if Playwright has no browser of its own')
     a = ap.parse_args(); out = run(a); json.dump(out, open(a.out, 'w'))
@@ -118,6 +137,10 @@ if __name__ == '__main__':
     for k, v in kinds.items(): print('Fault, %d times, first at %s s (%s): %s.' % (len(v), v[0][0], v[0][2], k))
     print('Lamp checks: %d. Red signals passed: %d.' % (out.get('checks', 0), out.get('passed', 0)))
     if out['slips']: print('A pickup arm moved on a moving train %d times, first at %s.' % (len(out['slips']), out['slips'][0]))
+    T = out['turns']; print('Turning points: ' + ('; '.join(told(T)) or 'none') + '.')
+    if a.day:
+        missing = [w for w in ('rest', 'slow', 'full speed', 'called home', 'all home', 'sets out') if not any(t[1] == w for t in T)]
+        if missing: print('Missing from the day: %s.' % ', '.join(missing)); ok = False
     if a.start_over: ok = part(out, out['again'], 'plays (first visit, after Start over)') and ok
     if a.compare: ok = part(json.load(open(a.compare)), out) and ok
     sys.exit(0 if ok and not out['errors'] else 1)
