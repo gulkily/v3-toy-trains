@@ -6,7 +6,7 @@ Options A, B and C are those of [signal_blocks Step 1](./signal_blocks/signal_bl
 
 ## Resume here
 
-Next: Ilya reviews and merges item 1 `signal_blocks` ([summary](./signal_blocks/signal_blocks_step4_implementation_summary.md)) and looks at the inner-loop crossing on his computer. Then item 2 `block_checks` (one-shot): no step written yet. Branch for item 2: a new one from `main` after item 1 is merged. Last session: 2026-12-29.
+Next: Ilya reviews and merges item 1 `signal_blocks`, PR #37 ([summary](./signal_blocks/signal_blocks_step4_implementation_summary.md)) and looks at the inner-loop crossing on his computer. Then item 2 `block_checks` (one-shot): no step written yet. Branch for item 2: a new one from `main` after item 1 is merged. Last session: 2026-12-29.
 
 ## Proposed order (2026-12-29, awaiting Ilya)
 
@@ -35,7 +35,7 @@ Read at `e243dfe` (`fix/signal-blocks`). Each item re-checks its own part before
 ## Items
 
 - [ ] **1. `signal_blocks`** (staged) — Option A. The pickup holds its signal across a crossing; every signal rule measures from the nose; lamps change in the step a nose passes; the beacon is dark on the road. [Plans](./signal_blocks/signal_blocks_step1_solution_assessment.md)
-  - Status: built 2026-12-29 on `fix/signal-blocks` · PR open · not merged · not deployed · not yet checked by Ilya on his computer
+  - Status: built 2026-12-29 on `fix/signal-blocks` · PR #37 open · not merged · not deployed · not yet checked by Ilya on his computer
 - [ ] **2. `block_checks`** (one-shot) — `tools/hour.py` counts what Option B is meant to fix, on today's page, with no change to the rules.
   - [ ] Count each passing of a signal by its colour and by what was really ahead: yellow into an occupied block, green into an occupied block, green with the next signal red.
   - [ ] Give the longest block on each line (Step 1 reports 21.35 on the inner loop past Hillside Halt).

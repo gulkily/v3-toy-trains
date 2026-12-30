@@ -2,7 +2,7 @@
 
 Debug mode: disabled
 
-Status: Step 4 built 2026-12-29 on `fix/signal-blocks`; PR open for Ilya to merge. Not yet checked by Ilya on his own computer
+Status: Step 4 built 2026-12-29 on `fix/signal-blocks`; PR #37 open for Ilya to merge. Not yet checked by Ilya on his own computer
 
 Step 3 approval: commit `0c7d120`. Planning history checked: Steps 1, 2 and 3 each have a commit that records the approval in the `Status:` line (`613f5fe`, `00d77f3`, `0c7d120`). The branch is the cycle's own; it also holds the plans.
 
