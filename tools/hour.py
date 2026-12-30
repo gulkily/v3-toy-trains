@@ -12,7 +12,8 @@ The file holds: scenes (what Watch showed, and when), events (each change of a v
 (each time a pickup arm moved on a moving train; there should be none), faults (each time a signal rule
 was broken: a lamp not red with the pickup on the rails, a train past a red post, a train held at a signal
 behind its nose, the pickup's rail flag on while on a road; there should be none), turns (the turning
-points of the first day: rests, slow stretches, everyone called home and setting out), and marks (one fingerprint a minute, made from every vehicle's position, the scene, the number of plants and
+points of the first day: rests, slow stretches, everyone called home and setting out), wear (each line's, once a
+minute), and marks (one fingerprint a minute, made from every vehicle's position, the scene, the number of plants and
 the generator's state). Not part of the toy. Needs Python, Playwright and Chrome or Chromium.
 """
 import argparse, hashlib, json, pathlib, sys
@@ -80,11 +81,11 @@ def run(a):
         pg.add_init_script(INIT % json.dumps({'seed': a.seed, 'uneven': a.uneven, 'draw': a.draw, 'off': a.off.split(',') if a.off else None, 'layout': open(a.layout).read() if a.layout else None}))
         pg.goto(PAGE.as_uri()); pg.wait_for_function('window.trainProbe')
         pg.evaluate('o => window.hourSet(o)', {'speed': a.speed, 'park': a.park, 'noStops': a.no_stops, 'noAuto': a.no_auto})
-        out = {'page': hashlib.sha256(PAGE.read_bytes()).hexdigest()[:12], 'seed': a.seed, 'size': a.size, 'uneven': a.uneven, 'minutes': a.minutes, 'scenes': [], 'events': [], 'marks': [], 'slips': [], 'faults': [], 'turns': []}
+        out = {'page': hashlib.sha256(PAGE.read_bytes()).hexdigest()[:12], 'seed': a.seed, 'size': a.size, 'uneven': a.uneven, 'minutes': a.minutes, 'scenes': [], 'events': [], 'marks': [], 'slips': [], 'faults': [], 'turns': [], 'wear': []}
         for m in range(a.minutes):
             r = pg.evaluate('s => window.hourRun(s)', 60)
             if r['stuck']: sys.exit('The layout stopped running at minute %d (paused?).' % m)
-            out['scenes'] += r['scenes']; out['events'] += r['events']; out['slips'] += r['slips']; out['faults'] += r['faults']; out['turns'] += r['turns']; out['checks'] = r['probe']['lampChecks']; out['passed'] = r['passed']; out['marks'].append(mark(r['probe']))
+            out['scenes'] += r['scenes']; out['events'] += r['events']; out['slips'] += r['slips']; out['faults'] += r['faults']; out['turns'] += r['turns']; out['wear'].append({k: round(v, 3) for k, v in r['probe']['wear'].items()}); out['checks'] = r['probe']['lampChecks']; out['passed'] = r['passed']; out['marks'].append(mark(r['probe']))
         if a.start_over:   # press Start over twice, then play the same minutes again: 'again' must equal the first run
             pg.evaluate("() => { const b = document.getElementById('startOver'); b.click(); b.click(); }")
             out['again'] = {'scenes': [], 'events': [], 'marks': []}

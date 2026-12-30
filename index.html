@@ -268,8 +268,10 @@ function chance() { chanceAt = chanceAt + 0x6D2B79F5 | 0; let t = Math.imul(chan
 const DAY = {
   slow: true,      // passenger trains slow down on badly worn track
   lesson: true,    // the works train then keeps a closer eye on that line; needs `slow`
+  evening: true,   // after 57 minutes everyone comes home, the town stands still for a minute, and they set out again
   ...window.trainDay};
 const ROUGH = {at: .85, until: .7, pace: .5};   // on track this worn a passenger train drops to this share of its speed, until the track is better than `until`
+const EVENING = {at: 57 * 60, settle: 2.5, still: 60};   // seconds: when they are called home; then, once all are in, a moment more, and how long the town stands still
 
 const stage = document.getElementById('stage');
 if (!window.THREE) { document.getElementById('msg').textContent = 'Could not load the 3D library.'; }
@@ -1516,18 +1518,18 @@ function start(saved) {
   const syncAuto = () => { state.auto = autoBox.checked = !switches.some(l => l.manual); };
   const holdAll = on => { switches.forEach(l => { l.manual = on; syncSwitch(l); }); syncAuto(); };
   holdAll(!state.auto);
-  autoBox.onchange = () => holdAll(!autoBox.checked);
-  function flip(l) { if (state.park) return; l.cross = !l.cross; l.manual = true; syncSwitch(l); syncAuto(); }
+  autoBox.onchange = () => { endDay(); holdAll(!autoBox.checked); };
+  function flip(l) { if (state.park) return; endDay(); l.cross = !l.cross; l.manual = true; syncSwitch(l); syncAuto(); }
   function setSwitches(map, force) { if (state.park && !force) return; for (const [id, cross] of Object.entries(map)) { const l = switches.find(k => k.id === id); if (l && !l.manual && l.cross !== cross) { l.cross = cross; syncSwitch(l); } } }
 
   // ---------- station stops and spacing ----------
   const stopsBox = document.getElementById('stops');
   stopsBox.checked = state.stops;
   const wobBox = document.getElementById('wobble'); wobBox.checked = state.wobble; wobBox.onchange = () => { state.wobble = wobBox.checked; };
-  stopsBox.onchange = () => { state.stops = stopsBox.checked; if (!state.stops) trains.forEach(t => { if (t.dwell > 0 && !t.parked) depart(t); }); };
+  stopsBox.onchange = () => { endDay(); state.stops = stopsBox.checked; if (!state.stops) trains.forEach(t => { if (t.dwell > 0 && !t.parked) depart(t); }); };
   // Park all: set every switch toward the depot and hold each train on its own road until released
   const parkBtns = [...document.querySelectorAll('[data-park]')];
-  parkBtns.forEach(b => b.onclick = () => { if ((b.dataset.park === '1') !== state.park) togglePark(); });
+  parkBtns.forEach(b => b.onclick = () => { const park = b.dataset.park === '1'; if (park !== state.park || evening()) endDay(park); if (park !== state.park) togglePark(); });
   // while parking, every train heads for the depot and stops nowhere else
   const parksAt = (tr, st) => st.depot;
   const PARK_SET = {back: false, front: true, east: true, depot: true, loop: false};   // outer trains head for the bridge, inner ones cross back out
@@ -1545,6 +1547,21 @@ function start(saved) {
     }
     syncPark();
   };
+  // ---------- the first day: from a first visit or Start over (begin) until the trains set out again after the evening. A visitor who changes
+  // how the trains run ends it at once, and so does coming back to a kept layout ----------
+  let day = null;   // {part: 'day', 'home' (called home) or 'still' (all in), at: when that part began}
+  const startDay = () => { day = DAY.evening ? {part: 'day', at: clock} : null; };
+  const evening = () => !!day && day.part !== 'day';
+  function endDay(stay) {   // stay: leave the trains in the depot, if the evening has called them there
+    const out = evening() && !stay; day = null; truck.stay = false; if (out && state.park) togglePark();
+  }
+  function stepDay() {
+    if (!day) return;
+    const go = part => { day = {part, at: clock}; };
+    if (day.part === 'day') { if (clock >= EVENING.at) { go('home'); truck.stay = true; if (!state.park) togglePark(); } }
+    else if (day.part === 'home') { if (!trains.every(t => t.parked) || truck.moves[truck.mi]?.k !== 'park') day.in = clock; else if (clock - day.in > EVENING.settle) go('still'); }
+    else if (clock - day.at > EVENING.still) endDay();
+  }
   // every train starts standing on its own depot road, gate shut. A first visit then opens as if Run had just been pressed, so the trains leave one by one
   if (state.park) {
     holdAll(false);
@@ -2188,7 +2205,7 @@ function start(saved) {
       if (m.k === 'park') {
         const P = PADS[m.at]; T.status = 'parked at ' + P.name; T.at = m.at;
         const p = P.door ? V(...P.stop) : P.w(...BAY); pose(p.x, .014, p.z, lerpAng(-T.g.rotation.y, P.ang, T.placed ? 1 - Math.exp(-dt * 4) : 1)); T.placed = true; T.vel = 0;
-        if ((m.t -= dt) <= 0) { T.mi++; T.d = 0; }
+        if (!T.stay && (m.t -= dt) <= 0) { T.mi++; T.d = 0; }   // stay: called home for the evening
         return;
       }
       if (m.k === 'rail') return stepRail(m, dt);
@@ -2252,7 +2269,7 @@ function start(saved) {
     T.ahead = n => { const out = [], dt = AHEAD_STEP / 2; let mi = T.mi, d = T.d, v = T.vel, wait = null, s = T.moves[mi]?.s || 0; const here = T.g.position.clone();
       for (let i = 0; i <= n * 2; i++) { if (i % 2 === 0) out.push(here.clone());
         const m = T.moves[mi]; if (!m) continue; const on = () => { mi++; d = 0; s = 0; wait = null; };
-        if (m.k === 'park') { wait = (wait ?? m.t) - dt; if (wait <= 0) on(); }
+        if (m.k === 'park') { if (T.stay) continue; wait = (wait ?? m.t) - dt; if (wait <= 0) on(); }
         else if (m.k === 'rail') { if (wait === null) wait = m.ph === 'run' && mi === T.mi ? 0 : 1.6; if (wait > 0) { wait -= dt; continue; }
           v = Math.min(CRUISE.rail(), v + TACC * dt); s += v * dt; railPos(m.seg, m.s0 + s, here); if (s >= segs[m.seg].len) { on(); v = 0; } }
         else { const left = m.L - d; v = Math.min(CRUISE[inPad(m, d) ? 'pad' : 'road'](), v + TACC * dt, Math.sqrt(2 * TDEC * left) + .05); d += v * dt; at(m, d, here); if (d >= m.L) on(); } }
@@ -3061,7 +3078,7 @@ function start(saved) {
   const syncUI = () => { const word = state.running ? 'Pause' : 'Play'; playBtn.setAttribute('aria-label', word); playBtn.querySelector('.word').textContent = word; playBtn.querySelector('path').setAttribute('d', state.running ? 'M3 2h4v14H3zM11 2h4v14h-4z' : 'M4 1l12 8-12 8z'); playBtn.setAttribute('aria-pressed', state.running);
     speed.value = state.speed; out.textContent = state.speed + ' km/h'; };
   playBtn.onclick = () => { state.running = !state.running; syncUI(); };
-  speed.oninput = () => { state.speed = +speed.value; syncUI(); };
+  speed.oninput = () => { endDay(); state.speed = +speed.value; syncUI(); };
   syncUI();
   // on phones: fold the bar open, or hide both panels (the styles do the rest; on larger screens neither button shows)
   const moreBtn = document.getElementById('more'), panelsBtn = document.getElementById('panels');
@@ -3179,13 +3196,13 @@ function start(saved) {
   const SETTINGS = ['ride', 'mode', 'running', 'speed', 'stops', 'wobble', 'park', 'spot', 'bare'];
   const r2 = x => Math.round(x * 100) / 100;
   function snapshot(now) {
-    return {v: 1, track: TRACK, clock, visited, learned, dirt, ageAcc, gateK, flowers: keepFlowers(now), truck: truck.save(), lamps: [sigT, signals.map(g => g.aspect).join('')],
+    return {v: 1, track: TRACK, clock, visited, learned, dirt, ageAcc, gateK, flowers: keepFlowers(now), truck: truck.save(), lamps: [sigT, signals.map(g => g.aspect).join('')], evening: evening(),
       state: Object.fromEntries(SETTINGS.map(k => [k, state[k]])), views: {overview: views.overview, follow: views.follow, cab: views.cab},
       switches: Object.fromEntries(switches.map(l => [l.id, [l.cross, !!l.manual]])),
       trains: trains.map(t => ({...Object.fromEntries(TRAIN_KEYS.map(k => [k, t[k]])), dwell: t.dwell === Infinity ? 'held' : t.dwell, at: stops.indexOf(t.atStop), skipAt: stops.indexOf(t.skip)}))};
   }
   function restore(o) {
-    const same = o.track === TRACK;
+    const same = o.track === TRACK; day = null; truck.stay = false;
     for (const k of SETTINGS) if (o.state[k] !== undefined && (same || k !== 'park')) state[k] = o.state[k];
     if (same) {
       clock = o.clock; ageAcc = o.ageAcc; gateK = o.gateK; Object.assign(visited, o.visited); learned = {...o.learned};   // a layout kept before there were lessons has none
@@ -3197,6 +3214,7 @@ function start(saved) {
         if (t.panto) setPanto(t.panto, t.pk); placeTrain(t); });
       bringFlowers(o.flowers, o.sown); truck.load(o.truck); stepTruck(0); paintWear(); updateSignals();
       if (o.lamps && o.lamps[1].length === signals.length) { sigT = o.lamps[0]; signals.forEach((g, i) => showAspect(g, +o.lamps[1][i])); }   // the trains obey the lamps, so they come back exactly as they were
+      if (o.evening && state.park) togglePark();   // kept in the evening of the first day: the trains are let out, not left in the depot
     }
     syncAuto(); syncPark(); syncUI(); syncPanels(); stopsBox.checked = state.stops; wobBox.checked = state.wobble;
     const {mode, spot} = state; setMode(mode, true); state.spot = spot || null;
@@ -3207,7 +3225,7 @@ function start(saved) {
   const fresh = JSON.stringify(snapshot());
   // a first visit and Start over begin the same way, with the same seed and from the same kept text, so they play the same hour.
   // The seed comes first: bringing the flowers back already takes choices
-  const begin = () => { reseed(); restore(JSON.parse(fresh)); opening(); };
+  const begin = () => { reseed(); restore(JSON.parse(fresh)); startDay(); opening(); };
   { const text = loadKept(); if (text) try { const o = JSON.parse(text); if (o.v === 1) restore(o); else begin(); } catch (e) { console.warn('The kept layout could not be used.', e); begin(); } else begin(); }
   let kept = '';
   const keepNow = now => { const text = JSON.stringify(snapshot(now === true)); if (text !== kept) keep(kept = text); };
@@ -3224,7 +3242,7 @@ function start(saved) {
   // the signals whose first block runs within `r` of a spot: the lamps that should be red while something stands there
   const guards = (x, z, r) => signals.map((g, i) => aheadOf(g.seg, g.s, BLOCK, p => Math.hypot(p.x - x, p.z - z) < r) < Infinity ? i : -1).filter(i => i >= 0);
   window.trainProbe = () => ({clock, posts: POSTS, tracks: TRACKS, lamps: signals.map(g => g.aspect).join(''), lampChecks, running: state.running, chance: chanceAt, plants: flowers.length, opening: !!place?.opening,
-    get wear() { return Object.fromEntries(JOBS.map(j => [j, jobDirt(j)])); }, job: trains.find(t => t.service).job, rough: trains.filter(t => t.rough).map(t => t.name), park: state.park, home: trains.every(t => t.parked),
+    get wear() { return Object.fromEntries(JOBS.map(j => [j, jobDirt(j)])); }, job: trains.find(t => t.service).job, rough: trains.filter(t => t.rough).map(t => t.name), park: state.park, day: day && day.part, home: trains.every(t => t.parked),
     scene: upNow && {at: upNow.t, name: upNow.name, level: upNow.level, story: upNow.story?.name || null, who: (upNow.story?.who || []).map(q => q.name), mode: state.mode},
     vehicles: [...trains.map(t => ({name: t.name, status: t.status || '', vel: t.vel, at: t.cars[t.loco].position.toArray(), arm: t.panto ? t.pk : null, seg: t.T.seg, s: t.T.s, half: noseHalf(t)})),
       {name: 'Pickup', status: truck.status || '', vel: truck.vel, at: truck.g.position.toArray(), seg: truck.railAt?.seg ?? null, s: truck.railAt?.s ?? null, half: noseHalf(railTruck.proxy), onTrack: truck.onTrack, onRail: truck.onRail, kind: truck.moves[truck.mi]?.k || null,
@@ -3249,6 +3267,7 @@ function start(saved) {
       for (const tr of trains) drive(tr, dt);
       afterDrive(dt);
       stepTruck(dt);
+      stepDay();
       for (const tr of trains) nosePast(tr, tr.T); nosePast(railTruck.proxy, truck.railAt);
       for (const tr of trains) {
         if (tr.panto) {   // electric under the wire on the inner loop, diesel everywhere else; drive() says where the arm should be, and it moves only on a standing train

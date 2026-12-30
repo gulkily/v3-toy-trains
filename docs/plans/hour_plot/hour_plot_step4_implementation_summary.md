@@ -26,3 +26,16 @@ All simulated hours are played with `tools/hour.py`, whose Playwright calls were
 
 - Changes: once a passenger train has been slowed on a line, that line's wear counts twice when the works train picks its next job (`learned`, `learn`, `jobScore`). Kept between visits; Start over forgets it. The crossovers between the loops belong to no line.
 - Verification: in the first hour Green is slow in one stretch only, 24:50 to 28:52. Without the lesson it happens again at 49:58. The three-hour run is under Stage 3.
+
+## Stage 3 - The evening, and a visitor's hand
+
+- Changes:
+  - `day`, `stepDay`, `startDay`, `endDay` and `EVENING`. At 57:00 everyone is called home as Park all does, and the pickup stays where it next parks. When all are in, the town stands still for a minute, and then the trains set out.
+  - Speed, stops, switches, the automatic dispatcher and Park all end the day. In the evening they also let the trains out, except Park all, which leaves them in. Pressing Run while the trains are already running changes nothing, so it doesn't end the day.
+  - A layout kept in the evening opens with the trains let out.
+  - `tools/hour.py` also writes each line's wear, once a minute.
+- Verification:
+  - Called home 57:00, all home 59:10, setting out 60:13.
+  - `evening` off: identical to Stage 2, 60 fingerprints. `slow`, `lesson` and `evening` all off: the same trains and scenes as `main`.
+  - With the evening moved to two minutes in a copy: each of the six controls pressed before the evening, on the way home and in the still minute; a reload on the way home, in the still minute and after it; Start over and Pause in the still minute. The trains were never left parked unless Park all was pressed.
+  - Three hours at 45 km/h with the day on: no signal faults.
