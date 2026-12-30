@@ -2,7 +2,7 @@
 
 Debug mode: disabled
 
-Status: Step 2 written 2026-12-29; awaiting approval
+Status: Step 2 written 2026-12-29; approved 2026-12-29 by Ilya ("approved step 2")
 
 Step 1 approval: commit `613f5fe`, Option A with the review revisions. The three questions keep their assumed answers.
 
