@@ -2018,6 +2018,10 @@ function start(saved) {
     // a vehicle still on its way to this spot isn't ahead of it yet, though its nose is already close
     const S = segs[segId], coming = o => { const at = o.isTruck ? truck.railAt : o.T; if (!at || at.seg !== segId) return false; let q = at.s - s0; if (S.loop) q = wrap(q / S.len + .5) * S.len - S.len / 2; return q <= 0 && q > -3; };
     const users = railUsers().filter(o => !coming(o));
+    return aheadOf(segId, s0, dist, p => users.some(o => o.cars.some(c => Math.hypot(c.position.x - p.x, c.position.z - p.z) < 1.05)));
+  }
+  // walk the track ahead of a spot, following the switches as set, a point every half unit; stops where `hit` says so and gives the distance
+  function aheadOf(segId, s0, dist, hit) {
     let seg = segs[segId], s = s0;
     for (let d = .5; d <= dist; d += .5) {
       let ns = s + .5;
@@ -2029,12 +2033,13 @@ function start(saved) {
       if (seg.loop) ns %= seg.len; else if (ns >= seg.len) { const to = segs[seg.to]; ns = (seg.sTo + ns - seg.len) % to.len; seg = to; }
       s = ns;
       const p = seg.curve.getPointAt(seg.loop ? wrap(s / seg.len) : Math.min(1, s / seg.len));
-      for (const o of users) for (const c of o.cars) if (Math.hypot(c.position.x - p.x, c.position.z - p.z) < 1.05) return d;
+      if (hit(p)) return d;
     }
     return Infinity;
   }
   const ASPECT = [0x46c46a, 0xf0c040, 0xff3b30];
-  function updateSignals() { for (const g of signals) { const d = trainAhead(g.seg, g.s, BLOCK * 2), a = d <= BLOCK ? 2 : d <= BLOCK * 2 ? 1 : 0; if (a !== g.aspect) showAspect(g, a); } }
+  let lampChecks = 0;   // how often the lamps were worked out, for tests
+  function updateSignals() { lampChecks++; for (const g of signals) { const d = trainAhead(g.seg, g.s, BLOCK * 2), a = d <= BLOCK ? 2 : d <= BLOCK * 2 ? 1 : 0; if (a !== g.aspect) showAspect(g, a); } }
   function showAspect(g, a) { g.aspect = a; g.m.color.setHex(ASPECT[a]); }
   let sigT = 0;
 
@@ -3182,9 +3187,14 @@ function start(saved) {
   solids = findSolids(); boards = findBoards();   // now, not in the middle of the first change of scene
   let diagT = 0;
   // for tests (tools/hour.py): what the layout is doing now. Reads only
-  window.trainProbe = () => ({clock, running: state.running, chance: chanceAt, plants: flowers.length, opening: !!place?.opening,
+  const POSTS = signals.map(g => [g.seg, g.s]), TRACKS = Object.fromEntries(Object.values(segs).map(S => [S.id, [S.len, !!S.loop]]));
+  // the signals whose first block runs within `r` of a spot: the lamps that should be red while something stands there
+  const guards = (x, z, r) => signals.map((g, i) => aheadOf(g.seg, g.s, BLOCK, p => Math.hypot(p.x - x, p.z - z) < r) < Infinity ? i : -1).filter(i => i >= 0);
+  window.trainProbe = () => ({clock, posts: POSTS, tracks: TRACKS, lamps: signals.map(g => g.aspect).join(''), lampChecks, running: state.running, chance: chanceAt, plants: flowers.length, opening: !!place?.opening,
     scene: upNow && {at: upNow.t, name: upNow.name, level: upNow.level, story: upNow.story?.name || null, who: (upNow.story?.who || []).map(q => q.name), mode: state.mode},
-    vehicles: [...trains.map(t => ({name: t.name, status: t.status || '', vel: t.vel, at: t.cars[t.loco].position.toArray(), arm: t.panto ? t.pk : null})), {name: 'Pickup', status: truck.status || '', vel: truck.vel, at: truck.g.position.toArray()}]});
+    vehicles: [...trains.map(t => ({name: t.name, status: t.status || '', vel: t.vel, at: t.cars[t.loco].position.toArray(), arm: t.panto ? t.pk : null, seg: t.T.seg, s: t.T.s, half: CAR_LEN / 2})),
+      {name: 'Pickup', status: truck.status || '', vel: truck.vel, at: truck.g.position.toArray(), seg: truck.railAt?.seg ?? null, s: truck.railAt?.s ?? null, half: .42, onTrack: truck.onTrack, onRail: truck.onRail, kind: truck.moves[truck.mi]?.k || null,
+        near: trackDist(truck.g.position.x, truck.g.position.z) < .67 ? guards(truck.g.position.x, truck.g.position.z, .75) : null}]});
   // the layout moves in steps of exactly 1/60 s, however fast the screen draws, so every device plays the same hour. A frame runs as many
   // steps as its time rounds to (one on a 60 Hz screen, none or one on a 120 Hz screen) and draws once; a slow device gets at most 3, and
   // the layout runs slower rather than jumping
