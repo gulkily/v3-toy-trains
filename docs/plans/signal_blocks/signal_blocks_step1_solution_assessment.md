@@ -4,6 +4,8 @@ Debug mode: disabled
 
 Status: Step 1 written 2026-12-29; revised 2026-12-29 after Ilya clarified the bug; revised again 2026-12-29 after Claude's review, which Ilya agreed with ("i agree with your revisions"); approved 2026-12-29 by Ilya ("approved step 1"), Option A with the review revisions
 
+Epic: item 1 of the [signal blocks checklist](../signal_blocks_checklist.md), which lists Options B and C as later items.
+
 ## Original Query
 
 2026-12-29: "please look for the 6 latest screenshots in onedrive\pictures and identify the bug with the signaling system and write step 1 for fixing it" (`Screenshot 2026-12-29 165645.png`, `165701.png`, `165710.png`, `165716.png`, `165723.png`, `165736.png`).
