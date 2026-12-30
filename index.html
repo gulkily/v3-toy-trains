@@ -2608,7 +2608,8 @@ function start(saved) {
   let baseR = 40, glide = null, spin = 0;
   // the overview has a second range of tilt, below the tabletops: past level, the camera is under them looking up. It never
   // sinks into the floor or rises into a table, and looks lower the flatter it lies, so the floor comes into view
-  const UNDER = {name: 'Under the tables', lo: 1.72, hi: 2.95}, isUnder = v => state.mode === 'overview' && v.pol > Math.PI / 2;
+  const UNDERS = false;   // the view from under the tables is off for now: it made turning the view disorienting. true brings it back, with its place in the views
+  const UNDER = {name: 'Under the tables', lo: 1.72, hi: 2.95}, isUnder = v => UNDERS && state.mode === 'overview' && v.pol > Math.PI / 2;
   const lookY = v => target.y + (isUnder(v) ? -1 - 3.4 * Math.max(0, Math.min(1, (2.2 - v.pol) / .45)) : v.py || 0);
   const camY = (v, y) => isUnder(v) ? Math.max(-6.9, Math.min(-1.3, y)) : y;
   let past = 0;   // how far the tilt has been pushed beyond its end; far enough, and the camera goes round the edge to the other side
@@ -2616,7 +2617,7 @@ function start(saved) {
     if (state.mode !== 'overview') { v.pol += d; return; }
     const under = isUnder(v), end = under ? UNDER.lo : 1.42, to = v.pol + d;
     past = (under ? to < end : to > end) ? past + Math.abs(d) : 0; v.pol = under ? Math.max(end, to) : Math.min(end, to);
-    if (past > .35) { past = 0; if (under) { v.pol = 1.25; v.py = 0; } else { v.pol = 1.95; v.zoom = Math.min(v.zoom, 14 / baseR); } setMode('overview'); state.spot = under ? null : UNDER.name; syncRide(); }
+    if (UNDERS && past > .35) { past = 0; if (under) { v.pol = 1.25; v.py = 0; } else { v.pol = 1.95; v.zoom = Math.min(v.zoom, 14 / baseR); } setMode('overview'); state.spot = under ? null : UNDER.name; syncRide(); }
   }
   const clampView = v => {
     if (state.mode === 'cab') { v.pol = Math.max(-.6, Math.min(.5, v.pol)); v.az = Math.max(-2.4, Math.min(2.4, v.az)); return; }
@@ -3018,24 +3019,28 @@ function start(saved) {
   }
   cvs.addEventListener('contextmenu', e => e.preventDefault());
   cvs.addEventListener('pointerdown', e => {
-    past = 0; cvs.setPointerCapture(e.pointerId); pts.set(e.pointerId, {x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, pan: e.button === 1 || e.button === 2 || e.shiftKey || e.ctrlKey || e.metaKey});
+    past = 0; cvs.setPointerCapture(e.pointerId); pts.set(e.pointerId, {x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: e.timeStamp, vx: 0, pan: e.button === 1 || e.button === 2 || e.shiftKey || e.ctrlKey || e.metaKey});
     cvs.classList.add('drag'); spin = 0;
     if (pts.size === 2) { pinch0 = pinchDist(); zoom0 = V().zoom; cen = centroid(); }
   });
   cvs.addEventListener('pointermove', e => {
     const p = pts.get(e.pointerId);
     if (!p) { if (e.pointerType === 'mouse') cvs.classList.toggle('over', !!pick(e)); return; }
-    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y, ms = e.timeStamp - p.t;
     p.x = e.clientX; p.y = e.clientY;
+    if (ms > 0) { p.vx = ms > FLICK_MS ? dx / ms : p.vx + (dx / ms - p.vx) * Math.min(1, ms / 30); p.t = e.timeStamp; }   // the pointer's speed across the screen, pixels per millisecond, evened out over the last few moves
     const v = V(), cab = state.mode === 'cab';
     if (pts.size === 1 && p.pan && state.mode === 'overview') panBy(dx, dy);
-    else if (pts.size === 1) { v.az -= dx * (cab ? .004 : .006); tilt(v, dy * (cab ? .003 : -.005)); spin = cab ? 0 : -dx * .006; }
+    else if (pts.size === 1) { v.az -= dx * (cab ? .004 : .006); tilt(v, dy * (cab ? .003 : -.005)); }
     else if (pts.size === 2 && pinch0 && !cab) { v.zoom = zoom0 * pinch0 / pinchDist(); const c = centroid(); if (cen) panBy(c.x - cen.x, c.y - cen.y); cen = c; }
     placeCamera();
   });
+  // letting go leaves the view where it is. Only a flick, a release while the pointer is still moving fast, lets the view coast on a little
+  const FLICK_MS = 50, FLICK_MIN = .3, FLICK_MOST = .04;   // moved within the last 50 ms; faster than .3 pixels a millisecond; at most .04 radians in the first frame (about half a radian in all)
   const release = e => {
     const p = pts.get(e.pointerId);
     if (p && e.type === 'pointerup' && pts.size === 1 && !p.pan && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 6) { spin = 0; const h = pick(e); if (h?.link) flip(h.link); else if (h?.plaque) readPlaque(h.plaque); else if (h?.train) rideOn(h.train); }
+    else if (p && e.type === 'pointerup' && pts.size === 1 && !p.pan && state.mode !== 'cab' && e.timeStamp - p.t < FLICK_MS && Math.abs(p.vx) > FLICK_MIN) spin = Math.max(-FLICK_MOST, Math.min(FLICK_MOST, -p.vx * 1000 / 60 * .006));
     pts.delete(e.pointerId); if (!pts.size) cvs.classList.remove('drag'); if (pts.size < 2) { pinch0 = 0; cen = null; }
   };
   cvs.addEventListener('pointerup', release); cvs.addEventListener('pointercancel', release);
@@ -3106,8 +3111,8 @@ function start(saved) {
     spotView('The Apartments', 31.3, 5.6, .7, .71, 11, 1.08, .6),
     spotView('Ranger\'s Cabin', -11.4, -26.4, .72, .69, 7.5, 1.17, .35),
     spotView('The Fox', -6.4, -27.2, -.35, .95, 9.5, .95, .1),
-    spotView('The Church', 41.3, 5.2, -.2, .98, 10, 1.2, 1.25),
-    spotView(UNDER.name, -1.8, -1.2, .12, 1, 9.5, 2.2, 0));
+    spotView('The Church', 41.3, 5.2, -.2, .98, 10, 1.2, 1.25));
+  if (UNDERS) VIEWS.push(spotView(UNDER.name, -1.8, -1.2, .12, 1, 9.5, 2.2, 0));
   const stepView = dir => { const i = VIEWS.findIndex(v => v.label === viewLabel()); VIEWS[((i < 0 ? 0 : i + dir) + VIEWS.length) % VIEWS.length].go(); syncRide(); };
   vName.onclick = () => stepView(1);
   document.getElementById('vNext').onclick = () => stepView(1);
@@ -3258,7 +3263,7 @@ function start(saved) {
       if (o.evening && state.park) togglePark();   // kept in the evening of the first day: the trains are let out, not left in the depot
     }
     syncAuto(); syncPark(); syncUI(); syncPanels(); stopsBox.checked = state.stops; wobBox.checked = state.wobble;
-    const {mode, spot} = state; setMode(mode, true); state.spot = spot || null;
+    const {mode, spot} = state; setMode(mode, true); state.spot = (!UNDERS && spot === UNDER.name ? null : spot) || null;   // a visit kept under the tables comes back above them
     for (const k in views) Object.assign(views[k], o.views[k]);
     if (watching()) { frame(); nextUp(); }
     syncRide(); placeCamera(); if (diag.classList.contains('open')) drawDiagram();
@@ -3282,7 +3287,7 @@ function start(saved) {
   const POSTS = signals.map(g => [g.seg, g.s]), TRACKS = Object.fromEntries(Object.values(segs).map(S => [S.id, [S.len, !!S.loop]]));
   // the signals whose first block runs within `r` of a spot: the lamps that should be red while something stands there
   const guards = (x, z, r) => signals.map((g, i) => aheadOf(g.seg, g.s, BLOCK, p => Math.hypot(p.x - x, p.z - z) < r) < Infinity ? i : -1).filter(i => i >= 0);
-  window.trainProbe = () => ({clock, posts: POSTS, tracks: TRACKS, lamps: signals.map(g => g.aspect).join(''), lampChecks, running: state.running, chance: chanceAt, plants: flowers.length, opening: !!place?.opening,
+  window.trainProbe = () => ({clock, posts: POSTS, tracks: TRACKS, lamps: signals.map(g => g.aspect).join(''), lampChecks, running: state.running, chance: chanceAt, plants: flowers.length, opening: !!place?.opening, az: V().az, pol: V().pol,
     get wear() { return Object.fromEntries(JOBS.map(j => [j, jobDirt(j)])); }, job: trains.find(t => t.service).job, rough: trains.filter(t => t.rough).map(t => t.name), park: state.park, day: day && day.part, home: trains.every(t => t.parked),
     scene: upNow && {at: upNow.t, name: upNow.name, level: upNow.level, story: upNow.story?.name || null, who: (upNow.story?.who || []).map(q => q.name), mode: state.mode},
     vehicles: [...trains.map(t => ({name: t.name, status: t.status || '', vel: t.vel, at: t.cars[t.loco].position.toArray(), arm: t.panto ? t.pk : null, seg: t.T.seg, s: t.T.s, half: noseHalf(t)})),

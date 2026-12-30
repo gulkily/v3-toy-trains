@@ -80,4 +80,8 @@ All simulated hours are played with `tools/hour.py`, whose Playwright calls were
   - Green misses one connection at Hillside Halt, not several, as Step 2 already says.
   - Not seen on a real screen or phone. Whether the story is clear without words is for Ilya to judge.
 
+## Merged with `main`, 2026-12-30
+
+`main` had gained PR #38 (drag_release). The plans index and the `trainProbe` line conflicted; both sides are kept. On the merged page, 64 minutes at both sizes and the hour with all four constants off are identical to the runs above.
+
 *— Claude · 2026-12-30 UTC · Model: claude-opus-5-6*
