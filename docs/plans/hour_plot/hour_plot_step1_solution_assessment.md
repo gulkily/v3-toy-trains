@@ -2,7 +2,7 @@
 
 Debug mode: disabled
 
-Status: Step 1 written 2026-12-30; awaiting approval
+Status: Step 1 written 2026-12-30; approved 2026-12-30 by Ilya on a decision card ("The works train's day"), Option B
 
 Follows: [repeatable_run](../repeatable_run/repeatable_run_one_shot.md), item 28 of the [checklist](../town_life_checklist.md). This is item 29.
 
