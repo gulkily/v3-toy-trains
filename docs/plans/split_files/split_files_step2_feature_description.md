@@ -2,7 +2,7 @@
 
 Debug mode: disabled
 
-Status: Step 2 written 2026-12-30; awaiting approval
+Status: Step 2 written 2026-12-30; approved 2026-12-30 ("approved step 2")
 
 Step 1 approval: commit `2f00e2f`, Option A (plain script files that share their names). The five questions keep their assumed answers: about 14 files, no numbers in the names, a one-line header, the repository as the only source, the map in `js/README.md`.
 
