@@ -1419,12 +1419,13 @@ function start(saved) {
     }
     return out;
   }
-  const railTruck = {on: false, proxy: null, both: null}, railUsers = () => railTruck.on ? railTruck.both : trains;
+  const noseHalf = o => o.isTruck ? .42 : CAR_LEN / 2;   // from a vehicle's place on its track to its nose
+  const railTruck = {on: false, at: null, proxy: null, both: null}, railUsers = () => railTruck.on ? railTruck.both : trains;
   function blockAhead(tr, dist) {
     let seg = segs[tr.T.seg], s = tr.T.s; tr.red = Infinity;
     for (let d = .5; d <= dist; d += .5) {
       let ns = s + .5;
-      if (tr.red === Infinity) for (const g of signals) if (g.seg === seg.id && g.aspect === 2) { const q = g.s + (seg.loop && g.s < s ? seg.len : 0); if (q >= s && q < ns) tr.red = d - .5 + q - s; }
+      if (tr.red === Infinity) for (const g of signals) if (g.seg === seg.id && g.aspect === 2) { const q = g.s + (seg.loop && g.s < s ? seg.len : 0); if (q >= s && q < ns) { const far = d - .5 + q - s - noseHalf(tr); if (far >= 0) tr.red = Math.min(tr.red, far); } }   // from the nose; a signal the nose has passed is no longer this train's to obey
       for (const l of links) {
         if (l.from !== seg.id || l.road > 1) continue;
         let j = l.sFrom; if (seg.loop && j < s) j += seg.len;
@@ -1678,7 +1679,7 @@ function start(saved) {
 
   // ---------- signals: a lamp post every so often along the running lines, and one before every switch. Each shows red when
   // a train is within one block ahead of it along the route its switches are set for, yellow within two, green when clear ----------
-  const RED_STOP = .4;   // how far before a red signal a train comes to a stand
+  const RED_STOP = .3;   // the gap a train leaves between its nose and a red signal's post
   const BLOCK = SAFE_GAP + 3, signals = [];
   { const postM = mat(0x2a2e33), headM = mat(0x15181c), lampGeo = new THREE.CircleGeometry(.1, 18), hoodGeo = new THREE.CylinderGeometry(.11, .11, .05, 14, 1, true, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), hoodM = mat(0x15181c, {side: THREE.DoubleSide});
     const place = (segId, s) => {
@@ -2015,9 +2016,18 @@ function start(saved) {
 
   // distance from a point along the track, following the switches as set, to the first train in the way (or Infinity)
   function trainAhead(segId, s0, dist) {
+    // how far a vehicle's nose is past this spot: negative while it is still coming, null on another track
+    const S = segs[segId], past = o => { const at = o.isTruck ? truck.railAt : o.T; if (!at || at.seg !== segId) return null; const q = at.s + noseHalf(o) - s0; return S.loop ? wrap(q / S.len + .5) * S.len - S.len / 2 : q; };
     // a vehicle still on its way to this spot isn't ahead of it yet, though its nose is already close
-    const S = segs[segId], coming = o => { const at = o.isTruck ? truck.railAt : o.T; if (!at || at.seg !== segId) return false; let q = at.s - s0; if (S.loop) q = wrap(q / S.len + .5) * S.len - S.len / 2; return q <= 0 && q > -3; };
+    const coming = o => { const q = past(o); return q !== null && q <= 0 && q > -3; };
+    // a nose just past the spot takes the block in that same step, before the body is near enough to be seen
+    if (railUsers().some(o => { const q = past(o); return q > 0 && q <= 2 * noseHalf(o); })) return .5;
     const users = railUsers().filter(o => !coming(o));
+    // the pickup crossing a road counts where the road meets the track, for as long as it is on the crossing
+    return aheadOf(segId, s0, dist, p => users.some(o => o.cars.some(c => { const q = o.isTruck && railTruck.at || c.position; return Math.hypot(q.x - p.x, q.z - p.z) < 1.05; })));
+  }
+  // walk the track ahead of a spot, following the switches as set, a point every half unit; stops where `hit` says so and gives the distance
+  function aheadOf(segId, s0, dist, hit) {
     let seg = segs[segId], s = s0;
     for (let d = .5; d <= dist; d += .5) {
       let ns = s + .5;
@@ -2029,14 +2039,22 @@ function start(saved) {
       if (seg.loop) ns %= seg.len; else if (ns >= seg.len) { const to = segs[seg.to]; ns = (seg.sTo + ns - seg.len) % to.len; seg = to; }
       s = ns;
       const p = seg.curve.getPointAt(seg.loop ? wrap(s / seg.len) : Math.min(1, s / seg.len));
-      for (const o of users) for (const c of o.cars) if (Math.hypot(c.position.x - p.x, c.position.z - p.z) < 1.05) return d;
+      if (hit(p)) return d;
     }
     return Infinity;
   }
   const ASPECT = [0x46c46a, 0xf0c040, 0xff3b30];
-  function updateSignals() { for (const g of signals) { const d = trainAhead(g.seg, g.s, BLOCK * 2), a = d <= BLOCK ? 2 : d <= BLOCK * 2 ? 1 : 0; if (a !== g.aspect) showAspect(g, a); } }
+  let lampChecks = 0;   // how often the lamps were worked out, for tests
+  function updateSignals() { lampChecks++; for (const g of signals) { const d = trainAhead(g.seg, g.s, BLOCK * 2), a = d <= BLOCK ? 2 : d <= BLOCK * 2 ? 1 : 0; if (a !== g.aspect) showAspect(g, a); } }
   function showAspect(g, a) { g.aspect = a; g.m.color.setHex(ASPECT[a]); }
   let sigT = 0;
+  // a nose passing a signal's post: the lamps are worked out in that same step, not at the next timed check
+  function nosePast(o, at) {
+    const was = o.noseAt; o.noseAt = at && {seg: at.seg, s: at.s + noseHalf(o)};
+    if (!was || !at || was.seg !== at.seg || o.noseAt.s === was.s) return;
+    const S = segs[at.seg], run = S.loop ? wrap((o.noseAt.s - was.s) / S.len) * S.len : o.noseAt.s - was.s;
+    if (signals.some(g => g.seg === at.seg && (S.loop ? wrap((g.s - was.s) / S.len) * S.len : g.s - was.s) < run && (S.loop || g.s >= was.s))) sigT = 0;
+  }
 
   // ---------- the hi-rail pickup: Ringhallow's one road vehicle. It drives the roads between the Thinking Houses and the Store
   // and parks at each, giving way at every level crossing; every other trip it sets its guide wheels down at a crossing and
@@ -2122,7 +2140,8 @@ function start(saved) {
       T.moves = moves; T.mi = 0; T.d = 0; T.trip++;
     }
     const CRUISE = {road: () => Math.min(30, state.speed * .65) * KMH, pad: () => 5 * KMH, rail: () => Math.min(40, state.speed * .8) * KMH};
-    const TACC = .8, TDEC = 1.1, SOFT = .3, GEAR = .5, pa = new THREE.Vector3(), pb = new THREE.Vector3(), pc = new THREE.Vector3();
+    const TACC = .8, TDEC = 1.1, SOFT = .3, GEAR = .5, OFF_PLANKS = .42 + .5,   // half the pickup, and half a unit more
+       pa = new THREE.Vector3(), pb = new THREE.Vector3(), pc = new THREE.Vector3();
     const pose = (x, y, z, h) => { T.g.position.set(x, y, z); T.g.rotation.set(0, -h, 0); };
     const spin = ds => T.wheels.forEach(w => w.rotation.z -= ds / .09);
     // it turns with the distance driven, never on the spot, so what is left of a kink is spread out
@@ -2152,7 +2171,7 @@ function start(saved) {
     function step(dt) {
       if (!T.moves.length || T.mi >= T.moves.length) planTrip();
       const m = T.moves[T.mi], next = T.moves[T.mi + 1];
-      T.onTrack = false;
+      T.onTrack = T.onRail = false; T.holdAt = null;   // each is true only while it holds: on a crossing, and on a rail move
       if (T.gear > 0) { T.gear -= dt; T.vel = 0; return; }   // a moment to change gear between backing out and driving off
       if (m.k === 'park') {
         const P = PADS[m.at]; T.status = 'parked at ' + P.name; T.at = m.at;
@@ -2180,7 +2199,10 @@ function start(saved) {
       let ds = Math.min(T.vel * dt, room); if (room < .002) { ds = room; T.vel = 0; }
       T.d += ds; spin(m.rev ? -ds : ds);
       at(m, T.d, pa); pc.copy(pa); pose(pc.x, pc.y, pc.z, turnTo(headOf(m, T.d), ds));
-      T.onTrack = m.zones.some(z => T.d > z.d0 + .01 && T.d < z.d1 + .3);
+      // on a crossing from the first step of a path that starts on the rails, and until the rear bumper is well past the planks;
+      // all that time its signal is held from the crossing itself, not from wherever the body has got to
+      const zone = m.zones.find(z => (z.d0 < .02 || T.d > z.d0 + .01) && T.d < z.d1 + OFF_PLANKS);
+      T.onTrack = !!zone; T.holdAt = zone ? zone.p : null;
       T.status = msg;
       if (T.d >= m.L - .002) { T.mi++; T.d = 0; if (next && next.k === 'path' && next.rev !== m.rev) T.gear = GEAR; }
     }
@@ -2197,15 +2219,16 @@ function start(saved) {
         const rp = railPos(m.seg, m.s0, pa), rh = railHead(m.seg, m.s0);
         if (m.ph === 'down') { pose(m.from.p.x + (rp.x - m.from.p.x) * e, m.from.p.y + (.158 - m.from.p.y) * e, m.from.p.z + (rp.z - m.from.p.z) * e, lerpAng(m.from.h, rh, e)); guide(.07 * (1 - e)); T.status = 'onto ' + name; }
         else { const nx = T.moves[T.mi + 1], qh = headOf(nx, 0), q = at(nx, 0, pb); railPos(m.seg, m.s0, pa); pose(rp.x + (q.x - rp.x) * e, .158 + (q.y - .158) * e, rp.z + (q.z - rp.z) * e, lerpAng(rh, qh, e)); guide(.07 * e); T.status = 'off ' + name; }
-        if (f >= 1) { if (m.ph === 'down') { m.ph = 'run'; m.s = 0; T.vel = 0; } else { T.mi++; T.d = 0; T.onRail = false; } }
-        T.onRail = true; return;
+        T.onRail = !(f >= 1 && m.ph === 'up');   // off the rails with the last step of the lift
+        if (f >= 1) { if (m.ph === 'down') { m.ph = 'run'; m.s = 0; T.vel = 0; } else { T.mi++; T.d = 0; } }
+        return;
       }
       // the lap itself: like a train, keep a safe gap behind whatever is ahead, and come to a stand back on the crossing
       const cruise = CRUISE.rail(), blk = railBlock(m.seg, m.s0 + m.s, Math.max(SAFE_GAP + 4, T.vel * T.vel / (2 * TDEC) + SAFE_GAP + 3));
       const room = Math.max(0, sg.len - m.s);
       let want = Math.min(cruise, Math.sqrt(2 * TDEC * room)), msg = 'lap of ' + name;
       T.railAt = {seg: m.seg, s: (m.s0 + m.s) % sg.len};
-      for (const g of signals) if (g.seg === m.seg && g.aspect === 2) { const q = wrap((g.s - T.railAt.s) / sg.len) * sg.len - RED_STOP; if (q < 12 && !tooLate(T.vel, q, TDEC)) { const w = Math.sqrt(2 * TDEC * Math.max(0, q)); if (w < want) { want = w; if (want < cruise * .7) msg = 'waiting at a red signal'; } } }
+      for (const g of signals) if (g.seg === m.seg && g.aspect === 2) { const q = wrap((g.s - T.railAt.s) / sg.len) * sg.len - noseHalf(railTruck.proxy) - RED_STOP; if (q >= -RED_STOP && q < 12 && !tooLate(T.vel, q, TDEC)) { const w = Math.sqrt(2 * TDEC * Math.max(0, q)); if (w < want) { want = w; if (want < cruise * .7) msg = 'waiting at a red signal'; } } }
       if (blk) { want = Math.min(want, Math.sqrt(2 * TDEC * Math.max(0, blk.d - SAFE_GAP))); if (want < cruise * .7) msg = 'waiting for ' + blk.tr.name; }
       T.vel = want > T.vel ? Math.min(want, T.vel + TACC * dt) : want;
       const ds = Math.min(T.vel * dt, room); m.s += ds; spin(ds);
@@ -2239,7 +2262,8 @@ function start(saved) {
   }
   function stepTruck(dt) {
     truck.step(dt);
-    railTruck.on = truck.onTrack; railTruck.proxy.vel = truck.vel;
+    if (railTruck.on !== truck.onTrack) sigT = 0;   // joining or leaving the rails: the lamps are worked out in this same step
+    railTruck.on = truck.onTrack; railTruck.at = truck.holdAt; railTruck.proxy.vel = truck.vel;
     truck.beaconM.color.setHex(truck.onRail && Math.floor(clock * 3) % 2 ? 0xffb020 : 0x6b4a1c);
   }
   stepTruck(0);
@@ -2766,7 +2790,9 @@ function start(saved) {
     } else if (rest > 0 || !now.some(e => e.who.length)) {   // calm: whatever hasn't been seen for longest, from further off
       rest--; ball = null; low = true;
       const quiet = [...VIEWS.filter(v => v.inWatch && v.label !== lastUp && (v.label !== 'The Fox' || stepFox.left() > 11) && busy(v)), ...now.filter(e => e.name === 'alone' && e.who[0].name !== lastUp && of(e.who[0]).impact < .5).map(e => e.who[0])];
-      const pick = top(quiet, v => since(v.label || v.name) / 300 + (v.label === 'The Fox' ? .3 : v.label ? 0 : .35) + chance() * .5); if (pick.set) view = pick; else who = pick;
+      const pick = top(quiet, v => since(v.label || v.name) / 300 + (v.label === 'The Fox' ? .3 : v.label ? 0 : .35) + chance() * .5)
+        || top(VIEWS.filter(v => v.inWatch && v.label !== lastUp), v => since(v.label) / 300 + chance() * .5) || VIEWS.find(v => v.inWatch);   // nothing calm is busy (every train parked, say): any place not just shown
+      if (pick.set) view = pick; else who = pick;
     } else {   // a new ball
       // a vehicle not seen for a few minutes gets its turn, whatever it is doing
       const e = top(now.filter(x => x.name !== 'fox' || since('The Fox') > 200), x => { const old = x.who.length ? Math.max(...x.who.map(q => since(q.name))) : 0; return x.impact * (.5 + thirst) - x.when / 60 + old / 250 + (old > 200 ? 1 : 0) + chance() * .35; });
@@ -3182,9 +3208,14 @@ function start(saved) {
   solids = findSolids(); boards = findBoards();   // now, not in the middle of the first change of scene
   let diagT = 0;
   // for tests (tools/hour.py): what the layout is doing now. Reads only
-  window.trainProbe = () => ({clock, running: state.running, chance: chanceAt, plants: flowers.length, opening: !!place?.opening,
+  const POSTS = signals.map(g => [g.seg, g.s]), TRACKS = Object.fromEntries(Object.values(segs).map(S => [S.id, [S.len, !!S.loop]]));
+  // the signals whose first block runs within `r` of a spot: the lamps that should be red while something stands there
+  const guards = (x, z, r) => signals.map((g, i) => aheadOf(g.seg, g.s, BLOCK, p => Math.hypot(p.x - x, p.z - z) < r) < Infinity ? i : -1).filter(i => i >= 0);
+  window.trainProbe = () => ({clock, posts: POSTS, tracks: TRACKS, lamps: signals.map(g => g.aspect).join(''), lampChecks, running: state.running, chance: chanceAt, plants: flowers.length, opening: !!place?.opening,
     scene: upNow && {at: upNow.t, name: upNow.name, level: upNow.level, story: upNow.story?.name || null, who: (upNow.story?.who || []).map(q => q.name), mode: state.mode},
-    vehicles: [...trains.map(t => ({name: t.name, status: t.status || '', vel: t.vel, at: t.cars[t.loco].position.toArray(), arm: t.panto ? t.pk : null})), {name: 'Pickup', status: truck.status || '', vel: truck.vel, at: truck.g.position.toArray()}]});
+    vehicles: [...trains.map(t => ({name: t.name, status: t.status || '', vel: t.vel, at: t.cars[t.loco].position.toArray(), arm: t.panto ? t.pk : null, seg: t.T.seg, s: t.T.s, half: noseHalf(t)})),
+      {name: 'Pickup', status: truck.status || '', vel: truck.vel, at: truck.g.position.toArray(), seg: truck.railAt?.seg ?? null, s: truck.railAt?.s ?? null, half: noseHalf(railTruck.proxy), onTrack: truck.onTrack, onRail: truck.onRail, kind: truck.moves[truck.mi]?.k || null,
+        near: trackDist(truck.g.position.x, truck.g.position.z) < .67 ? guards(truck.g.position.x, truck.g.position.z, .75) : null}]});
   // the layout moves in steps of exactly 1/60 s, however fast the screen draws, so every device plays the same hour. A frame runs as many
   // steps as its time rounds to (one on a 60 Hz screen, none or one on a 120 Hz screen) and draws once; a slow device gets at most 3, and
   // the layout runs slower rather than jumping
@@ -3205,6 +3236,7 @@ function start(saved) {
       for (const tr of trains) drive(tr, dt);
       afterDrive(dt);
       stepTruck(dt);
+      for (const tr of trains) nosePast(tr, tr.T); nosePast(railTruck.proxy, truck.railAt);
       for (const tr of trains) {
         if (tr.panto) {   // electric under the wire on the inner loop, diesel everywhere else; drive() says where the arm should be, and it moves only on a standing train
           if (tr.vel === 0) { tr.pk += Math.max(-dt * .8, Math.min(dt * .8, tr.elec - tr.pk)); if (Math.abs(tr.elec - tr.pk) < 1e-9) tr.pk = tr.elec; }

@@ -8,7 +8,7 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 - How it works: the layout moves in steps of exactly 1/60 second (`stepAll`); the screen only decides how many steps run before each drawing. Every choice left to chance comes from one seeded generator (`chance`), never from `Math.random()`. A first visit and Start over both go through `begin`: set the seed, bring back the starting layout, play the opening.
 - Holds for: the same window shape with nobody touching the picture or the controls. Watch picks scenes by what fits in the picture, so a phone and a computer see different scenes; the trains and the pickup do the same on both. A kept layout opens where it was left, but what follows is not promised to repeat, because Watch's own state is not kept.
 - Not on the layout's clock: the ducks, the charger's blinking lamp and the eyes under the tables. Nothing depends on them.
-- Checking it: `python3 tools/hour.py out.json` plays the hour without drawing and writes the scenes, each vehicle's changes of status and one fingerprint a minute. `--compare` says where two runs part; `--uneven` gives frame times like a real screen's; `--start-over` plays again after Start over.
+- Checking it: `python3 tools/hour.py out.json` plays the hour without drawing and writes the scenes, each vehicle's changes of status and one fingerprint a minute. `--compare` says where two runs part; `--uneven` gives frame times like a real screen's; `--start-over` plays again after Start over. It also lists faults (signal rules broken, read from where things are), takes `--speed`, `--park`, `--no-stops` and `--no-auto`, and opens or writes a kept layout with `--layout` and `--keep`.
 - When adding to the page: use `chance()`, and put anything that moves the layout or chooses a scene inside `stepAll`. `rnd` and `vrnd` are older fixed sequences that only place the scenery.
 - Source: `SEED`, `reseed`, `chance`; `STEP`, `loop`, `stepAll`; `begin`; for tests `window.trainProbe`, `window.trainSeed`, `window.trainNoDraw`; `tools/hour.py`.
 
@@ -50,18 +50,22 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 - How it works: each road is a list of points and a surface (dirt, gravel or paved). Where a road meets the track, crossing panels and signs appear by themselves. A road marked `later` was added after the scenery was settled: trees, signals and verges are placed as if it weren't there, and only the flowers in its way are removed. Its path must therefore be clear of trees and signals already.
 - When any road changes, the pickup starts again from the Hill House in a kept layout.
 - The pickup uses only the roads in its own list. The roads to the Apartments and the cabin have no traffic yet.
+- The pickup is "on a crossing" (`T.onTrack`) while its path is within reach of the rails, and until its rear bumper is `OFF_PLANKS` past them. It is "on the rails" (`T.onRail`, the beacon) only during a rail move.
 - Source: `ROADS`, `PADS`, `ribbon`, `patch`, `laterRoadPts`, and the "level crossings" section; the pickup's list is `ROUTE`, and the kept layout's check is `ROAD_KEY`.
 
 ## Signals and right of way
 
 - Purpose: trains wait where a signal says so, and two of them never block each other for good.
-- How it works: each signal looks a block ahead along the route its switches are set for, a few times a second. A vehicle counts only once its nose is past the signal. Every train, and the pickup on a lap, stops just before a red one.
+- How it works: each signal looks a block ahead along the route its switches are set for, a few times a second, and also in the very step a nose passes a post or the pickup joins or leaves the rails. Every train, and the pickup on a lap, stops with its nose `RED_STOP` before a red one.
+- Everything is measured from the nose (`noseHalf`): where a vehicle stops, when it counts as past a signal, and which signals it looks for. A vehicle never obeys a signal its own nose has passed; if only one of the three moved, a standing train could hold itself at its own signal for good.
+- The pickup on a level crossing holds the signal from the crossing itself, from its first step there until its rear bumper is well past the planks.
 - If a signal turns red too late to stop for (more than twice the usual braking), that one is passed.
 - Where a line joins a loop, the train on the line waits at `hold`, clear of the loop. It goes when nothing on the loop is about to arrive and there is room to get clear of the join.
 - Trains also keep `SAFE_GAP` apart whatever the signals show.
 - The lamps are part of the kept layout, because the trains obey them.
-- After changing any of this, run many simulated hours: a mistake here shows up as a jam, not as an error.
-- Source: `trainAhead`, `updateSignals`, `blockAhead` (`tr.red`), `tooLate`, `comingAt`, `drive`, `stepRail`.
+- After changing any of this, run many simulated hours: a mistake here shows up as a jam, not as an error. `tools/hour.py` lists signal faults, and `tools/selfhold.py` checks that no train holds itself.
+- What may come next is in `docs/plans/signal_blocks_checklist.md`.
+- Source: `trainAhead`, `aheadOf`, `updateSignals`, `nosePast`, `noseHalf`, `blockAhead` (`tr.red`), `tooLate`, `comingAt`, `drive`, `stepRail`, `railTruck`.
 
 ## Follow scenes
 
