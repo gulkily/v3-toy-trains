@@ -269,6 +269,7 @@ const DAY = {
   slow: true,      // passenger trains slow down on badly worn track
   lesson: true,    // the works train then keeps a closer eye on that line; needs `slow`
   evening: true,   // after 57 minutes everyone comes home, the town stands still for a minute, and they set out again
+  scenes: true,    // Watch goes to the turning points of the day
   ...window.trainDay};
 const ROUGH = {at: .85, until: .7, pace: .5};   // on track this worn a passenger train drops to this share of its speed, until the track is better than `until`
 const EVENING = {at: 57 * 60, settle: 2.5, still: 60};   // seconds: when they are called home; then, once all are in, a moment more, and how long the town stands still
@@ -1550,7 +1551,8 @@ function start(saved) {
   // ---------- the first day: from a first visit or Start over (begin) until the trains set out again after the evening. A visitor who changes
   // how the trains run ends it at once, and so does coming back to a kept layout ----------
   let day = null;   // {part: 'day', 'home' (called home) or 'still' (all in), at: when that part began}
-  const startDay = () => { day = DAY.evening ? {part: 'day', at: clock} : null; };
+  const startDay = () => { day = DAY.evening || DAY.scenes ? {part: 'day', at: clock} : null; for (const k in told) delete told[k]; };
+  const told = {};   // how many scenes Watch has given each turning point of the day
   const evening = () => !!day && day.part !== 'day';
   function endDay(stay) {   // stay: leave the trains in the depot, if the evening has called them there
     const out = evening() && !stay; day = null; truck.stay = false; if (out && state.park) togglePark();
@@ -1558,7 +1560,7 @@ function start(saved) {
   function stepDay() {
     if (!day) return;
     const go = part => { day = {part, at: clock}; };
-    if (day.part === 'day') { if (clock >= EVENING.at) { go('home'); truck.stay = true; if (!state.park) togglePark(); } }
+    if (day.part === 'day') { if (clock < EVENING.at) return; if (!DAY.evening) day = null; else { go('home'); truck.stay = true; if (!state.park) togglePark(); } }
     else if (day.part === 'home') { if (!trains.every(t => t.parked) || truck.moves[truck.mi]?.k !== 'park') day.in = clock; else if (clock - day.in > EVENING.settle) go('still'); }
     else if (clock - day.at > EVENING.still) endDay();
   }
@@ -2749,7 +2751,7 @@ function start(saved) {
     if (shot.age > 20 && ball) ball.left = 0;   // it has had its time
     const p = locoCar(rider()).position;
     if ((shot.look -= dt) < 0) { shot.look = .5; shot.hid = hidden(camera.position, p) ? shot.hid + .5 : 0; }
-    if (shot.age >= shot.max || lull(dt) || !inPicture(camera, p, .02) || (shot.age >= SCENE.min && shot.hid > 1.5)) change(nextChange, watching() ? nextUp : chooseScene);
+    if (shot.age >= shot.max || lull(dt) || !inPicture(camera, p, .02) || (shot.age >= SCENE.min && shot.hid > 1.5) || (shot.age >= SCENE.max && shot.look === .5 && watching() && due())) change(nextChange, watching() ? nextUp : chooseScene);
   }
 
   // ---------- Watch: films the town the way a match is filmed. One vehicle has the ball: the most interesting thing going on. Watch stays
@@ -2799,15 +2801,42 @@ function start(saved) {
   // has everything in the picture stood still for a moment? Then Watch moves on
   const wasAt = new Map();
   function lull(dt) {
-    if (!watching() || PEACEFUL.includes(lastUp)) return false;
+    if (!watching() || PEACEFUL.includes(lastUp) || place?.told) return false;
     let on = false; const far = place && !place.at ? 999 : FAR();
     for (const o of [...trains.map(t => t.cars[t.loco]), truck.g]) { const p = o.position, w = wasAt.get(o) || wasAt.set(o, p.clone()).get(o); if (p.distanceTo(w) > dt * .15 && inPicture(camera, p, 0) && camera.position.distanceTo(p) < far) on = true; w.copy(p); }
     quietFor = on ? 0 : quietFor + dt; if (quietFor < 1.2 || (place || shot).age < SCENE.min) return false;
     return quietFor > 5 || !soon(3.5);   // a stop at a station is part of the scene; the train sets off again in a moment
   }
+  // the turning points of the first day, in the order they are to be told; whatever is due goes before everything else. Each is given one or
+  // two scenes, and Green's trouble a third a little later. Reads the layout and changes nothing but `told`
+  const wornLoop = () => { const b = new THREE.Box3().setFromPoints(segs.inner.curve.getSpacedPoints(60)), c = b.getCenter(new THREE.Vector3());
+    return {label: 'The inner loop', at: [c.x, c.z], set: () => Object.assign(views.overview, {az: HOMES.overview.az + .25, pol: .72, zoom: (portrait ? 30 : 19) / baseR, px: c.x - target.x, pz: c.z - target.z, py: 0})}; };
+  function moment() {
+    if (!DAY.scenes || !day || day.part === 'still') return null;
+    const works = trains.find(t => t.service), slow = trains.find(t => t.rough), untold = (k, n) => (told[k] || 0) < n, fromShed = t => { const p = locoCar(t).position; return Math.hypot(p.x - D.shed.x, p.z - D.shed.z); };
+    if (day.part === 'home') { const out = trains.filter(t => !t.parked).sort((a, b) => fromShed(a) - fromShed(b))[0] || (truck.moves[truck.mi]?.k !== 'park' && truckRider); return out ? {name: 'home', who: out} : null; }
+    if (untold('finished', 1)) {   // the first rest: the works train goes in, and the town looks finished
+      if (works.job === 'rest' && !works.parked && untold('rest', 2) && eastIds().includes(works.T.seg)) return {name: 'rest', who: works};
+      return works.resting ? {name: 'finished', view: VIEWS[0]} : null;
+    }
+    if (untold('worn', 1)) return slow || jobDirt('inner') > .82 ? {name: 'worn', view: wornLoop()} : null;   // the dark track before the slow train
+    if (works.working && works.job === 'inner' && works.T.seg === 'inner' && untold('mend', 2) && untold('well', 1)) return {name: 'mend', who: works};
+    if (slow) return untold('slow', 2) || untold('slow', 3) && clock - shown.slow > 60 ? {name: 'slow', who: slow} : null;
+    return told.slow && told.mend && untold('well', 1) && trains.some(t => t.electric && t.vel > .3) ? {name: 'well', who: trains.find(t => t.electric)} : null;
+  }
+  const due = () => { const m = moment(); return !!m && m.name !== upNow?.day; };   // is a turning point waiting for the picture?
+  function tell(m) {
+    told[m.name] = (told[m.name] || 0) + 1; shown[m.name] = clock; ball = null; rest = 1; quietFor = 0; lastHigh = clock;
+    const before = shot; lastUp = m.view ? m.view.label : m.who.name; shown[lastUp] = clock; if (m.who) state.ride = m.who.idx;
+    upNow = {level: 'high', story: {name: m.name, impact: 1, when: 0, who: m.who ? [m.who] : [], spots: []}, name: lastUp, t: clock, day: m.name};
+    enterMode(m.view ? 'overview' : 'follow', true); state.spot = WATCH;
+    if (m.view) { m.view.set(); const v = views.overview; place = {age: 0, at: m.view.at, stay: 12, told: true, touched: -9, was: [v.az, v.pol, v.zoom, v.px, v.pz].join()}; }
+    else chooseScene({last: before, aim: 11, near: 1.4, grow: [1, 1.3]});
+  }
   function nextUp() {
     const now = stories().filter(e => !e.who.length || e.who.some((q, i) => setsOff(paths.get(q), 12) && (i === 0 || e.when < 6))), since = k => k in shown && shown[k] <= clock ? Math.min(300, clock - shown[k]) : 300, top = (list, score) => list.map(x => [score(x), x]).sort((a, b) => b[0] - a[0])[0]?.[1];
     if (clock < lastHigh) lastHigh = -99;   // after Start over
+    const turning = moment(); if (turning) return tell(turning);
     const wait = clock - lastHigh, thirst = Math.min(1.2, wait / 75), of = q => top(now.filter(e => e.who[0] === q || e.who[1] === q), e => e.impact - e.when / 60);
     let story = null, who = null, view = null, low = false;
     const big = e => e.impact >= HIGH && e.when < 9;
@@ -2864,7 +2893,7 @@ function start(saved) {
     if (!state.running) return;
     place.age += dt;
     if (place.opening) { if (!pts.size && place.age >= place.stay && place.age - place.touched >= SCENE.min && (!trains.some(inShed) || state.park && place.age > 60)) { if (state.park) change(nextChange, nextUp); else toRed(); } return; }
-    const more = place.at && !PEACEFUL.includes(lastUp) && place.age < SCENE.long && place.age >= place.stay && soon(3.5);   // whatever is passing through finishes first
+    const more = place.at && !place.told && !PEACEFUL.includes(lastUp) && place.age < SCENE.long && place.age >= place.stay && soon(3.5);   // whatever is passing through finishes first
     if (!pts.size && (place.age >= place.stay && !more || lull(dt)) && place.age - place.touched >= SCENE.min) change(nextChange, nextUp);
   }
   // in Watch the controls and the pointer go away once nobody has touched anything for a while, and come back at any movement

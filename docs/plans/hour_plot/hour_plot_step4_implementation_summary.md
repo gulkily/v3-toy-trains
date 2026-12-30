@@ -39,3 +39,9 @@ All simulated hours are played with `tools/hour.py`, whose Playwright calls were
   - `evening` off: identical to Stage 2, 60 fingerprints. `slow`, `lesson` and `evening` all off: the same trains and scenes as `main`.
   - With the evening moved to two minutes in a copy: each of the six controls pressed before the evening, on the way home and in the still minute; a reload on the way home, in the still minute and after it; Start over and Pause in the still minute. The trains were never left parked unless Park all was pressed.
   - Three hours at 45 km/h with the day on: no signal faults.
+
+## Stage 4 - Watch shows the turning points
+
+- Changes: `moment` says which turning point is due and `tell` gives it one or two scenes; `nextUp` asks it first. In order: the works train going in to rest, the finished town, the worn loop from above, Green crawling, the works train mending, Green at speed again. A due moment may end another scene after 15 seconds.
+- Verification: every one is filmed at 1280 by 800 and at 390 by 844, in that order, and the dark track comes before the slow train. Pictures looked at one by one. The trains do the same as in Stage 3.
+- Notes: on a computer the worn ballast is clearly darker than the clean outer loop when the two are side by side, but it is a quiet difference. Ilya judges whether it is enough.
