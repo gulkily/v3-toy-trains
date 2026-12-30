@@ -2048,6 +2048,13 @@ function start(saved) {
   function updateSignals() { lampChecks++; for (const g of signals) { const d = trainAhead(g.seg, g.s, BLOCK * 2), a = d <= BLOCK ? 2 : d <= BLOCK * 2 ? 1 : 0; if (a !== g.aspect) showAspect(g, a); } }
   function showAspect(g, a) { g.aspect = a; g.m.color.setHex(ASPECT[a]); }
   let sigT = 0;
+  // a nose passing a signal's post: the lamps are worked out in that same step, not at the next timed check
+  function nosePast(o, at) {
+    const was = o.noseAt; o.noseAt = at && {seg: at.seg, s: at.s + noseHalf(o)};
+    if (!was || !at || was.seg !== at.seg || o.noseAt.s === was.s) return;
+    const S = segs[at.seg], run = S.loop ? wrap((o.noseAt.s - was.s) / S.len) * S.len : o.noseAt.s - was.s;
+    if (signals.some(g => g.seg === at.seg && (S.loop ? wrap((g.s - was.s) / S.len) * S.len : g.s - was.s) < run && (S.loop || g.s >= was.s))) sigT = 0;
+  }
 
   // ---------- the hi-rail pickup: Ringhallow's one road vehicle. It drives the roads between the Thinking Houses and the Store
   // and parks at each, giving way at every level crossing; every other trip it sets its guide wheels down at a crossing and
@@ -3227,6 +3234,7 @@ function start(saved) {
       for (const tr of trains) drive(tr, dt);
       afterDrive(dt);
       stepTruck(dt);
+      for (const tr of trains) nosePast(tr, tr.T); nosePast(railTruck.proxy, truck.railAt);
       for (const tr of trains) {
         if (tr.panto) {   // electric under the wire on the inner loop, diesel everywhere else; drive() says where the arm should be, and it moves only on a standing train
           if (tr.vel === 0) { tr.pk += Math.max(-dt * .8, Math.min(dt * .8, tr.elec - tr.pk)); if (Math.abs(tr.elec - tr.pk) < 1e-9) tr.pk = tr.elec; }

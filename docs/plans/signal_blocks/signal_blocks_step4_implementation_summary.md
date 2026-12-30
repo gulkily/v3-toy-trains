@@ -47,7 +47,18 @@ Runs use `python3 tools/hour.py <file> --minutes 30 --chrome /usr/bin/google-chr
   - Passed: no wait over 60 s. The longest waits are as in Stage 2 (39.9 s, the Service train behind Red).
   - Still failing, as planned until Stage 4: nose past a post whose lamp is not red, 667 times.
 - Notes:
-  - The test stages the plain-line case only. No post stands within a nose length of a station stop, a join hold or an arm stop on this layout, so those cases cannot be staged; the "held over 60 s" fault in every run covers them if a later layout adds one.
+  - The test stages the plain-line case. The station case arises by itself: in 30 minutes Red and Green stop at Central with their nose past the post at `outer` 66, and leave each time. No train stood that way at a join hold or an arm stop, so those cases are covered only by the "held over 60 s" fault in every run. (Corrected in the Stage 4 commit; the first wording said no station case exists.)
   - Stage 3's plan named the five tails near joins. None caused a new wait: waits by kind match Stage 2, except three more short waits of Green behind the Service train.
+
+## Stage 4 - Lamp checks on events
+
+- Changes (`index.html`): `nosePast` notes each vehicle's nose after every step. When a nose has passed a post on its track, it sets `sigT` to zero, so `updateSignals` runs in that same step. `stepAll` calls it for the three trains and for the pickup on a lap. The pickup's own event (joining or leaving the rails) came in Stage 2. The timed check stays at 0.15 s; at most one check runs in a step.
+- Verification:
+  - Passed: 30 minutes with no fault of any kind. "Nose past a post whose lamp is not red" went from 667 to 0, so a lamp is red in the step in which a nose passes it.
+  - Passed: lamp checks 11178, against 10801 on the unchanged rules: 3.5% more, well inside the limit of twice.
+  - Passed: two runs match. The self-hold test passes.
+  - Not run here: opening a kept layout. Stage 5 does that.
+- Notes:
+  - `noseAt` is not kept with the layout. It is set on the first step after opening, so a reopened layout makes no false event.
 
 *— Claude · 2026-12-30 UTC · Model: claude-fable-5-2*
