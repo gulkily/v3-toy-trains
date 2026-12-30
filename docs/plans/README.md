@@ -2,6 +2,7 @@
 
 Railspike cycles for the Ringhallow train set, newest first.
 
+- [avatar_table](./avatar_table/avatar_table_step1_solution_assessment.md): a visitor's avatar in the town is a picnic table that they place. Step 1 written 2026-12-30; awaiting approval.
 - [pickup_stop](./pickup_stop/pickup_stop_one_shot.md): trains stop to raise or lower the pickup arm. One-shot, 2026-12-29; awaiting merge.
 - [depot_table](./depot_table/depot_table_step1_solution_assessment.md): the depot table's track laid again from pieces, with real turnouts and a replanned depot. Step 1 approved 2026-12-29 (Option B, revised). [Step 2](./depot_table/depot_table_step2_feature_description.md) approved 2026-12-29 (wider curves, longer shed). [Step 3](./depot_table/depot_table_step3_development_plan.md) approved 2026-12-29. [Step 4](./depot_table/depot_table_step4_implementation_summary.md) built 2026-12-29 on `feat/depot_table`; PR #36 open.
 - [toy_picture](./toy_picture/toy_picture_one_shot.md): the train set gives a v3 site a picture of the town, for the Attach screenshot checkbox. One-shot with approval, 2026-12-29; awaiting merge.
