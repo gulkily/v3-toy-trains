@@ -2,13 +2,28 @@
 
 Debug mode: disabled
 
-Status: Step 3 written 2026-12-30; awaiting approval
+Status: Step 3 written 2026-12-30; revised 2026-12-30 (constants, below); awaiting approval
 
-Step 2 approval: commit `57fa7d2`. No scope was added after it.
+Step 2 approval: commit `57fa7d2`. One addition since, asked for by Ilya: the constants below.
 
 Storage changes: the kept layout gains two small fields (the works train's lesson, Stage 2; an evening under way, Stage 3). A layout kept before this change opens as it does now.
 
 Branch: `claude/project-thread-sg3zjh`, which already holds this cycle's plans. Step 4 builds there and opens the pull request from it.
+
+## Constants, one for each part
+
+Ilya, 2026-12-30: "leave room for switches later as constants, please". Taken to mean constants in the code, with nothing new for visitors to see or press.
+
+They stand together near `SEED` in `index.html`, all on. With one off, that part behaves as it does on `main` today.
+
+| Constant | Turns off | Stage |
+| --- | --- | --- |
+| `DAY.slow` | trains slowing on worn track | 1 |
+| `DAY.lesson` | the works train's lesson; it needs `slow` | 2 |
+| `DAY.evening` | the homecoming, the still minute and the setting out | 3 |
+| `DAY.scenes` | Watch's turning points and evening scenes | 4, 5 |
+
+Each is read in as few places as possible, so a real switch could replace it later. The stages check their own constant, and Stage 6 checks them all off together. Mixed settings are only checked for faults, not for whether they still tell a story.
 
 ## Completion Contract
 
@@ -45,7 +60,7 @@ Track wear (Stage 1), Works train jobs (Stage 2), The depot (Stage 3), Watch (St
 - Goal: badly worn track slows passenger trains, everywhere and always.
 - Dependencies: none.
 - Expected changes: in `drive`, a passenger train on track more than 85% worn runs at half its set speed, and its status says so. Not while Park all is on. The works train and the pickup are left alone. `trainProbe` also reports each line's wear, the works train's job and which trains are slowed. `tools/hour.py` prints the turning points and their times.
-- Verification approach: three hours each at 45, 70 and 100 km/h, and one hour each with Park all, Stops off and AI off. No faults, nobody stuck. Two runs match.
+- Verification approach: with `DAY.slow` off, the hour is identical to `main`. With it on, three hours each at 45, 70 and 100 km/h, and one hour each with Park all, Stops off and AI off. No faults, nobody stuck. Two runs match.
 - Risks or open questions:
   - Impact: a train changes speed at every short worn patch. Validation: count the changes. Mitigation: different limits for slowing down and for speeding up, as the works train already has.
 - Canonical components/API contracts touched: `drive`, `wearOf`, `binOf`, `trainProbe`, `tools/hour.py`.
@@ -55,7 +70,7 @@ Track wear (Stage 1), Works train jobs (Stage 2), The depot (Stage 3), Watch (St
 - Goal: the trouble comes once.
 - Dependencies: Stage 1.
 - Expected changes: once a train has been slowed on a line, the works train gives that line's wear double weight when it chooses its next job. It has learned. The lesson is kept between visits, and Start over forgets it.
-- Verification approach: in the first hour, Green is slowed in one stretch only. All four lines still get their turns over three hours. A layout kept before this change opens.
+- Verification approach: with `DAY.lesson` off, the hour is identical to Stage 1's. With it on, in the first hour, Green is slowed in one stretch only. All four lines still get their turns over three hours. A layout kept before this change opens.
 - Risks or open questions:
   - Impact: another line is neglected instead. Validation: the highest wear on each line over three hours. Mitigation: a smaller weight.
 - Canonical components/API contracts touched: `jobScore`, `bestJob`, `snapshot`, `restore`, `begin`.
@@ -65,7 +80,7 @@ Track wear (Stage 1), Works train jobs (Stage 2), The depot (Stage 3), Watch (St
 - Goal: the day has an evening, and a visitor's hand ends the day.
 - Dependencies: Stage 2.
 - Expected changes: `begin` starts the day. At 57:00 everyone is called home with what Park all already does, and the pickup stays where it next parks. When all are in, the town is still for a minute. Then the trains are released and the day is over. Changing speed, stops, switches or Park all ends the day at once; pressing Run in the evening releases the trains. A kept layout never starts a day, and one kept in the evening opens released.
-- Verification approach: the evening's times. Each control, pressed in the afternoon and in the evening. Reloads at 57:30, 59:30 and 60:30. Start over in the evening. Pause and Play.
+- Verification approach: with `DAY.evening` off, the hour is identical to Stage 2's. With it on, the evening's times. Each control, pressed in the afternoon and in the evening. Reloads at 57:30, 59:30 and 60:30. Start over in the evening. Pause and Play.
 - Risks or open questions:
   - Impact: the pickup is on a long trip at 57:00 and is still driving at the end. Validation: when it stops. In the trial it parked at 59:49. Mitigation: call it home earlier than the trains.
 - Canonical components/API contracts touched: `togglePark`, `syncPark`, `begin`, `snapshot`, `restore`, the pickup's `planTrip`.
@@ -75,7 +90,7 @@ Track wear (Stage 1), Works train jobs (Stage 2), The depot (Stage 3), Watch (St
 - Goal: Watch shows the good repair, the trouble and the mending.
 - Dependencies: Stage 3.
 - Expected changes: during the day, `stories` also offers the turning points, with an impact above everything else: the works train going in to rest, the dark inner loop, Green crawling, and the works train cleaning it. The dark track comes before the slow train. Each is shown once or twice. All other choices stay as they are.
-- Verification approach: every turning point is filmed at both sizes. Pictures of each, looked at one by one and kept for Ilya. An hour of driving is identical to Stage 3's.
+- Verification approach: with `DAY.scenes` off, the scenes are identical to Stage 3's. With it on, every turning point is filmed at both sizes. Pictures of each, looked at one by one and kept for Ilya. An hour of driving is identical to Stage 3's.
 - Risks or open questions:
   - Impact: dark track is hard to see from far off. Validation: the pictures. Mitigation: a closer scene.
 - Canonical components/API contracts touched: `stories`, `nextUp`, `chooseScene`, `VIEWS`.
@@ -85,7 +100,7 @@ Track wear (Stage 1), Works train jobs (Stage 2), The depot (Stage 3), Watch (St
 - Goal: Watch shows the evening and the last scene.
 - Dependencies: Stage 4.
 - Expected changes: in the evening Watch stays with each train as it comes in. Then one slow flight, the opening's in reverse, up to the whole town, held until the trains set out. The rule that ends a scene when nothing moves doesn't apply to it.
-- Verification approach: the evening at both sizes, with pictures. Reduced motion: a cut, no flight. An hour of driving identical to Stage 3's.
+- Verification approach: with `DAY.scenes` off, the scenes are identical to Stage 3's. With it on, the evening at both sizes, with pictures. Reduced motion: a cut, no flight. An hour of driving identical to Stage 3's.
 - Risks or open questions:
   - Impact: a still picture looks like a fault. Validation: the pictures. Mitigation: shorten the minute; the ducks and the fox still move.
 - Canonical components/API contracts touched: `opening`, `toRed`, `watchPlace`, `lull`.
@@ -95,7 +110,7 @@ Track wear (Stage 1), Works train jobs (Stage 2), The depot (Stage 3), Watch (St
 - Goal: Step 2's success criteria, the documents and the pull request.
 - Dependencies: Stage 5.
 - Expected changes: `docs/concepts/README.md`, `README.md`, a short chapter in `TOWN.md`, the Step 4 summary and the indexes. No change to `index.html` unless a check fails.
-- Verification approach: every success criterion in Step 2, the run after Start over, a layout kept before this change, `./v3 toys check`, and a last read of the whole diff.
+- Verification approach: every success criterion in Step 2, an hour with all four constants off that is identical to `main` in trains and scenes, the run after Start over, a layout kept before this change, `./v3 toys check`, and a last read of the whole diff.
 - Canonical components/API contracts touched: documents only.
 
 *— Claude · 2026-12-30 UTC · Model: claude-opus-5-6*
