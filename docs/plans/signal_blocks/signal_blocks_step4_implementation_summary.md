@@ -2,7 +2,7 @@
 
 Debug mode: disabled
 
-Status: Step 4 in progress on `fix/signal-blocks`
+Status: Step 4 built 2026-12-29 on `fix/signal-blocks`; PR open for Ilya to merge. Not yet checked by Ilya on his own computer
 
 Step 3 approval: commit `0c7d120`. Planning history checked: Steps 1, 2 and 3 each have a commit that records the approval in the `Status:` line (`613f5fe`, `00d77f3`, `0c7d120`). The branch is the cycle's own; it also holds the plans.
 
@@ -60,5 +60,32 @@ Runs use `python3 tools/hour.py <file> --minutes 30 --chrome /usr/bin/google-chr
   - Not run here: opening a kept layout. Stage 5 does that.
 - Notes:
   - `noseAt` is not kept with the layout. It is set on the first step after opening, so a reopened layout makes no false event.
+
+## Stage 5 - Full runs, documents and the PR
+
+- Changes:
+  - `docs/concepts/README.md`: "Signals and right of way", "Roads and level crossings" and "Repeatable runs" say what the page now does.
+  - `tools/hour.py`: two corrections to the checks, found by the long runs (see Notes).
+  - `index.html`: one fix outside the plan, in its own commit (see Notes).
+- Verification, all headless, with the page's own controls:
+  - Passed: three simulated hours at each of 45, 70 and 100 km/h. No fault, no slip, no page error, no train stuck. Lamp checks 67192, 67823 and 67637.
+  - Passed: one hour each with `Park all`, `Stops` off and the dispatcher off (`AI` off). No fault, no page error.
+  - Passed: the first hour twice. Both runs give the same 60 fingerprints, 226 scenes and 1838 events. The new first hour ends on fingerprint `2ed7242fb3e0`. Lamp checks 22381, against about 21600 on the unchanged rules: 3.6% more.
+  - Passed: a layout kept by the page at `7c896b7` after 12 minutes 24 seconds, with the pickup on a road and `onRail` saved as true, opens in the new page with its 33 lamps and runs 10 minutes with no fault.
+  - Passed: `tools/selfhold.py`.
+  - Replay of the reported failure, step by step, at the first lift-off: the lamp at `inner` 48 turns red at 59.02 s and stays red through the lift (63.73 s) and the drive off the planks. It turns green at 66.02 s, with the pickup 1.3 from the rail. On the unchanged rules it flashed green at 63.85 s and cleared at 65.52 s.
+  - Not done: the screenshots Stage 5 planned for that replay. The overview does not show a lamp at a readable size, so the replay is from the lamp's value at every step.
+  - Pending: Ilya's own look at the inner-loop crossing on his Windows computer. The headless runs do not replace it.
+- Notes:
+  - Check corrected: "held over 60 s at a signal its nose has passed" timed the wait, not the condition, so it fired in the one step where a lamp had turned green and the status had not yet changed. It now times the condition itself.
+  - Check corrected: the jam limit was 300 s. With the dispatcher off, the electric train runs its battery flat and creeps, and the others queue behind it for about 355 s, every 10 minutes. The unchanged rules do the same (14 times in an hour), so this is not from this cycle and it is not a jam. The limit is now 600 s.
+  - Fix outside the plan: with `Park all` on, the page stopped with an error in Watch (`nextUp`) once nothing calm was busy. The unchanged rules stop the same way; the new `--park` option found it. Watch now falls back to any place it has not just shown. An ordinary run never reaches the fallback: 30 minutes give the same fingerprints with and without it.
+  - Final review of the diff: no second lamp check, no new stored state, no change to block lengths, the number of signals, `SAFE_GAP` or the join rules.
+
+## Closing checks
+
+- Stages: 5 of 5 done, each with its own commit and summary update. Planning: three approval commits (`613f5fe`, `00d77f3`, `0c7d120`).
+- Step 3's Contract: normal entry, outcome and recovery passed headless; release is the open PR; Ilya's own look is pending.
+- Outside the plan, each disclosed above: the pickup's event moved from Stage 4 to Stage 2; `tools/selfhold.py` is a second tool; the Watch fix; the checklist for Options B and C, written at Ilya's request in its own commit.
 
 *— Claude · 2026-12-30 UTC · Model: claude-fable-5-2*

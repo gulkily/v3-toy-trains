@@ -39,8 +39,9 @@ INIT = """
       rise('past:' + v.name, waits && inside.some(i => red(i) && gap(v, i) < -.01), 'standing at a red signal with the nose past the post', v.name);
       rise('late:' + v.name, inside.some(i => !red(i)), 'nose past a post whose lamp is not red', v.name);
       const k = 'wait:' + v.name; if (!(still && /^waiting/.test(v.status))) since[k] = t;
-      rise('held:' + v.name, waits && t - since[k] > 60 && !mine.some(i => red(i) && gap(v, i) >= 0 && gap(v, i) < 1.5), 'held over 60 s at a signal its nose has passed', v.name);
-      rise('stuck:' + v.name, t - since[k] > 300, 'waiting over 300 s', v.name + ': ' + v.status); } lampsWere = p.lamps; };
+      const h = 'held:' + v.name; if (!(waits && !mine.some(i => red(i) && gap(v, i) >= 0 && gap(v, i) < 1.5))) since[h] = t;   // waiting at a red signal with no red post just ahead of its nose
+      rise(h, t - since[h] > 60, 'held over 60 s at a signal its nose has passed', v.name);
+      rise('stuck:' + v.name, t - since[k] > 600, 'waiting over 600 s', v.name + ': ' + v.status); }   /* with the dispatcher off, trains queue for six minutes behind the electric train on a flat battery: slow, not a jam */ lampsWere = p.lamps; };
   window.hourSet = o => { const q = id => document.getElementById(id);   // the page's own controls, as a visitor would use them
     if (o.speed != null) { q('speed').value = o.speed; q('speed').dispatchEvent(new Event('input')); }
     if (o.park) document.querySelector('[data-park="1"]').click();
