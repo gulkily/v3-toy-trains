@@ -2747,7 +2747,7 @@ function start(saved) {
   function watchScene(dt) {
     const v = views.follow; if (v.az !== shot.az || v.pol !== shot.pol || v.zoom !== shot.r / SCENE.r) Object.assign(shot, {az: v.az, pol: v.pol, r: v.zoom * SCENE.r, touched: shot.age});
     if (!dt || !state.running) return;
-    shot.age += dt; if (pts.size || shot.age - shot.touched < SCENE.min || shot.age < 2) return;
+    shot.age += dt; if (watching() && allStill() && !pts.size) { toStill(); return; } if (pts.size || shot.age - shot.touched < SCENE.min || shot.age < 2) return;
     if (shot.age > 20 && ball) ball.left = 0;   // it has had its time
     const p = locoCar(rider()).position;
     if ((shot.look -= dt) < 0) { shot.look = .5; shot.hid = hidden(camera.position, p) ? shot.hid + .5 : 0; }
@@ -2833,9 +2833,18 @@ function start(saved) {
     if (m.view) { m.view.set(); const v = views.overview; place = {age: 0, at: m.view.at, stay: 12, told: true, touched: -9, was: [v.az, v.pol, v.zoom, v.px, v.pz].join()}; }
     else chooseScene({last: before, aim: 11, near: 1.4, grow: [1, 1.3]});
   }
+  // the last scene of the day: the opening's flight the other way, up to the whole town, held while it stands still and until the trains are on their way
+  const LAST = {fly: 5, after: 14};
+  const allStill = () => DAY.scenes && !!day && day.part === 'still';
+  function toStill(cut) {
+    enterMode('overview', cut || calm.matches); state.spot = WATCH; Object.assign(views.overview, HOMES.overview); if (blend) Object.assign(blend, {dur: LAST.fly, lift: 0, slow: true});
+    const v = views.overview; place = {age: 0, stay: 0, still: true, touched: -9, was: [v.az, v.pol, v.zoom, v.px, v.pz].join()};
+    ball = null; rest = 1; quietFor = 0; lastUp = 'Overview'; shown[lastUp] = clock; upNow = {level: 'low', story: {name: 'still', impact: 0, when: 0, who: [], spots: []}, name: lastUp, t: clock, day: 'still'}; syncRide();
+  }
   function nextUp() {
     const now = stories().filter(e => !e.who.length || e.who.some((q, i) => setsOff(paths.get(q), 12) && (i === 0 || e.when < 6))), since = k => k in shown && shown[k] <= clock ? Math.min(300, clock - shown[k]) : 300, top = (list, score) => list.map(x => [score(x), x]).sort((a, b) => b[0] - a[0])[0]?.[1];
     if (clock < lastHigh) lastHigh = -99;   // after Start over
+    if (allStill()) return toStill(true);
     const turning = moment(); if (turning) return tell(turning);
     const wait = clock - lastHigh, thirst = Math.min(1.2, wait / 75), of = q => top(now.filter(e => e.who[0] === q || e.who[1] === q), e => e.impact - e.when / 60);
     let story = null, who = null, view = null, low = false;
@@ -2892,6 +2901,8 @@ function start(saved) {
     const v = views.overview, is = [v.az, v.pol, v.zoom, v.px, v.pz].join(); if (is !== place.was) { place.was = is; place.touched = place.age; }
     if (!state.running) return;
     place.age += dt;
+    if (place.still) { if (allStill()) place.out = place.age; else if (!pts.size && place.age - (place.out || 0) >= LAST.after && place.age - place.touched >= SCENE.min) change(nextChange, nextUp); return; }
+    if (allStill() && !pts.size) { toStill(); return; }
     if (place.opening) { if (!pts.size && place.age >= place.stay && place.age - place.touched >= SCENE.min && (!trains.some(inShed) || state.park && place.age > 60)) { if (state.park) change(nextChange, nextUp); else toRed(); } return; }
     const more = place.at && !place.told && !PEACEFUL.includes(lastUp) && place.age < SCENE.long && place.age >= place.stay && soon(3.5);   // whatever is passing through finishes first
     if (!pts.size && (place.age >= place.stay && !more || lull(dt)) && place.age - place.touched >= SCENE.min) change(nextChange, nextUp);

@@ -45,3 +45,8 @@ All simulated hours are played with `tools/hour.py`, whose Playwright calls were
 - Changes: `moment` says which turning point is due and `tell` gives it one or two scenes; `nextUp` asks it first. In order: the works train going in to rest, the finished town, the worn loop from above, Green crawling, the works train mending, Green at speed again. A due moment may end another scene after 15 seconds.
 - Verification: every one is filmed at 1280 by 800 and at 390 by 844, in that order, and the dark track comes before the slow train. Pictures looked at one by one. The trains do the same as in Stage 3.
 - Notes: on a computer the worn ballast is clearly darker than the clean outer loop when the two are side by side, but it is a quiet difference. Ilya judges whether it is enough.
+
+## Stage 5 - The evening and the last scene
+
+- Changes: in the evening Watch goes to whichever train is nearest the depot. Once all are in, `toStill` flies slowly up to the whole town. That picture is held through the still minute and for 14 seconds after the trains are let out.
+- Verification: at both sizes, the three trains are each filmed coming home, and the last scene runs from 59:13 to 60:27.
