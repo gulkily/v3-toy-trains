@@ -37,7 +37,7 @@ A visitor has no place of their own in the town, and the toy cannot tell who is 
 
 Checked at `7c896b7`.
 
-- Four picnic tables stand by the East End Store, and benches stand at the stations and homes. They are scenery: a tap does nothing.
+- Four picnic tables stand by the East End Store, and three benches stand by buildings. They are scenery: a tap does nothing.
 - A tap already works on trains, the pickup, switches and plaques (`pick`), and the view list has still views of places (`spotView`).
 - The toy keeps one text between visits (`keep`, `loadKept`). On a v3 site the site stores that text in the reader's browser.
 - The toy can hand the site a picture. The site has a write panel that posts to the train set's thread.
@@ -53,7 +53,7 @@ Checked at `7c896b7`.
 
 ## The same in every option
 
-- A list in the code names the objects that can be inhabited. The first list is the four picnic tables and the benches. More kinds can follow: a tree, a station lamp, a standing stone.
+- A list in the code names the objects that can be inhabited. The first list is the four picnic tables and the three benches. More kinds can follow: a tree, a station lamp, a standing stone.
 - An inhabited object gets a small name sign. Nothing else about it changes.
 - The view list gains "My table" (or bench): the camera sits at the object and looks out at the town.
 
