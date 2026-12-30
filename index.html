@@ -2790,7 +2790,9 @@ function start(saved) {
     } else if (rest > 0 || !now.some(e => e.who.length)) {   // calm: whatever hasn't been seen for longest, from further off
       rest--; ball = null; low = true;
       const quiet = [...VIEWS.filter(v => v.inWatch && v.label !== lastUp && (v.label !== 'The Fox' || stepFox.left() > 11) && busy(v)), ...now.filter(e => e.name === 'alone' && e.who[0].name !== lastUp && of(e.who[0]).impact < .5).map(e => e.who[0])];
-      const pick = top(quiet, v => since(v.label || v.name) / 300 + (v.label === 'The Fox' ? .3 : v.label ? 0 : .35) + chance() * .5); if (pick.set) view = pick; else who = pick;
+      const pick = top(quiet, v => since(v.label || v.name) / 300 + (v.label === 'The Fox' ? .3 : v.label ? 0 : .35) + chance() * .5)
+        || top(VIEWS.filter(v => v.inWatch && v.label !== lastUp), v => since(v.label) / 300 + chance() * .5) || VIEWS.find(v => v.inWatch);   // nothing calm is busy (every train parked, say): any place not just shown
+      if (pick.set) view = pick; else who = pick;
     } else {   // a new ball
       // a vehicle not seen for a few minutes gets its turn, whatever it is doing
       const e = top(now.filter(x => x.name !== 'fox' || since('The Fox') > 200), x => { const old = x.who.length ? Math.max(...x.who.map(q => since(q.name))) : 0; return x.impact * (.5 + thirst) - x.when / 60 + old / 250 + (old > 200 ? 1 : 0) + chance() * .35; });
