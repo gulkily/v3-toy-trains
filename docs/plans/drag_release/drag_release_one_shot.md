@@ -1,6 +1,6 @@
 Cycle: drag_release; Mode: one-shot; Record/index: [this record](./drag_release_one_shot.md) · [plans index](../README.md)
 Debug mode: disabled
-Status: plan written 2026-12-30 on `fix/drag_release`; next permitted action: build
+Status: built 2026-12-30 on `fix/drag_release`; next permitted action: Ilya reviews and merges
 
 ## Original request
 
@@ -41,6 +41,47 @@ Concepts touched: none recorded in this repo.
 
 A Playwright script, `tools/drag.py`, with real mouse events on the drawn page: slow drag and release; drag, hold, release; fast flick; tap. Each compares the angle at release with the angle one second later. The same script on `main` must show the jolt. `tools/hour.py` for 5 minutes, before and after: same last fingerprint. README line on dragging updated if the behavior it describes changes.
 
-Starting revision: `5e332fc` on `main`. Planning commit: pending.
+Starting revision: `5e332fc` on `main`. Planning commit: `3b86aa7`.
+
+## Dated execution history
+
+2026-12-30:
+
+- **New request, while building.** Ilya in chat: "the rotation is horribly disorienting, and the under-table mode makes it worse, please also get rid of under-table mode for now." Accepted into this cycle on that instruction. It is an addition, not a correction.
+- Built the release fix as planned in `index.html`: each pressed pointer keeps `t` and `vx`; the move handler no longer sets `spin`; `release()` sets it only for a flick (`FLICK_MS`, `FLICK_MIN`, `FLICK_MOST`).
+- **Change to the plan:** the flick's coast is limited to about half a radian (28 degrees). Before, a fast release turned the view up to 128 degrees. Ilya called the turning disorienting, so the limit is low.
+- **Under the tables is off**, behind one switch, `UNDERS = false`, next to `CABS`, which does the same for the cab views. Dragging up stops at the tabletop. "Under the tables" is no longer in the list of views. A visit that was kept under the tables opens above them. Nothing under the tables was deleted, so `UNDERS = true` brings it all back.
+- The probe gained `az` and `pol` for the test. The hour's fingerprints do not use them.
+- **New tool, `tools/drag.py`.** `tools/hour.py` replaces the page's clock, and this test needs real time between mouse events, so it is its own short script. It draws nothing: this machine draws 3 frames a second, too slow for a flick.
+- README: the dragging line and the list of views.
+
+## Outcome
+
+Delivered: a view that is let go stays where it is; a quick flick coasts on a little; no view from under the tables for now.
+
+Not done: the cab view's look-around, panning, zooming and Watch are unchanged. The coast still eases out per frame, so it is shorter on a 120 Hz screen.
+
+## Verification
+
+`python3 tools/drag.py`, real mouse events, the angle at release against the angle one second later:
+
+| Case | `main` | This branch |
+| --- | --- | --- |
+| slow drag, let go | turns 0.22 rad more (13 degrees) | 0 |
+| fast drag, stop for 250 ms, let go | turns 2.23 rad more (128 degrees) | 0 |
+| flick | 2.23 rad | 0.50 rad |
+| tap | 0 | 0 |
+| drag up past the tabletop | goes under the tables | stays above |
+
+- `python3 tools/hour.py --minutes 5`, `main` against this branch: identical, 15 scenes, 150 events, last fingerprint `d3e297ec4ad5`.
+- A kept visit edited to be under the tables: opens as "Overview", tilt 1.42, no page errors.
+- No page errors in any run.
+- Not checked: a real mouse, a trackpad or a phone; the drawn picture (the test draws nothing); v3 hosting (nothing in the pack's contract changed).
+
+## Final review
+
+Diff read: `index.html`, `tools/drag.py`, `README.md`, this record and the index. The second request is recorded above with its authorization. No other change.
+
+Commit status: completion commit pending; not merged.
 
 *— Claude · 2026-12-30 UTC · Model: claude-fable-5-2*
