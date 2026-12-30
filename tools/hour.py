@@ -21,11 +21,11 @@ PAGE = pathlib.Path(__file__).resolve().parent.parent / 'index.html'
 
 # runs in the page before its own script: frame times come from here, not from the clock or the screen
 INIT = """
-(() => { const o = %s; if (o.seed !== null) window.trainSeed = o.seed; window.trainNoDraw = !o.draw;
+(() => { const o = %s; if (o.seed !== null) window.trainSeed = o.seed; window.trainNoDraw = !o.draw; if (o.layout) window.toyState = o.layout;   // a kept layout to open with
   let now = 0, cb = null, j = 12345; performance.now = () => now; Date.now = () => 1700000000000 + now; window.requestAnimationFrame = f => { cb = f; return 1; };
   let even = false;   // even frames at the end of each minute, so every run stops on the same step
   const gap = () => { if (!o.uneven || even) return 1000 / 60; j = Math.imul(j, 1103515245) + 12345 >>> 0; const r = j / 4294967296; return r < .05 ? 33 + r * 300 : r < .1 ? 4 : 13 + r * 8; };   // frames as a real screen gives them
-  let sceneAt = null; const status = {}, arm = {}, up = {}, since = {};
+  let sceneAt = null; const status = {}, arm = {}, up = {}, since = {}, before = {}; let passed = 0, lampsWere = '';
   // faults are read from where things are, not from the page's own flags. Each is written down once, when it begins
   const check = (p, faults) => { const t = +p.clock.toFixed(2), rise = (key, on, what, who) => { if (on && !up[key]) faults.push([t, what, who]); up[key] = on; };
     const gap = (v, i) => { const [len, loop] = p.tracks[v.seg]; let d = p.posts[i][1] - v.s; if (loop) { d = ((d %% len) + len) %% len; if (d > len / 2) d -= len; } return d - v.half; };   // from the nose to post i; negative once the nose is past it
@@ -34,12 +34,13 @@ INIT = """
         const open = v.seg === null && v.near ? v.near.filter(i => p.lamps[i] !== '2') : []; rise('lamp', open.length > 0, 'lamp not red with the pickup on the rails', open.map(i => p.posts[i].join(' ')).join(', ')); }
       if (v.seg === null || !p.tracks[v.seg]) continue;
       const mine = p.posts.map((q, i) => q[0] === v.seg ? i : -1).filter(i => i >= 0), red = i => p.lamps[i] === '2', still = v.vel < 1e-4, waits = still && /red signal/.test(v.status);
+      for (const i of mine) { const g = gap(v, i), k = v.name + i; if (g < 0 && before[k] >= 0 && before[k] < 1 && lampsWere[i] === '2') passed++; before[k] = g; }   // a red signal passed: allowed only when it turned red too late to stop for
       const inside = mine.filter(i => gap(v, i) >= -v.half && gap(v, i) < -1e-6);   // posts between the middle of the lead car and its nose
       rise('past:' + v.name, waits && inside.some(i => red(i) && gap(v, i) < -.01), 'standing at a red signal with the nose past the post', v.name);
       rise('late:' + v.name, inside.some(i => !red(i)), 'nose past a post whose lamp is not red', v.name);
       const k = 'wait:' + v.name; if (!(still && /^waiting/.test(v.status))) since[k] = t;
       rise('held:' + v.name, waits && t - since[k] > 60 && !mine.some(i => red(i) && gap(v, i) >= 0 && gap(v, i) < 1.5), 'held over 60 s at a signal its nose has passed', v.name);
-      rise('stuck:' + v.name, t - since[k] > 300, 'waiting over 300 s', v.name + ': ' + v.status); } };
+      rise('stuck:' + v.name, t - since[k] > 300, 'waiting over 300 s', v.name + ': ' + v.status); } lampsWere = p.lamps; };
   window.hourSet = o => { const q = id => document.getElementById(id);   // the page's own controls, as a visitor would use them
     if (o.speed != null) { q('speed').value = o.speed; q('speed').dispatchEvent(new Event('input')); }
     if (o.park) document.querySelector('[data-park="1"]').click();
@@ -51,7 +52,7 @@ INIT = """
       if (p.scene && p.scene.at !== sceneAt) { sceneAt = p.scene.at; scenes.push({...p.scene, at: +p.scene.at.toFixed(2)}); }
       for (const v of p.vehicles) { if (status[v.name] !== v.status) { status[v.name] = v.status; events.push([+p.clock.toFixed(2), v.name, v.status]); }
         if (v.arm != null) { const was = arm[v.name]; if (was && was.arm !== v.arm && v.vel > 0) slips.push([+p.clock.toFixed(2), v.name]); arm[v.name] = {arm: v.arm, vel: v.vel}; } } }   // a pickup arm that moved on a moving train
-    return {scenes, events, slips, faults, probe: p, stuck: stuck >= 100000}; };
+    return {scenes, events, slips, faults, passed, probe: p, stuck: stuck >= 100000}; };
 })();
 """
 
@@ -69,20 +70,21 @@ def run(a):
         b = pw.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'], **kind)
         pg = b.new_page(viewport={'width': w, 'height': h}); errors = []
         pg.on('pageerror', lambda e: errors.append(str(e)))
-        pg.add_init_script(INIT % json.dumps({'seed': a.seed, 'uneven': a.uneven, 'draw': a.draw}))
+        pg.add_init_script(INIT % json.dumps({'seed': a.seed, 'uneven': a.uneven, 'draw': a.draw, 'layout': open(a.layout).read() if a.layout else None}))
         pg.goto(PAGE.as_uri()); pg.wait_for_function('window.trainProbe')
         pg.evaluate('o => window.hourSet(o)', {'speed': a.speed, 'park': a.park, 'noStops': a.no_stops, 'noAuto': a.no_auto})
         out = {'page': hashlib.sha256(PAGE.read_bytes()).hexdigest()[:12], 'seed': a.seed, 'size': a.size, 'uneven': a.uneven, 'minutes': a.minutes, 'scenes': [], 'events': [], 'marks': [], 'slips': [], 'faults': []}
         for m in range(a.minutes):
             r = pg.evaluate('s => window.hourRun(s)', 60)
             if r['stuck']: sys.exit('The layout stopped running at minute %d (paused?).' % m)
-            out['scenes'] += r['scenes']; out['events'] += r['events']; out['slips'] += r['slips']; out['faults'] += r['faults']; out['checks'] = r['probe']['lampChecks']; out['marks'].append(mark(r['probe']))
+            out['scenes'] += r['scenes']; out['events'] += r['events']; out['slips'] += r['slips']; out['faults'] += r['faults']; out['checks'] = r['probe']['lampChecks']; out['passed'] = r['passed']; out['marks'].append(mark(r['probe']))
         if a.start_over:   # press Start over twice, then play the same minutes again: 'again' must equal the first run
             pg.evaluate("() => { const b = document.getElementById('startOver'); b.click(); b.click(); }")
             out['again'] = {'scenes': [], 'events': [], 'marks': []}
             for m in range(a.minutes):
                 r = pg.evaluate('s => window.hourRun(s)', 60)
                 out['again']['scenes'] += r['scenes']; out['again']['events'] += r['events']; out['again']['marks'].append(mark(r['probe']))
+        if a.keep: open(a.keep, 'w').write(pg.evaluate("() => { dispatchEvent(new Event('pagehide')); return localStorage.getItem('trainState'); }") or '')   # the layout as the page kept it
         out['errors'] = errors; b.close()
     return out
 
@@ -105,6 +107,7 @@ if __name__ == '__main__':
     ap.add_argument('--start-over', action='store_true', help='then press Start over and play the same minutes again')
     ap.add_argument('--speed', type=int, default=None, help='km/h on the speed slider'); ap.add_argument('--park', action='store_true', help='press Park all first')
     ap.add_argument('--no-stops', action='store_true', help='untick Stops'); ap.add_argument('--no-auto', action='store_true', help='untick the automatic dispatcher')
+    ap.add_argument('--layout', help='open with this kept layout (a file written by --keep)'); ap.add_argument('--keep', help='write the kept layout here at the end')
     ap.add_argument('--compare', help='an earlier file to compare with'); ap.add_argument('--chrome', default=None, help='path to Chrome, if Playwright has no browser of its own')
     a = ap.parse_args(); out = run(a); json.dump(out, open(a.out, 'w'))
     print('%d minutes, %d scenes, %d events, last fingerprint %s%s' % (a.minutes, len(out['scenes']), len(out['events']), out['marks'][-1], '; page errors: %s' % out['errors'][:3] if out['errors'] else ''))
@@ -112,7 +115,7 @@ if __name__ == '__main__':
     kinds = {}
     for f in out['faults']: kinds.setdefault(f[1], []).append(f)
     for k, v in kinds.items(): print('Fault, %d times, first at %s s (%s): %s.' % (len(v), v[0][0], v[0][2], k))
-    print('Lamp checks: %d.' % out.get('checks', 0))
+    print('Lamp checks: %d. Red signals passed: %d.' % (out.get('checks', 0), out.get('passed', 0)))
     if out['slips']: print('A pickup arm moved on a moving train %d times, first at %s.' % (len(out['slips']), out['slips'][0]))
     if a.start_over: ok = part(out, out['again'], 'plays (first visit, after Start over)') and ok
     if a.compare: ok = part(json.load(open(a.compare)), out) and ok

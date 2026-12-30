@@ -35,4 +35,19 @@ Runs use `python3 tools/hour.py <file> --minutes 30 --chrome /usr/bin/google-chr
 - Notes:
   - A kept layout with `onRail` saved as true is corrected by the clear at the top of `step`; Stage 5 loads one.
 
+## Stage 3 - The nose rule
+
+- Changes:
+  - `index.html`: one function, `noseHalf`, gives the distance from a vehicle's place on its track to its nose. `trainAhead` (`past`, `coming`), `blockAhead` (`tr.red`) and the signal loop in `stepRail` all use it. A signal the nose has passed is skipped by the vehicle's own search. `RED_STOP` is now the gap between nose and post, 0.3. In `trainAhead`, a nose up to one vehicle length past a post takes the block in that step.
+  - `tools/selfhold.py` (new): plays until a train stands at a red signal, keeps the layout, moves that train on until its nose is 0.3 past the post, opens the page with it and requires the train to leave within 120 s. It is separate from `hour.py` because it opens the page twice; it reuses `hour.py`'s page setup.
+  - `tools/hour.py`: `--layout` opens with a kept layout and `--keep` writes one, for this test and Stage 5. It also counts red signals passed.
+- Verification:
+  - Passed: the self-hold test was written first. It fails ("still there after 120 s") with `coming` alone at the nose, and again with the train's own search put back to the middle of the car. It passes with the full change: Red, at `east` 84, leaves after 2 s.
+  - Passed: 30 minutes, no train standing with its nose past a red post (12 before), none held or stuck. Red signals passed: 0 (13 before). Two runs match.
+  - Passed: no wait over 60 s. The longest waits are as in Stage 2 (39.9 s, the Service train behind Red).
+  - Still failing, as planned until Stage 4: nose past a post whose lamp is not red, 667 times.
+- Notes:
+  - The test stages the plain-line case only. No post stands within a nose length of a station stop, a join hold or an arm stop on this layout, so those cases cannot be staged; the "held over 60 s" fault in every run covers them if a later layout adds one.
+  - Stage 3's plan named the five tails near joins. None caused a new wait: waits by kind match Stage 2, except three more short waits of Green behind the Service train.
+
 *— Claude · 2026-12-30 UTC · Model: claude-fable-5-2*
