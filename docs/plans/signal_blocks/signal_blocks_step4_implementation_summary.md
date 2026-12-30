@@ -21,4 +21,18 @@ Runs use `python3 tools/hour.py <file> --minutes 30 --chrome /usr/bin/google-chr
   - The plan named four kinds of fault. A fifth, "nose past a post whose lamp is not red", was added so Stage 4 can be measured. A sixth, "waiting over 300 s", catches a jam of any cause.
   - The first kind also fires when the pickup drives onto a crossing: the lamp waits for the next timed check, up to 0.15 s. Stage 2 therefore takes the "pickup joins or leaves the rails" event from Stage 4, or it could not pass its own check.
 
+## Stage 2 - The pickup holds its signal
+
+- Changes (`index.html`):
+  - `step` clears `T.onTrack`, `T.onRail` and a new `T.holdAt` at the top. `stepRail` sets `T.onRail` only during a rail move, and drops it with the last step of the lift.
+  - On a path, the pickup is on a crossing from the first step when the path starts on the rails, and until its rear bumper is 0.5 past the zone (`OFF_PLANKS`).
+  - While it is on a crossing, `trainAhead` counts the pickup at the crossing's own track point (`railTruck.at`), not at its body. `blockAhead` and `railBlock` still use the body.
+  - `stepTruck` sets `sigT` to zero when `railTruck.on` changes, so the lamps are worked out in that step. This is the event moved here from Stage 4.
+- Verification:
+  - Passed: 30 minutes, no "lamp not red with the pickup on the rails" (16 before) and no "rail flag on while off the rails" (5 before). No train stuck. Two runs match.
+  - Still failing, as planned until Stage 3: standing with the nose past a red post, 12 times; nose past a post whose lamp is not red, 745 times.
+  - Trains wait as often as before: the same 69 waits by kind as Stage 1, a few hundredths of a second apart. Lamp checks: 10843 (10801 before).
+- Notes:
+  - A kept layout with `onRail` saved as true is corrected by the clear at the top of `step`; Stage 5 loads one.
+
 *— Claude · 2026-12-30 UTC · Model: claude-fable-5-2*

@@ -1419,7 +1419,7 @@ function start(saved) {
     }
     return out;
   }
-  const railTruck = {on: false, proxy: null, both: null}, railUsers = () => railTruck.on ? railTruck.both : trains;
+  const railTruck = {on: false, at: null, proxy: null, both: null}, railUsers = () => railTruck.on ? railTruck.both : trains;
   function blockAhead(tr, dist) {
     let seg = segs[tr.T.seg], s = tr.T.s; tr.red = Infinity;
     for (let d = .5; d <= dist; d += .5) {
@@ -2018,7 +2018,8 @@ function start(saved) {
     // a vehicle still on its way to this spot isn't ahead of it yet, though its nose is already close
     const S = segs[segId], coming = o => { const at = o.isTruck ? truck.railAt : o.T; if (!at || at.seg !== segId) return false; let q = at.s - s0; if (S.loop) q = wrap(q / S.len + .5) * S.len - S.len / 2; return q <= 0 && q > -3; };
     const users = railUsers().filter(o => !coming(o));
-    return aheadOf(segId, s0, dist, p => users.some(o => o.cars.some(c => Math.hypot(c.position.x - p.x, c.position.z - p.z) < 1.05)));
+    // the pickup crossing a road counts where the road meets the track, for as long as it is on the crossing
+    return aheadOf(segId, s0, dist, p => users.some(o => o.cars.some(c => { const q = o.isTruck && railTruck.at || c.position; return Math.hypot(q.x - p.x, q.z - p.z) < 1.05; })));
   }
   // walk the track ahead of a spot, following the switches as set, a point every half unit; stops where `hit` says so and gives the distance
   function aheadOf(segId, s0, dist, hit) {
@@ -2127,7 +2128,8 @@ function start(saved) {
       T.moves = moves; T.mi = 0; T.d = 0; T.trip++;
     }
     const CRUISE = {road: () => Math.min(30, state.speed * .65) * KMH, pad: () => 5 * KMH, rail: () => Math.min(40, state.speed * .8) * KMH};
-    const TACC = .8, TDEC = 1.1, SOFT = .3, GEAR = .5, pa = new THREE.Vector3(), pb = new THREE.Vector3(), pc = new THREE.Vector3();
+    const TACC = .8, TDEC = 1.1, SOFT = .3, GEAR = .5, OFF_PLANKS = .42 + .5,   // half the pickup, and half a unit more
+       pa = new THREE.Vector3(), pb = new THREE.Vector3(), pc = new THREE.Vector3();
     const pose = (x, y, z, h) => { T.g.position.set(x, y, z); T.g.rotation.set(0, -h, 0); };
     const spin = ds => T.wheels.forEach(w => w.rotation.z -= ds / .09);
     // it turns with the distance driven, never on the spot, so what is left of a kink is spread out
@@ -2157,7 +2159,7 @@ function start(saved) {
     function step(dt) {
       if (!T.moves.length || T.mi >= T.moves.length) planTrip();
       const m = T.moves[T.mi], next = T.moves[T.mi + 1];
-      T.onTrack = false;
+      T.onTrack = T.onRail = false; T.holdAt = null;   // each is true only while it holds: on a crossing, and on a rail move
       if (T.gear > 0) { T.gear -= dt; T.vel = 0; return; }   // a moment to change gear between backing out and driving off
       if (m.k === 'park') {
         const P = PADS[m.at]; T.status = 'parked at ' + P.name; T.at = m.at;
@@ -2185,7 +2187,10 @@ function start(saved) {
       let ds = Math.min(T.vel * dt, room); if (room < .002) { ds = room; T.vel = 0; }
       T.d += ds; spin(m.rev ? -ds : ds);
       at(m, T.d, pa); pc.copy(pa); pose(pc.x, pc.y, pc.z, turnTo(headOf(m, T.d), ds));
-      T.onTrack = m.zones.some(z => T.d > z.d0 + .01 && T.d < z.d1 + .3);
+      // on a crossing from the first step of a path that starts on the rails, and until the rear bumper is well past the planks;
+      // all that time its signal is held from the crossing itself, not from wherever the body has got to
+      const zone = m.zones.find(z => (z.d0 < .02 || T.d > z.d0 + .01) && T.d < z.d1 + OFF_PLANKS);
+      T.onTrack = !!zone; T.holdAt = zone ? zone.p : null;
       T.status = msg;
       if (T.d >= m.L - .002) { T.mi++; T.d = 0; if (next && next.k === 'path' && next.rev !== m.rev) T.gear = GEAR; }
     }
@@ -2202,8 +2207,9 @@ function start(saved) {
         const rp = railPos(m.seg, m.s0, pa), rh = railHead(m.seg, m.s0);
         if (m.ph === 'down') { pose(m.from.p.x + (rp.x - m.from.p.x) * e, m.from.p.y + (.158 - m.from.p.y) * e, m.from.p.z + (rp.z - m.from.p.z) * e, lerpAng(m.from.h, rh, e)); guide(.07 * (1 - e)); T.status = 'onto ' + name; }
         else { const nx = T.moves[T.mi + 1], qh = headOf(nx, 0), q = at(nx, 0, pb); railPos(m.seg, m.s0, pa); pose(rp.x + (q.x - rp.x) * e, .158 + (q.y - .158) * e, rp.z + (q.z - rp.z) * e, lerpAng(rh, qh, e)); guide(.07 * e); T.status = 'off ' + name; }
-        if (f >= 1) { if (m.ph === 'down') { m.ph = 'run'; m.s = 0; T.vel = 0; } else { T.mi++; T.d = 0; T.onRail = false; } }
-        T.onRail = true; return;
+        T.onRail = !(f >= 1 && m.ph === 'up');   // off the rails with the last step of the lift
+        if (f >= 1) { if (m.ph === 'down') { m.ph = 'run'; m.s = 0; T.vel = 0; } else { T.mi++; T.d = 0; } }
+        return;
       }
       // the lap itself: like a train, keep a safe gap behind whatever is ahead, and come to a stand back on the crossing
       const cruise = CRUISE.rail(), blk = railBlock(m.seg, m.s0 + m.s, Math.max(SAFE_GAP + 4, T.vel * T.vel / (2 * TDEC) + SAFE_GAP + 3));
@@ -2244,7 +2250,8 @@ function start(saved) {
   }
   function stepTruck(dt) {
     truck.step(dt);
-    railTruck.on = truck.onTrack; railTruck.proxy.vel = truck.vel;
+    if (railTruck.on !== truck.onTrack) sigT = 0;   // joining or leaving the rails: the lamps are worked out in this same step
+    railTruck.on = truck.onTrack; railTruck.at = truck.holdAt; railTruck.proxy.vel = truck.vel;
     truck.beaconM.color.setHex(truck.onRail && Math.floor(clock * 3) % 2 ? 0xffb020 : 0x6b4a1c);
   }
   stepTruck(0);
