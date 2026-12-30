@@ -21,3 +21,8 @@ All simulated hours are played with `tools/hour.py`, whose Playwright calls were
   - Three hours each at 45, 70 and 100 km/h, and one hour each with Park all, Stops off and AI off: no signal faults, nobody stuck. The longest wait of any vehicle is 52 s, 33 s and 28 s.
 - Notes:
   - At 70 and at 100 km/h one red signal was passed in three hours, because it turned red too late to stop for. The rules allow that.
+
+## Stage 2 - The works train learns
+
+- Changes: once a passenger train has been slowed on a line, that line's wear counts twice when the works train picks its next job (`learned`, `learn`, `jobScore`). Kept between visits; Start over forgets it. The crossovers between the loops belong to no line.
+- Verification: in the first hour Green is slow in one stretch only, 24:50 to 28:52. Without the lesson it happens again at 49:58. The three-hour run is under Stage 3.

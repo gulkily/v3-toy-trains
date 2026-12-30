@@ -267,6 +267,7 @@ function chance() { chanceAt = chanceAt + 0x6D2B79F5 | 0; let t = Math.imul(chan
 // before there was a day. A test may set window.trainDay before the page loads
 const DAY = {
   slow: true,      // passenger trains slow down on badly worn track
+  lesson: true,    // the works train then keeps a closer eye on that line; needs `slow`
   ...window.trainDay};
 const ROUGH = {at: .85, until: .7, pace: .5};   // on track this worn a passenger train drops to this share of its speed, until the track is better than `until`
 
@@ -1253,7 +1254,9 @@ function start(saved) {
   }
   const visited = {outer: 0, inner: 0, east: 0, lake: 0};
   const jobDirt = j => j === 'east' ? regionDirt(eastIds()) : segDirt(j);
-  const jobScore = j => jobDirt(j) + (clock - visited[j]) / SERVICE_AGE;
+  let learned = {};   // the lines where a passenger train has had to slow down: from then on their wear counts twice
+  const learn = id => { const j = JOBS.includes(id) ? id : eastIds().includes(id) ? 'east' : null; if (DAY.lesson && j) learned[j] = true; };   // the crossovers between the loops are nobody's line
+  const jobScore = j => jobDirt(j) * (learned[j] ? 2 : 1) + (clock - visited[j]) / SERVICE_AGE;
   // the works train plans one job ahead: it commits to its next job when it starts the current one, so the plan doesn't flicker
   const bestJob = except => JOBS.filter(j => j !== except).sort((a, b) => jobScore(b) - jobScore(a))[0];
   // every third job is also a sowing lap: the works train sows the verges of that job's own line as it cleans. Only finished
@@ -1628,7 +1631,7 @@ function start(saved) {
       else if (worst(.5, Math.max(1, (tr.vel * tr.vel - slow * slow) / (2 * DEC)) + 1.5) >= WORK_AT) tr.working = true;
       tr.cruiseNow = tr.working ? slow : full;
     }
-    if (DAY.slow && !tr.service) { const w = wearOf(binOf(tr.T.seg, tr.T.s + 1)); tr.rough = !state.park && w > (tr.rough ? ROUGH.until : ROUGH.at); }
+    if (DAY.slow && !tr.service) { const w = wearOf(binOf(tr.T.seg, tr.T.s + 1)); tr.rough = !state.park && w > (tr.rough ? ROUGH.until : ROUGH.at); if (tr.rough) learn(tr.T.seg); }
     const cruise = paceOf(tr);
     let want = cruise, msg = '';
     if (tr.electric && tr.batt <= .02 && tr.T.seg !== 'inner') { want = Math.min(want, 6 * KMH); msg = 'battery flat, creeping on reserve'; }
@@ -3176,7 +3179,7 @@ function start(saved) {
   const SETTINGS = ['ride', 'mode', 'running', 'speed', 'stops', 'wobble', 'park', 'spot', 'bare'];
   const r2 = x => Math.round(x * 100) / 100;
   function snapshot(now) {
-    return {v: 1, track: TRACK, clock, visited, dirt, ageAcc, gateK, flowers: keepFlowers(now), truck: truck.save(), lamps: [sigT, signals.map(g => g.aspect).join('')],
+    return {v: 1, track: TRACK, clock, visited, learned, dirt, ageAcc, gateK, flowers: keepFlowers(now), truck: truck.save(), lamps: [sigT, signals.map(g => g.aspect).join('')],
       state: Object.fromEntries(SETTINGS.map(k => [k, state[k]])), views: {overview: views.overview, follow: views.follow, cab: views.cab},
       switches: Object.fromEntries(switches.map(l => [l.id, [l.cross, !!l.manual]])),
       trains: trains.map(t => ({...Object.fromEntries(TRAIN_KEYS.map(k => [k, t[k]])), dwell: t.dwell === Infinity ? 'held' : t.dwell, at: stops.indexOf(t.atStop), skipAt: stops.indexOf(t.skip)}))};
@@ -3185,7 +3188,7 @@ function start(saved) {
     const same = o.track === TRACK;
     for (const k of SETTINGS) if (o.state[k] !== undefined && (same || k !== 'park')) state[k] = o.state[k];
     if (same) {
-      clock = o.clock; ageAcc = o.ageAcc; gateK = o.gateK; Object.assign(visited, o.visited);
+      clock = o.clock; ageAcc = o.ageAcc; gateK = o.gateK; Object.assign(visited, o.visited); learned = {...o.learned};   // a layout kept before there were lessons has none
       for (const k in dirt) delete dirt[k]; Object.assign(dirt, o.dirt);
       for (const l of switches) { const [cross, manual] = o.switches[l.id] || [l.cross, l.manual]; Object.assign(l, {cross, manual}); syncSwitch(l); }
       claims.clear();
