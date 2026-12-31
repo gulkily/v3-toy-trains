@@ -2,13 +2,15 @@
 
 Debug mode: disabled
 
-Status: Step 3 written 2026-12-30; awaiting approval
+Status: Step 3 written 2026-12-30; revised 2026-12-30 (the web font is removed first); awaiting approval
 
-Step 2 approval: commit `ea9802a`. Three things differ from Step 2 and need a yes with this plan. They are marked **Differs from Step 2** below.
+Step 2 approval: commit `ea9802a`. Two things differ from Step 2 and need a yes with this plan. They are marked **Differs from Step 2** below.
+
+Revised 2026-12-30: Ilya asked for the web font to be removed first, as its own one-shot ([system_font](../system_font/system_font_one_shot.md), PR #40). This plan now starts from `main` with that merged. The lettering of signs no longer depends on chance, so the third difference is gone.
 
 Storage changes: none. The kept layout is written and read by the same lines as today.
 
-Branch: `feat/split_files`, from `main`. Step 4 builds there and opens the pull request from it.
+Branch: `feat/split_files`, from `main` after PR #40 is merged. Step 4 builds there and opens the pull request from it.
 
 ## Tried for this plan
 
@@ -22,7 +24,7 @@ In copies outside the repository, from `main` at `ea9802a`.
 | The same again with the web font blocked | The same file |
 | The original made strict, and the original taken out of `start`, each alone | The same file as the original |
 
-**What the 89 points are.** Signs and plaques are lettered once, when the page starts, in Archivo. Archivo comes from Google Fonts and often arrives after the signs are lettered. Then they are lettered in the system font, and stay so. Separate files take a little longer to load, so Archivo arrives in time more often. Today's page already does both, by chance. The split changes the odds, not the code. Inside v3 the files are written into one document, so nothing changes there.
+**What the 89 points are.** Signs and plaques are lettered once, when the page starts, in Archivo. Archivo comes from Google Fonts and often arrives after the signs are lettered. Then they are lettered in the system font, and stay so. Separate files take a little longer to load, so Archivo arrives in time more often. The split changes the odds, not the code. The system_font one-shot removes the web font, and with it this difference.
 
 ## The files
 
@@ -61,7 +63,7 @@ In load order:
 
 ## Key Risks
 
-- **High risk: something changes that no check sees.** Impact: a visitor gets a different town. Early validation: Stage 3 compares exact stills, with the web font blocked so that only the code can differ. Mitigation: any differing point stops the work until it is explained.
+- **High risk: something changes that no check sees.** Impact: a visitor gets a different town. Early validation: Stage 3 compares exact stills. Mitigation: any differing point stops the work until it is explained.
 - **Strict files change a rule the code relied on.** Early validation: Stage 2's short run, then Stage 3's hours. Mitigation: change the one line, and list it.
 - **v3 joins the files differently from a browser.** Early validation: Stage 4, before the pull request. Mitigation: stop and ask.
 - **Other work collides.** Mitigation: build and merge on one day. Checked again before the pull request: no other is open.
@@ -95,7 +97,7 @@ Repeatable runs and As a v3 toy pack: file names corrected, Stage 5. New entry: 
 - Goal: proof that nothing changed.
 - Dependencies: Stage 2.
 - Expected changes: none in the page. If a check fails, the fix is one listed line in Stage 2's files.
-- Verification approach: each of these gives the same file as on `main`. The first hour at 1280 by 800. The first hour at 390 by 844 with uneven frames. The hour after Start over. One hour each with Park all, Stops off and the AI off. Layouts kept by `main` at minutes 1, 12, 28 and 58, opened in the new page and played ten minutes. Then the stills: the opening, those four moments, and each view in the view stepper, at both sizes, with the web font blocked. Every picture is the same file.
+- Verification approach: each of these gives the same file as on `main`. The first hour at 1280 by 800. The first hour at 390 by 844 with uneven frames. The hour after Start over. One hour each with Park all, Stops off and the AI off. Layouts kept by `main` at minutes 1, 12, 28 and 58, opened in the new page and played ten minutes. Then the stills: the opening, those four moments, and each view in the view stepper, at both sizes. Every picture is the same file.
 - Risks or open questions:
   - Impact: a still differs for a reason outside the code, as the lettering did. Validation: the same still twice on `main`. Mitigation: explain it in Step 4 and ask before going on.
 - Canonical components/API contracts touched: `tools/hour.py`, `tools/stills.py`.
@@ -123,8 +125,9 @@ Repeatable runs and As a v3 toy pack: file names corrected, Stage 5. New entry: 
 
 ## Questions, with the answer I'd assume
 
-1. "Do the signs keep their two letterings?" Assumed: yes, for now. **Differs from Step 2:** on a first visit from a server, signs are lettered in Archivo more often than today. Making them always Archivo is a small change of its own, and I log it for a later one-shot.
-2. "Do the two new tools stay in the repository?" Assumed: yes.
-3. "Is 18 files in today's order right?" Assumed: yes. Moving sections to group by subject belongs to the true-modules job, with its own proof.
+1. "Do the two new tools stay in the repository?" Assumed: yes.
+2. "Is 18 files in today's order right?" Assumed: yes. Moving sections to group by subject belongs to the true-modules job, with its own proof.
 
 *— Claude · 2026-12-30 UTC · Model: claude-fable-5-2*
+
+*— Revised by Claude · 2026-12-30 UTC · Model: claude-fable-5-2*
