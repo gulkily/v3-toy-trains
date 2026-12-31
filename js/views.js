@@ -1,0 +1,251 @@
+// Follow and Watch.
+'use strict';
+
+// ---------- Follow: still scenes. The camera stands where the vehicle will cross the picture in about ten seconds, then the picture
+// changes to another place. It looks from the same side as the Overview, so left and right keep their meaning ----------
+const SCENE = {min: 5, aim: 10, max: 15, long: 60, side: Math.PI / 3, r: 13};   // seconds; long: a scene may last this long while there is something to see; how far round from the Overview; what zoom 1 is
+let shot = null, free = {x0: -1, x1: 1, y0: -1, y1: 1}, solids = null;   // free: the part of the picture no panel covers (set in frame)
+const probe = new THREE.PerspectiveCamera(), sight = new THREE.Raycaster(), sp1 = new THREE.Vector3(), sp2 = new THREE.Vector3();
+// everything big enough to hide a vehicle: trees, buildings, the hill. Not rails, wires, or anything that moves
+function findSolids() {
+  const moving = new Set([...trains.flatMap(t => t.cars), truck.g, underThings, ...puffs]), list = []; scene.updateMatrixWorld();
+  const walk = o => { if (moving.has(o)) return; if (o.isMesh && !o.isInstancedMesh && o.visible && o.material.visible !== false && !(o.material.opacity < .5) && o.geometry.type !== 'TubeGeometry') {
+      const b = new THREE.Box3().setFromObject(o), d = b.getSize(sp1), by = [d.x, d.y, d.z].sort((a, c) => a - c); if (b.max.y > .4 && by[1] > .3 && by[0] > .02) list.push({o, b}); }
+    o.children.forEach(walk); };
+  walk(scene); return list;
+}
+function hidden(from, p) {
+  sight.set(from, sp1.set(p.x, .5, p.z).sub(from).normalize()); const far = Math.hypot(p.x - from.x, .5 - from.y, p.z - from.z) - .5; sight.far = far;
+  return solids.some(({o, b}) => b.containsPoint(from) || (sight.ray.intersectBox(b, sp2) && sp2.distanceTo(from) < far && sight.intersectObject(o, false).length > 0));
+}
+// how much is wrong with the station names in this picture: 1 for one partly covered by something that stands still, .5 for one cut by the
+// edge. A name turned away, too small to read, or not to be seen at all is no trouble
+let boards = null;
+function findBoards() {
+  const skip = new Set([...trains.flatMap(t => t.cars), truck.g, underThings, ...puffs]), all = [], wires = [], v = new THREE.Vector3(); scene.updateMatrixWorld();
+  const walk = o => { if (skip.has(o)) return;
+    if (o.isMesh && !o.isInstancedMesh && o.visible && o.material.visible !== false && !(o.material.opacity < .5)) { const b = new THREE.Box3().setFromObject(o);
+      if (b.max.y > .5 && o.geometry.type === 'TubeGeometry') { const P = o.geometry.attributes.position, n = o.geometry.parameters.radialSegments + 1; for (let k = 0; k < P.count; k += n) wires.push(v.fromBufferAttribute(P, k).applyMatrix4(o.matrixWorld).clone()); }
+      else if (b.max.y > .5) { const c = b.getBoundingSphere(new THREE.Sphere()); all.push({o, b, c: c.center, r: c.radius}); } }
+    o.children.forEach(walk); };
+  walk(scene);
+  return signBoards.map(m => { const {width: w, height: h} = m.geometry.parameters, at = m.getWorldPosition(new THREE.Vector3()), spots = [], out = new THREE.Vector3(0, 0, 1).transformDirection(m.matrixWorld), front = (p, r) => v.subVectors(p, at).dot(out) > -r;
+    for (let i = 0; i < 9; i++) for (const y of [-.42, 0, .42]) spots.push(m.localToWorld(new THREE.Vector3((i / 8 - .5) * w * .92, y * h, .01)));
+    return {m, w, h, at, spots, out, near: all.filter(q => q.o !== m && q.o.parent !== m && q.b.distanceToPoint(at) < 16 && front(q.c, q.r)), wires: wires.filter(p => p.distanceTo(at) < 10 && front(p, 0))}; });
+}
+const eye = new THREE.Line3();
+function signTrouble(cam) {
+  boards = boards || findBoards(); let worst = 0; const from = cam.position;
+  for (const {m, w, h, at, spots, out, near, wires} of boards) {
+    if (sp1.subVectors(from, at).normalize().dot(out) < .25) continue;
+    if (Math.abs(sp1.copy(spots[25]).project(cam).x - sp2.copy(spots[1]).project(cam).x) < .05) continue;
+    let inside = 0, covered = 0, open = 0;
+    for (const p of spots) { sp1.copy(p).project(cam); if (sp1.z < 1 && sp1.x > free.x0 && sp1.x < free.x1 && sp1.y > free.y0 && sp1.y < free.y1) inside++; }
+    if (!inside) continue;
+    eye.set(from, at); const way = near.filter(q => eye.closestPointToPoint(q.c, true, sp1).distanceTo(q.c) < q.r + w / 2);
+    for (const p of spots) { const far = p.distanceTo(from); sight.set(from, sp1.subVectors(p, from).normalize()); sight.far = far - .02;
+      if (way.some(({o, b}) => sight.ray.intersectBox(b, sp2) && sp2.distanceTo(from) < far && sight.intersectObject(o, false).length > 0)) covered++; else open++;
+      if (covered && open) return 1; }
+    if (!open) continue;
+    const deep = sp1.subVectors(at, from).dot(out);   // does a wire cross it?
+    if (wires.some(p => { const k = deep / sp1.subVectors(p, from).dot(out); if (!(k > 1)) return false; sp1.multiplyScalar(k).add(from); m.worldToLocal(sp1); return Math.abs(sp1.x) < w / 2 && Math.abs(sp1.y) < h / 2; })) return 1;
+    if (inside < spots.length) worst = .5;
+  }
+  return worst;
+}
+const inPicture = (cam, p, edge) => { sp1.set(p.x, .5, p.z).project(cam); return sp1.z < 1 && sp1.x > free.x0 + edge && sp1.x < free.x1 - edge && sp1.y > free.y0 + edge && sp1.y < free.y1 - edge; };
+const lookFrom = (cam, at, az, pol, r) => { const sp = Math.sin(pol); cam.position.set(at.x + r * sp * Math.sin(az), at.y + r * Math.cos(pol), at.z + r * sp * Math.cos(az)); cam.lookAt(at); cam.updateMatrixWorld(); };
+// look: how long the scene should last, how close it is (`near` counts size, `grow` stands further back), and what else has to be in it
+function chooseScene({aim = SCENE.aim, max = SCENE.long, near = 1, grow = [1, 1.6], show = [], last = shot, lead = 0} = {}) {
+  solids = solids || findSolids(); if (camera.fov !== 38) { camera.fov = 38; camera.updateProjectionMatrix(); }
+  probe.copy(camera, false);
+  const N = max / AHEAD_STEP | 0, L = lead / AHEAD_STEP, way = (rider().isTruck ? truck.ahead(N + L) : trainAheadPath(rider(), N + L)).slice(L), found = [];   // lead: seconds until the scene begins
+  for (const span of [aim, Math.min(aim, 7), 25, 45]) {   // the stretch it covers in that many seconds has to fit; the long ones only where it stays in one place, such as round a bend and through a station
+    if (span > max) continue; const some = [...way.slice(0, span / AHEAD_STEP + 1), ...show], box = new THREE.Box3().setFromPoints(some); if (span > 20 && box.getSize(sp1).length() > 15) continue; const at = box.getCenter(new THREE.Vector3()).setY(.5);
+    for (let i = 0; i < 9; i++) for (const pol of [.7, .95, 1.15, 1.32]) {
+      const az = HOMES.overview.az + SCENE.side * (i / 4 - 1);
+      let r = SCENE.r * .4; for (; r < SCENE.r * 3; r *= 1.15) { lookFrom(probe, at, az, pol, r); if (some.every(p => inPicture(probe, p, near > 1 ? .24 : .14))) break; }
+      for (const more of grow) { const R = Math.min(SCENE.r * 3, r * more); lookFrom(probe, at, az, pol, R);
+        let out = way.findIndex(p => !inPicture(probe, p, .06)); if (out < 0) out = N + 1; const stay = out * AHEAD_STEP;
+        const alike = last && Math.abs(az - last.az) < .5 && Math.abs(Math.log(R / last.r)) < .35;
+        found.push({at, az, pol, r: R, out, score: (stay < SCENE.min ? stay / SCENE.min * 2 - 3 : stay < aim ? 1 - (aim - stay) / 12 : 1 + .9 * Math.min(1, (Math.min(stay, max) - aim) / 35)) + near * Math.min(1.3, 11 / R) - (alike ? 1.5 : 0) + chance() * .7}); }
+    }
+  }
+  found.sort((a, b) => b.score - a.score);
+  let best = null;
+  for (const f of found.slice(0, 40)) { if (best && f.score <= best.score) break;   // hiding only ever lowers a score
+    lookFrom(probe, f.at, f.az, f.pol, f.r); if (solids.some(({b}) => b.distanceToPoint(probe.position) < .4)) continue;
+    const seen = way.slice(0, Math.max(1, Math.min(f.out, N))), every = Math.max(2, Math.ceil(seen.length / 12)), k = seen.filter((p, i) => i % every === 0); f.score -= 6 * k.filter(p => hidden(probe.position, p)).length / k.length;
+    if (watching() && !lead) f.score -= 2 * (1 - action(probe, 10).share);
+    if (!best || f.score > best.score) f.score -= 1.8 * signTrouble(probe);
+    if (!best || f.score > best.score) best = f; }
+  best = best || found[0];
+  shot = {at: best.at, az: best.az, pol: best.pol, r: best.r, max, age: 0, touched: -9, hid: 0, look: 0};
+  Object.assign(views.follow, {az: best.az, pol: best.pol, zoom: best.r / SCENE.r});
+}
+// the change from one scene to the next: the last picture lies over the layout and goes away in one of a few ways. Both
+// keep running until it has gone. Mostly dissolves, with the others taking turns in between; the iris and the dark hide the vehicle for
+// a moment, so they are only for a change of subject
+const CHANGES = ['dissolve', 'wipe', 'dissolve', 'iris', 'dissolve', 'dark'], SAME = ['dissolve', 'dissolve', 'wipe']; let turn = 0, leaving = null;   // leaving: the camera of the picture on its way out
+const nextChange = same => same ? SAME[turn++ % SAME.length] : CHANGES[turn++ % CHANGES.length];
+function drawLeaving() {   // before the frame itself, with the shadows and the fog it had
+  if (!leaving) return; const f = scene.fog, {near, far} = f, m = renderer.shadowMap;
+  f.near = leaving.near; f.far = leaving.far; renderer.render(scene, leaving.cam); leaving.ctx.drawImage(cvs, 0, 0); f.near = near; f.far = far; m.autoUpdate = false;
+}
+const veil = document.createElement('div'), still = document.createElement('canvas'), hole = document.createElement('div'); veil.className = 'veil'; veil.append(still, hole); stage.append(veil); veil.hidden = true;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const onScreen = () => { if (state.mode !== 'follow') return [stage.clientWidth / 2, stage.clientHeight / 2]; const p = sp1.copy(locoCar(rider()).position).setY(.5).project(camera), W = stage.clientWidth, H = stage.clientHeight; return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; };
+function change(kind, act) {
+  if (calm.matches) { act(); return; }   // a plain cut
+  still.width = cvs.width; still.height = cvs.height; leaving = {cam: camera.clone(), near: scene.fog.near, far: scene.fog.far, ctx: still.getContext('2d')}; drawLeaving(); renderer.shadowMap.autoUpdate = true;
+  const same = watching() || state.mode === 'follow' ? state.mode + state.ride : ''; const from = onScreen(); act(); if (typeof kind === 'function') kind = kind(same === state.mode + state.ride && state.mode === 'follow'); placeCamera(); camera.updateMatrixWorld();
+  [veil, still, hole].forEach(e => e.getAnimations().forEach(a => a.cancel())); veil.hidden = false; hole.hidden = kind !== 'iris'; veil.style.background = kind === 'dark' ? '#000' : 'none';
+  const run = (e, frames, ms, delay = 0) => e.animate(frames, {duration: ms, delay, easing: 'ease-in-out', fill: 'both'});
+  let end;
+  if (kind === 'wipe') end = run(still, [{clipPath: 'inset(0 0 0 0)'}, {clipPath: 'inset(0 0 0 100%)'}], 900);
+  else if (kind === 'dark') { run(still, [{opacity: 1}, {opacity: 0}], 500); end = run(veil, [{opacity: 1}, {opacity: 0}], 600, 500); }
+  else if (kind === 'iris') { const big = 2.2 * Math.hypot(stage.clientWidth, stage.clientHeight), at = ([x, y], d) => ({left: x + 'px', top: y + 'px', width: d + 'px', height: d + 'px'}), to = onScreen();
+    run(hole, [at(from, big), at(from, 0)], 550).onfinish = () => { still.style.visibility = 'hidden'; leaving = null; }; end = hole.animate([at(from, 0), {...at(to, 0), offset: .08}, at(to, big)], {duration: 750, delay: 550, easing: 'ease-in-out', fill: 'forwards'}); }
+  else end = run(still, [{opacity: 1}, {opacity: 0}], 700);
+  still.style.visibility = ''; const gone = leaving; end.onfinish = () => { veil.hidden = true; if (leaving === gone) leaving = null; };
+}
+// is it time for another scene? Never while someone is moving the picture, or just after
+function watchScene(dt) {
+  const v = views.follow; if (v.az !== shot.az || v.pol !== shot.pol || v.zoom !== shot.r / SCENE.r) Object.assign(shot, {az: v.az, pol: v.pol, r: v.zoom * SCENE.r, touched: shot.age});
+  if (!dt || !state.running) return;
+  shot.age += dt; if (watching() && allStill() && !pts.size) { toStill(); return; } if (pts.size || shot.age - shot.touched < SCENE.min || shot.age < 2) return;
+  if (shot.age > 20 && ball) ball.left = 0;   // it has had its time
+  const p = locoCar(rider()).position;
+  if ((shot.look -= dt) < 0) { shot.look = .5; shot.hid = hidden(camera.position, p) ? shot.hid + .5 : 0; }
+  if (shot.age >= shot.max || lull(dt) || !inPicture(camera, p, .02) || (shot.age >= SCENE.min && shot.hid > 1.5) || (shot.age >= SCENE.max && shot.look === .5 && watching() && due())) changeScene();
+}
+
+// ---------- Watch: films the town the way a match is filmed. One vehicle has the ball: the most interesting thing going on. Watch stays
+// with it for a few scenes, may leave with the other vehicle when two meet, and then takes a calm look somewhere else.
+// state.spot is 'Watch' all the while, whatever is in the picture ----------
+const WATCH = 'Watch', watching = () => state.spot === WATCH, shown = {};   // shown: when each thing was last in the picture
+let place = null, lastUp = '', ball = null, rest = 1, lastHigh = -99, upNow = null;   // ball: who has it and for how many more scenes; rest: calm scenes to come; upNow: what the scene is about
+const HIGH = .75;
+// what is going on now or in the next seconds, each with its impact from 0 to 1. Reads the layout and changes nothing
+function stories() {
+  const N = SCENE.max / AHEAD_STEP, all = [...trains, truckRider].filter(q => q.isTruck || !q.parked), out = [], gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  const way = new Map(all.map(q => [q, q.isTruck ? truck.ahead(N) : trainAheadPath(q, N)])), _ = paths = way, add = (name, impact, when, who, k = when / AHEAD_STEP) => out.push({name, impact, when, who, spots: who.map(q => way.get(q)[Math.round(k)])});
+  const inDepot = q => !q.isTruck && q.T.seg.startsWith('depot'), over = p => (p.x > 23 && p.x < 28) || (p.z < -12 && p.z > -17.5);   // over: on a bridge between two tables
+  all.forEach((q, i) => {
+    const W = way.get(q), goes = gap(W[0], W[8]) > .5; add('alone', .2, 0, [q]);
+    for (const o of all.slice(i + 1)) { if (inDepot(q) || inDepot(o)) continue;   // two that meet
+      const V = way.get(o), both = goes && gap(V[0], V[8]) > .5; if (!goes && gap(V[0], V[8]) < .5) continue;
+      let k = 0; W.forEach((p, n) => { if (gap(p, V[n]) < gap(W[k], V[k])) k = n; });
+      if (gap(W[k], V[k]) < 3.4) add('meet', k === 0 ? .5 : both ? .9 : .8, k * AHEAD_STEP, [q, o]); }
+    const b = W.findIndex(over); if (b >= 0) add('bridge', .55, b * AHEAD_STEP, [q]);
+    if (q.isTruck) {
+      const m = truck.moves[truck.mi], next = truck.moves[truck.mi + 1], soon = next && next.k === 'rail' ? (m.L - truck.d) / Math.max(.4, truck.vel) : 99;
+      if (m && m.k === 'rail' && m.ph !== 'run') add('rails', m.ph === 'up' ? .65 : .85, 0, [q]); else if (soon < 9) add('rails', .85, soon, [q]);
+      if (truck.status === 'waiting at the crossing') for (const o of trains) if (way.has(o)) { const V = way.get(o); let k = 0; V.forEach((p, n) => { if (gap(p, W[0]) < gap(V[k], W[0])) k = n; }); if (k > 1 && gap(V[k], W[0]) < 3.6) add('crossing', .8, k * AHEAD_STEP, [q, o]); }
+      if (/^(parking|pulling|leaving)/.test(truck.status)) add('parking', .5, 0, [q]);
+      return;
+    }
+    if (inDepot(q)) { if (goes) add('sets off', clock - (shown['sets off'] ?? -999) > 240 ? .75 : .45, 2, [q]); return; }
+    if (q.vel < .05 && /waiting/.test(q.status || '')) for (const o of all) if (o !== q && !inDepot(o)) {   // held while another comes through
+      const V = way.get(o); let k = 0; V.forEach((p, n) => { if (gap(p, W[0]) < gap(V[k], W[0])) k = n; }); if (k > 0 && gap(V[k], W[0]) < 7) add('held', .85, k * AHEAD_STEP, [q, o]); }
+    if (q.dwell > 0) add('station', .4, 0, [q]); else { const k = W.findIndex((p, n) => n > 2 && n < N - 2 && gap(p, W[n + 2]) < .02); if (k > 0) add('station', .5, k * AHEAD_STEP, [q]); }
+  });
+  if (stepFox.left() > 11) out.push({name: 'fox', impact: .5, when: 0, who: [], spots: []});
+  return out;
+}
+// is anything moving in this picture over the next seconds? share: how much of the time; first: when it starts. Only what is close enough to see counts
+let paths = new Map(), quietFor = 0;
+const FAR = () => camera.aspect < .9 ? 58 : 34;
+function action(cam, secs, far = FAR()) {
+  const n = secs / AHEAD_STEP; let first = 99, on = 0;
+  for (let k = 0; k < n; k++) for (const W of paths.values()) if (W[k + 1] && Math.hypot(W[k + 1].x - W[k].x, W[k + 1].z - W[k].z) > .1 && inPicture(cam, W[k], .04) && cam.position.distanceTo(W[k]) < far) { on++; first = Math.min(first, k * AHEAD_STEP); break; }
+  return {share: on / n, first};
+}
+const setsOff = (W, secs) => { let m = 0, first = 99; const n = secs / AHEAD_STEP; for (let k = 0; k < n; k++) if (Math.hypot(W[k + 1].x - W[k].x, W[k + 1].z - W[k].z) > .1) { m++; first = Math.min(first, k * AHEAD_STEP); } return first <= 1 && m / n >= .6; };   // on the move by then, and for most of it
+let askedAt = -9, answer = false;
+function soon(secs) { if (clock < askedAt || clock - askedAt > .5) { askedAt = clock; stories(); answer = action(camera, secs, place && !place.at ? 999 : FAR()).first < 99; } return answer; }   // will anything move in this picture?
+// has everything in the picture stood still for a moment? Then Watch moves on
+const wasAt = new Map();
+function lull(dt) {
+  if (!watching() || PEACEFUL.includes(lastUp) || place?.told) return false;
+  let on = false; const far = place && !place.at ? 999 : FAR();
+  for (const o of [...trains.map(t => t.cars[t.loco]), truck.g]) { const p = o.position, w = wasAt.get(o) || wasAt.set(o, p.clone()).get(o); if (p.distanceTo(w) > dt * .15 && inPicture(camera, p, 0) && camera.position.distanceTo(p) < far) on = true; w.copy(p); }
+  quietFor = on ? 0 : quietFor + dt; if (quietFor < 1.2 || (place || shot).age < SCENE.min) return false;
+  return quietFor > 5 || !soon(3.5);   // a stop at a station is part of the scene; the train sets off again in a moment
+}
+// the turning points of the first day, in the order they are to be told; whatever is due goes before everything else. Each is given one or
+// two scenes, and Green's trouble a third a little later. Reads the layout and changes nothing but `told`
+const wornLoop = () => { const b = new THREE.Box3().setFromPoints(segs.inner.curve.getSpacedPoints(60)), c = b.getCenter(new THREE.Vector3());
+  return {label: 'The inner loop', at: [c.x, c.z], set: () => Object.assign(views.overview, {az: HOMES.overview.az + .25, pol: .72, zoom: (portrait ? 30 : 19) / baseR, px: c.x - target.x, pz: c.z - target.z, py: 0})}; };
+function moment() {
+  if (!DAY.scenes || !day || day.part === 'still') return null;
+  const works = trains.find(t => t.service), slow = trains.find(t => t.rough), untold = (k, n) => (told[k] || 0) < n, fromShed = t => { const p = locoCar(t).position; return Math.hypot(p.x - D.shed.x, p.z - D.shed.z); };
+  if (day.part === 'home') { const out = trains.filter(t => !t.parked).sort((a, b) => fromShed(a) - fromShed(b))[0] || (truck.moves[truck.mi]?.k !== 'park' && truckRider); return out ? {name: 'home', who: out} : null; }
+  if (untold('finished', 1)) {   // the first rest: the works train goes in, and the town looks finished
+    if (works.job === 'rest' && !works.parked && untold('rest', 2) && eastIds().includes(works.T.seg)) return {name: 'rest', who: works};
+    return works.resting ? {name: 'finished', view: VIEWS[0]} : null;
+  }
+  if (untold('worn', 1)) return slow || jobDirt('inner') > .82 ? {name: 'worn', view: wornLoop()} : null;   // the dark track before the slow train
+  if (works.working && works.job === 'inner' && works.T.seg === 'inner' && untold('mend', 2) && untold('well', 1)) return {name: 'mend', who: works};
+  if (slow) return untold('slow', 2) || untold('slow', 3) && clock - shown.slow > 60 ? {name: 'slow', who: slow} : null;
+  return told.slow && told.mend && untold('well', 1) && trains.some(t => t.electric && t.vel > .3) ? {name: 'well', who: trains.find(t => t.electric)} : null;
+}
+const due = () => { const m = moment(); return !!m && m.name !== upNow?.day; };   // is a turning point waiting for the picture?
+function tell(m) {
+  told[m.name] = (told[m.name] || 0) + 1; shown[m.name] = clock; ball = null; rest = 1; quietFor = 0; lastHigh = clock;
+  const before = shot; lastUp = m.view ? m.view.label : m.who.name; shown[lastUp] = clock; if (m.who) state.ride = m.who.idx;
+  upNow = {level: 'high', story: {name: m.name, impact: 1, when: 0, who: m.who ? [m.who] : [], spots: []}, name: lastUp, t: clock, day: m.name};
+  enterMode(m.view ? 'overview' : 'follow', true); state.spot = WATCH;
+  if (m.view) { m.view.set(); const v = views.overview; place = {age: 0, at: m.view.at, stay: 12, told: true, touched: -9, was: [v.az, v.pol, v.zoom, v.px, v.pz].join()}; }
+  else chooseScene({last: before, aim: 11, near: 1.4, grow: [1, 1.3]});
+}
+// the last scene of the day: the opening's flight the other way, up to the whole town, held while it stands still and until the trains are on their way
+const LAST = {fly: 5, after: 14};
+const allStill = () => DAY.scenes && !!day && day.part === 'still', allIn = () => DAY.scenes && evening() && trains.every(t => t.parked) && truck.moves[truck.mi]?.k === 'park';   // allIn: from the moment the last one stands
+const changeScene = () => { if (watching() && allIn()) toStill(); else change(nextChange, watching() ? nextUp : chooseScene); };
+function toStill() {
+  enterMode('overview', calm.matches); state.spot = WATCH; Object.assign(views.overview, HOMES.overview); if (blend) Object.assign(blend, {dur: LAST.fly, lift: 0, slow: true});
+  const v = views.overview; place = {age: 0, stay: 0, still: true, touched: -9, was: [v.az, v.pol, v.zoom, v.px, v.pz].join()};
+  ball = null; rest = 1; quietFor = 0; lastUp = 'Overview'; shown[lastUp] = clock; upNow = {level: 'low', story: {name: 'still', impact: 0, when: 0, who: [], spots: []}, name: lastUp, t: clock, day: 'still'}; syncRide();
+}
+function nextUp() {
+  const now = stories().filter(e => !e.who.length || e.who.some((q, i) => setsOff(paths.get(q), 12) && (i === 0 || e.when < 6))), since = k => k in shown && shown[k] <= clock ? Math.min(300, clock - shown[k]) : 300, top = (list, score) => list.map(x => [score(x), x]).sort((a, b) => b[0] - a[0])[0]?.[1];
+  if (clock < lastHigh) lastHigh = -99;   // after Start over
+  if (allIn()) return toStill();
+  const turning = moment(); if (turning) return tell(turning);
+  const wait = clock - lastHigh, thirst = Math.min(1.2, wait / 75), of = q => top(now.filter(e => e.who[0] === q || e.who[1] === q), e => e.impact - e.when / 60);
+  let story = null, who = null, view = null, low = false;
+  const big = e => e.impact >= HIGH && e.when < 9;
+  if (thirst > .9 && now.some(big)) rest = 0;   // quiet for long enough
+  if (ball && ball.left > 0 && of(ball.who) && (of(ball.who).impact >= .4 || (thirst > .5 && now.some(big)))) {   // stay with the ball, unless it goes to the other one, or to something far better
+    const was = upNow?.story?.who || [], other = was.find(q => q !== ball.who); if (other && of(other) && chance() < .5) ball.who = other;
+    const more = top(now.filter(e => big(e) && !e.who.includes(ball.who)), e => e.impact); if (more && thirst > .5 && more.impact > of(ball.who).impact + .15) ball = {who: more.who[0], left: Math.max(2, ball.left)};
+    who = ball.who; ball.left--;
+  } else if (rest > 0 || !now.some(e => e.who.length)) {   // calm: whatever hasn't been seen for longest, from further off
+    rest--; ball = null; low = true;
+    const quiet = [...VIEWS.filter(v => v.inWatch && v.label !== lastUp && (v.label !== 'The Fox' || stepFox.left() > 11) && busy(v)), ...now.filter(e => e.name === 'alone' && e.who[0].name !== lastUp && of(e.who[0]).impact < .5).map(e => e.who[0])];
+    const pick = top(quiet, v => since(v.label || v.name) / 300 + (v.label === 'The Fox' ? .3 : v.label ? 0 : .35) + chance() * .5)
+      || top(VIEWS.filter(v => v.inWatch && v.label !== lastUp), v => since(v.label) / 300 + chance() * .5) || VIEWS.find(v => v.inWatch);   // nothing calm is busy (every train parked, say): any place not just shown
+    if (pick.set) view = pick; else who = pick;
+  } else {   // a new ball
+    // a vehicle not seen for a few minutes gets its turn, whatever it is doing
+    const e = top(now.filter(x => x.name !== 'fox' || since('The Fox') > 200), x => { const old = x.who.length ? Math.max(...x.who.map(q => since(q.name))) : 0; return x.impact * (.5 + thirst) - x.when / 60 + old / 250 + (old > 200 ? 1 : 0) + chance() * .35; });
+    if (!e.who.length) view = VIEWS.find(v => v.label === 'The Fox');
+    else { who = top(e.who, q => since(q.name) + chance() * 60); ball = {who, left: 1 + Math.floor(chance() * 3)}; }
+    rest = chance() < .15 ? 2 : 1;
+  }
+  quietFor = 0; const before = shot; lastUp = view ? view.label : who.name; shown[lastUp] = clock; if (who) { story = of(who); state.ride = who.idx; }
+  const high = !low && story && story.impact >= HIGH && story.when < 9 && wait > 35; if (high) { lastHigh = clock; for (const q of story.who) shown[q.name] = clock; shown[story.name] = clock; }
+  upNow = {level: high ? 'high' : low || story && story.impact < .4 ? 'low' : 'mid', story, name: lastUp, t: clock};
+  enterMode(view ? 'overview' : 'follow', true); state.spot = WATCH;
+  if (view) { view.set(); const v = views.overview; place = {age: 0, at: view.at, stay: (low ? 10.5 : 8) + chance() * 3, touched: -9, was: [v.az, v.pol, v.zoom, v.px, v.pz].join()}; return; }
+  const aim = high ? Math.max(6.5, Math.min(9, story.when + 2)) : 0;
+  chooseScene({last: before, ...(high ? {aim, max: 20, near: 1.8, grow: [1, 1.15], show: story.spots} : upNow.level === 'low' ? {aim: 13, near: .4, grow: [1.5, 2.2]} : {aim: 9.5})});
+}
+// a place is worth showing while something moves there; the peaceful ones always are
+const PEACEFUL = ['The Lake', 'The Fox'];
+function busy(v) {
+  if (PEACEFUL.includes(v.label)) return true;
+  const o = views.overview, was = {...o}; v.set(); const at = sp2.set(target.x + o.px, lookY({...o, pol: Math.min(o.pol, 1.5)}), target.z + o.pz).clone(); probe.copy(camera, false); lookFrom(probe, at, o.az, o.pol, baseR * o.zoom); Object.assign(o, was);
+  const a = action(probe, 7, v.at ? undefined : 999); return a.first <= 1 && a.share >= .5;   // a train may stand at the platform for a moment
+}
