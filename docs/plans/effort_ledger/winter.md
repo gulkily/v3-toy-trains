@@ -1,0 +1,9 @@
+# Cycle v3-toy-trains/winter
+
+Study `railspike-effort`, reference R1. Scores are relative size, not hours. One file per cycle, as in the v3 repository.
+
+| Stable cycle ID | Status | Scope / reference | Projected total | Canonical checkpoints | Acceptance |
+| --- | --- | --- | --- | --- | --- |
+| `v3-toy-trains/winter` | Step 1 approved | v1 / R1 | 1.30 | [Step 1](../winter/winter_step1_solution_assessment.md#study-checkpoint) | pending |
+
+2026-12-31: Step 1 written and approved. Ilya chose Option C in one cycle, projected total **1.30**; alternatives A **0.45**, B **0.95** (recommended). Over 1.0: a split was recommended and Ilya chose one cycle. No intake score: rated after reading the code and running trials. Single exposed Claude rater. Starting revision `e6d4fb5`.

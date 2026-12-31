@@ -1,14 +1,14 @@
-> **Feature plan:** Step 1 · Step 2 · Step 3 · Step 4
+> **Feature plan:** Step 1 · [Step 2](./winter_step2_feature_description.md) · Step 3 · Step 4
 
 Debug mode: disabled
-Effort study: railspike-effort / v3-toy-trains/winter; ledger entry to be written at approval
+Effort study: railspike-effort / v3-toy-trains/winter; [ledger](../effort_ledger/winter.md)
 Extended estimates: enabled
 
-Status: Step 1 written 2026-12-31; awaiting approval
+Status: Step 1 written 2026-12-31; approved 2026-12-31 by Ilya ("let's try to make option c in one cycle, please", then "approved step 1"), Option C in one cycle instead of the recommended B
 
-**Cycle estimate: 0.95** (recommended Option B)
+**Cycle estimate: 1.30** (chosen Option C; the recommended Option B was 0.95)
 
-Takes in item 8 `snow` of the [town life checklist](./town_life_checklist.md). Option C also takes part of item 3 `day_night`.
+Takes in item 8 `snow` of the [town life checklist](../town_life_checklist.md). Option C also takes part of item 3 `day_night`.
 
 ## Original Query
 
@@ -103,6 +103,10 @@ Option B, plus an ending. The first day already ends at 57 minutes with everyone
 **Option B**, with Option A as its first stage, merged on its own. The winter look could then be live soon, and the snow clearing would follow without redoing it. Option C's New Year's Eve should be its own cycle after that, because C is over 1.0.
 
 Main risk: trains that wait for snow could block the works train that clears it. Step 3 should make that its own stage, with long runs at several speeds.
+
+## Decision
+
+2026-12-31, Ilya: Option C, as one cycle. Its estimate stays at 1.30. That is over 1.0, so Step 2 names what could be trimmed.
 
 ## Questions, with the answer I'd assume
 
