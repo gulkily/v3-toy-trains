@@ -96,4 +96,22 @@ Runs use the page script inside `tools/hour.py`, driven from Node's Playwright, 
   - Passed: 9 minutes of summer give the same fingerprint as `main`.
   - Not run here: the full winter hours. They come with Stage 7.
 
+## Stage 6 - The pickup clears every road
+
+**Original estimate: 0.17**
+
+**Retrospective stage work: 0.17**
+
+- Changes:
+  - `js/pickup.js`: a winter round of seven trips, once, after a fresh snowfall. It also calls at the Apartments and at the Ranger's Cabin, backs round on the open ground at each and leaves forward. Then the usual trips go on. The round is kept with the layout.
+  - `js/winter.js`: snow on every road, car park and turning place. The pickup takes what it drives over. While it is parked, the driver clears the rest of that yard.
+- Verification:
+  - Passed: every road and yard is clear within 7 minutes at 45 km/h, against the 25 allowed.
+  - Passed: pictures of both turns, frame by frame. It keeps clear of the walls, the porch and the trees, and never backs over a crossing.
+  - Passed: a layout kept on four different trips of the round comes back in the same place, with the same snow.
+  - Passed: 9 minutes of summer give the same fingerprint as `main`.
+- Notes:
+  - The round is much quicker than the 15 minutes expected, because it leaves out the laps on the rails.
+  - Clearing the yards by hand was not in the plan. Without it, corners the pickup never drives over would stay white.
+
 *— Claude · 2026-12-31 UTC · Model: claude-opus-5-6*
