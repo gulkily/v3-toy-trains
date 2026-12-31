@@ -4,7 +4,7 @@ Debug mode: disabled
 Effort study: railspike-effort / v3-toy-trains/true_blocks; selected by Ilya 2026-12-31; ledger entry written at approval
 Extended estimates: enabled
 
-Status: Step 1 written 2026-12-31; draft, not approved
+Status: Step 1 written 2026-12-31; approved 2026-12-31 by Ilya ("approved step 1"), Option B as recommended
 
 **Cycle estimate: 0.65** (recommended Option B)
 

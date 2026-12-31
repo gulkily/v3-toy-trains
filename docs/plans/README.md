@@ -2,6 +2,7 @@
 
 Railspike cycles for the Ringhallow train set, newest first.
 
+- [true_blocks](./true_blocks/true_blocks_step1_solution_assessment.md) (items 2 to 4 of the [signal blocks checklist](./signal_blocks_checklist.md)): every light tells the truth up to the next light, and trains leaving the depot obey theirs. Step 1 approved 2026-12-31 (Option B, with three more lights).
 - [system_font](./system_font/system_font_one_shot.md): no web font; all text in the device's own font. One-shot, 2026-12-30. Merged in PR #40.
 - [split_files](./split_files/split_files_step1_solution_assessment.md): the code split into several files, with nothing a visitor sees changed. Step 1 approved 2026-12-30 (Option A, plain script files). [Step 2](./split_files/split_files_step2_feature_description.md) approved 2026-12-30. [Step 3](./split_files/split_files_step3_development_plan.md) approved 2026-12-30. [Step 4](./split_files/split_files_step4_implementation_summary.md) built 2026-12-30 on `feat/split_files`; pull request open.
 - [hour_plot](./hour_plot/hour_plot_step1_solution_assessment.md): give the first hour a plot. Step 1 approved 2026-12-30 (Option B, the works train's day). [Step 2](./hour_plot/hour_plot_step2_feature_description.md) approved 2026-12-30. [Step 3](./hour_plot/hour_plot_step3_development_plan.md) approved 2026-12-30. [Step 4](./hour_plot/hour_plot_step4_implementation_summary.md) built 2026-12-30 on `claude/project-thread-sg3zjh`.

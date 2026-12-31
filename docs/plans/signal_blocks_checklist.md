@@ -8,6 +8,8 @@ Options A, B and C are those of [signal_blocks Step 1](./signal_blocks/signal_bl
 
 Next: Ilya reviews and merges item 1 `signal_blocks`, PR #37 ([summary](./signal_blocks/signal_blocks_step4_implementation_summary.md)) and looks at the inner-loop crossing on his computer. Then item 2 `block_checks` (one-shot): no step written yet. Branch for item 2: a new one from `main` after item 1 is merged. Last session: 2026-12-29.
 
+2026-12-31: item 1 was merged in PR #37. Items 2, 3 and 4 are now one cycle, [true_blocks](./true_blocks/true_blocks_step1_solution_assessment.md); Step 1 is approved.
+
 ## Proposed order (2026-12-29, awaiting Ilya)
 
 | Order | Item | Size | Why here |
