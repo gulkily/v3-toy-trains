@@ -88,7 +88,7 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 ## Watch
 
 - Purpose: something to leave running, or to record, with nothing over the picture.
-- How it works: one vehicle has "the ball", the most interesting thing going on now or in the next seconds. Watch stays with it for up to four scenes, may leave with the other vehicle when two meet, then takes one or two calm looks at something that hasn't been shown for a while: a place, or a vehicle on its own. Parked trains are left out.
+- How it works: one vehicle has "the ball", the most interesting thing going on now or in the next seconds. Watch stays with it for two or three scenes, then takes a calm look at something that hasn't been shown for a while: a place, or a vehicle on its own. Parked trains are left out.
 - Highs and lows: a high moment (impact .75 and up) gets a closer, shorter scene with everyone involved in it, at most one every 35 seconds. The longer since the last one, the more a high counts. Calm scenes are wider and longer.
 - A vehicle not seen for a few minutes gets its turn, whatever it is doing.
 - The controls and the pointer go away after 3 seconds. They stay while paused, while the pointer is on them, or while one has keyboard focus. The picture fills the window all along, so nothing jumps when they come back.
@@ -97,11 +97,14 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 - Station names (`signBoards`) hang on the roof edge. A camera place where one is partly covered or cut off scores lower (`signTrouble`), and each station portrait takes the first of its angles where the name is clear.
 - On the first day the turning points go before everything else (`moment`, `tell`), and the evening ends on the whole town (`toStill`). See The first day.
 - The opening (`opening`, `toRed`) is Watch's first scene on a first visit and after Start over. It is not repeated for a kept layout.
-- When the subject changes, the camera flies slowly there, in the same 4 seconds as the opening's flight (`OPENING.fly`). The next scene is chosen for where things will be when the camera lands (`lead`), and its time starts then. The camera goes round the point it looks at (`onWay`), so the picture turns evenly, and rises only if something stands in the way (`clearLift`).
-- Scenes that stay on the same vehicle change by a dissolve, a wipe or the iris, with both pictures live until the old one has gone (`leaving`). With reduced motion every change is a plain cut. `FLIGHTS` set to false brings back the old changes of subject (`CHANGES`): dissolves, wipes and the fade through dark.
+- Flights are kept apart: Watch follows a vehicle for two or three scenes with ordinary changes, and then one slow flight goes to the next (`flies`, `APART`). A place may be slipped in after a vehicle's scenes, with an ordinary change; the flight goes on from there.
+- A flight takes as long as its way needs, from 4 to 14 seconds (`FLIGHT`): long distances, deep zooms and big turns take longer, not faster. On a long way the camera draws back, travels and comes in again (`flightPath`). It goes round the point it looks at (`onWay`), and rises only if something stands in the way (`clearLift`). The opening and the last scene of the day fly by the same rule.
+- The scene to fly to is chosen for where things will be when the camera lands (`flyToScene`), and its time starts then.
+- A new scene has to be another picture: `freshness` measures how far the ground in the old picture has moved in the new one, and `chooseScene` marks down anything under `ALIKE`. Follow uses this too.
+- Ordinary changes are a dissolve, a wipe or, on the same vehicle, the iris (a fade through dark for another subject), with both pictures live until the old one has gone (`leaving`). With reduced motion every change is a plain cut. `FLIGHTS` set to false turns the flights off.
 - `state.spot` is `Watch` all the while, whatever is in the picture; anything that changes it leaves Watch.
 - To change what counts as interesting, change the impacts in `stories`. It must only read the layout: check that an hour of driving stays the same.
-- Source: `stories`, `nextUp`, `nextScene`, `slowly`, `watchPlace`, `tickWatch`, `WATCHED`.
+- Source: `stories`, `nextUp`, `nextScene`, `flies`, `flyToScene`, `watchPlace`, `tickWatch`, `WATCHED`.
 
 ## Track laid in pieces
 

@@ -93,11 +93,22 @@ function signTrouble(cam) {
   return worst;
 }
 const inPicture = (cam, p, edge) => { sp1.set(p.x, .5, p.z).project(cam); return sp1.z < 1 && sp1.x > free.x0 + edge && sp1.x < free.x1 - edge && sp1.y > free.y0 + edge && sp1.y < free.y1 - edge; };
+// is this nearly the picture that is there now? Five points on the ground in the old one: how far each has moved in the new one, on average, where 2 is
+// the whole picture.
+const marks = () => { camera.updateMatrixWorld(); return [[0, 0], [-.5, -.5], [.5, -.5], [-.5, .5], [.5, .5]].map(([x, y]) => { const d = new THREE.Vector3(x, y, .5).unproject(camera).sub(camera.position).normalize(); return d.y < -.02 ? {x, y, p: d.multiplyScalar(-camera.position.y / d.y).add(camera.position)} : null; }).filter(m => m && m.p.distanceTo(camera.position) < 200); };
+function freshness(old, cam) {
+  if (old.length < 3) return 9; const wide = Math.min(1, cam.aspect);   // on a tall screen a small step sideways is not much of a change
+  let sum = 0, mx = 0, my = 0, ox = 0, oy = 0; const n = old.length, now = [];
+  for (const {x, y, p} of old) { sp1.copy(p).project(cam); if (sp1.z >= 1) return 9; now.push([sp1.x, sp1.y]); sum += Math.min(3, Math.hypot((sp1.x - x) * wide, sp1.y - y)); mx += sp1.x / n; my += sp1.y / n; ox += x / n; oy += y / n; }
+  const size = now.reduce((q, [x, y]) => q + Math.hypot(x - mx, y - my), 0) / old.reduce((q, {x, y}) => q + Math.hypot(x - ox, y - oy), 0);
+  return Math.max(sum / n, 1.2 * Math.abs(Math.log(size)));   // much closer or much further is another picture too
+}
+const ALIKE = 1;
 const lookFrom = (cam, at, az, pol, r) => { const sp = Math.sin(pol); cam.position.set(at.x + r * sp * Math.sin(az), at.y + r * Math.cos(pol), at.z + r * sp * Math.cos(az)); cam.lookAt(at); cam.updateMatrixWorld(); };
 // look: how long the scene should last, how close it is (`near` counts size, `grow` stands further back), and what else has to be in it
-function chooseScene({aim = SCENE.aim, max = SCENE.long, near = 1, grow = [1, 1.6], show = [], last = shot, lead = 0} = {}) {
+function chooseScene({aim = SCENE.aim, max = SCENE.long, near = 1, grow = [1, 1.6], show = [], lead = 0} = {}) {
   solids = solids || findSolids(); if (camera.fov !== 38) { camera.fov = 38; camera.updateProjectionMatrix(); }
-  probe.copy(camera, false);
+  const old = marks(); probe.copy(camera, false);
   const N = max / AHEAD_STEP | 0, L = lead / AHEAD_STEP, way = (rider().isTruck ? truck.ahead(N + L) : trainAheadPath(rider(), N + L)).slice(L), found = [];   // lead: seconds until the scene begins
   for (const span of [aim, Math.min(aim, 7), 25, 45]) {   // the stretch it covers in that many seconds has to fit; the long ones only where it stays in one place, such as round a bend and through a station
     if (span > max) continue; const some = [...way.slice(0, span / AHEAD_STEP + 1), ...show], box = new THREE.Box3().setFromPoints(some); if (span > 20 && box.getSize(sp1).length() > 15) continue; const at = box.getCenter(new THREE.Vector3()).setY(.5);
@@ -106,8 +117,8 @@ function chooseScene({aim = SCENE.aim, max = SCENE.long, near = 1, grow = [1, 1.
       let r = SCENE.r * .4; for (; r < SCENE.r * 3; r *= 1.15) { lookFrom(probe, at, az, pol, r); if (some.every(p => inPicture(probe, p, near > 1 ? .24 : .14))) break; }
       for (const more of grow) { const R = Math.min(SCENE.r * 3, r * more); lookFrom(probe, at, az, pol, R);
         let out = way.findIndex(p => !inPicture(probe, p, .06)); if (out < 0) out = N + 1; const stay = out * AHEAD_STEP;
-        const alike = last && Math.abs(az - last.az) < .5 && Math.abs(Math.log(R / last.r)) < .35;
-        found.push({at, az, pol, r: R, out, score: (stay < SCENE.min ? stay / SCENE.min * 2 - 3 : stay < aim ? 1 - (aim - stay) / 12 : 1 + .9 * Math.min(1, (Math.min(stay, max) - aim) / 35)) + near * Math.min(1.3, 11 / R) - (alike ? 1.5 : 0) + chance() * .7}); }
+        const m = freshness(old, probe), alike = m < ALIKE ? 9 : m < 1.5 * ALIKE ? 1.5 * (1.5 - m / ALIKE) * 2 : 0;   // the picture has to change
+        found.push({at, az, pol, r: R, out, score: (stay < SCENE.min ? stay / SCENE.min * 2 - 3 : stay < aim ? 1 - (aim - stay) / 12 : 1 + .9 * Math.min(1, (Math.min(stay, max) - aim) / 35)) + near * Math.min(1.3, 11 / R) - alike + chance() * .7}); }
     }
   }
   found.sort((a, b) => b.score - a.score);
@@ -126,18 +137,44 @@ function chooseScene({aim = SCENE.aim, max = SCENE.long, near = 1, grow = [1, 1.
 // keep running until it has gone. Mostly dissolves, with the others taking turns in between. The iris closes on a vehicle and opens on the
 // same one, so it is only for scenes that stay with it; the dark is only for a change of subject
 const CHANGES = ['dissolve', 'wipe', 'dissolve', 'wipe', 'dissolve', 'dark'], SAME = ['dissolve', 'wipe', 'dissolve', 'iris', 'dissolve', 'wipe']; let turn = 0, leaving = null;   // leaving: the camera of the picture on its way out
-// in Watch a change of subject is a slow flight there, like the opening's, instead of one of CHANGES; false brings those back
+// in Watch some changes of subject are a slow flight there (see `flies`); false makes them all one of CHANGES
 const FLIGHTS = true;
-// where the camera is on a slow flight, k of the way there. It goes round the point it looks at while that point moves from the old subject to
-// the new one, so the picture turns evenly; a straight line would whip round where it passes close. It rises by half of `lift` in the middle
-const way0 = new THREE.Spherical(), way1 = new THREE.Spherical(), onWay = (from, to, lift, k, out, look) => {
-  way0.setFromVector3(out.subVectors(from.p, from.l)); way1.setFromVector3(out.subVectors(to.p, to.l)); look.lerpVectors(from.l, to.l, k);
-  way0.set(way0.radius + (way1.radius - way0.radius) * k, way0.phi + (way1.phi - way0.phi) * k, lerpAngle(way0.theta, way1.theta, k));
-  out.setFromSpherical(way0).add(look); out.y += 2 * k * (1 - k) * lift; return out; };
+// how fast: `pace` in picture widths and zoom together (1.4 for a move of one picture width, .7 for a zoom of 2.7 times), `turn` in radians, both a
+// second on average; shortest and longest in seconds. So a long way or a deep zoom takes longer instead of going faster
+const FLIGHT = {pace: .25, turn: .35, min: 4, max: 14, bend: 1.4};
+// the way from one picture to another: over a long distance the camera draws back, travels and comes in again, so that what is in the picture
+// passes evenly (van Wijk and Nuij, "Smooth and efficient zooming and panning"). at(k): the distance to the point looked at, and how much of the way that point has gone
+function flightPath(from, to) {
+  const b = FLIGHT.bend, wide = .69 * Math.max(1, camera.aspect), w0 = from.p.distanceTo(from.l) * wide, w1 = to.p.distanceTo(to.l) * wide, u = from.l.distanceTo(to.l);
+  if (u < .01) { const z = Math.log(w1 / w0); return {far: Math.abs(z) / b, at: k => [w0 * Math.exp(z * k) / wide, k]}; }
+  const end = (w, s) => -Math.asinh((w1 * w1 - w0 * w0 + s * b ** 4 * u * u) / (2 * w * b * b * u)), r0 = end(w0, 1), r1 = end(w1, -1), far = (r1 - r0) / b;
+  return {far, at: k => { const r = r0 + (r1 - r0) * k; return [w0 * Math.cosh(r0) / Math.cosh(r) / wide, w0 / (b * b) * (Math.cosh(r0) * Math.tanh(r) - Math.sinh(r0)) / u]; }};
+}
+// where the camera is, k of the way there. It goes round the point it looks at while that point moves from the old subject to the new one, so
+// the picture turns evenly. It rises by half of `lift` in the middle
+const way0 = new THREE.Spherical(), way1 = new THREE.Spherical();
+const turns = (from, to) => { way0.setFromVector3(sp1.subVectors(from.p, from.l)); way1.setFromVector3(sp1.subVectors(to.p, to.l)); };
+function onWay(from, to, lift, k, out, look, path = flightPath(from, to)) {
+  turns(from, to); const [r, u] = path.at(k); look.lerpVectors(from.l, to.l, u);
+  way0.set(r, way0.phi + (way1.phi - way0.phi) * k, lerpAngle(way0.theta, way1.theta, k)); out.setFromSpherical(way0).add(look); out.y += 2 * k * (1 - k) * lift; return out;
+}
+function flightTime(from, to) {
+  turns(from, to); const a = Math.abs(lerpAngle(0, way1.theta - way0.theta, 1)) * Math.sin((way0.phi + way1.phi) / 2);
+  return Math.max(FLIGHT.min, Math.min(FLIGHT.max, Math.max(flightPath(from, to).far / FLIGHT.pace, Math.hypot(a, way1.phi - way0.phi) / FLIGHT.turn)));
+}
 function clearLift(from, to) {   // the least that carries the camera over whatever stands in between
-  solids = solids || findSolids(); const near = solids.filter(({b}) => b.distanceToPoint(from.p) > .4 && b.distanceToPoint(to.p) > .4), at = new THREE.Vector3();
-  for (let lift = 0; lift < 24; lift += 1.5) { let clear = true; for (let k = .02; clear && k < 1; k += .02) { onWay(from, to, lift, k, at, sp2); clear = at.y > .5 && !near.some(({b}) => b.distanceToPoint(at) < .4); } if (clear) return lift; }
+  solids = solids || findSolids(); const near = solids.filter(({b}) => b.distanceToPoint(from.p) > .4 && b.distanceToPoint(to.p) > .4), at = new THREE.Vector3(), path = flightPath(from, to);
+  for (let lift = 0; lift < 24; lift += 1.5) { let clear = true; for (let k = .01; clear && k < 1; k += .01) { onWay(from, to, lift, k, at, sp2, path); clear = at.y > .5 && !near.some(({b}) => b.distanceToPoint(at) < .4); } if (clear) return lift; }
   return 24;
+}
+const here = () => ({p: camera.position.clone(), l: curLook.clone()});   // where the camera is now
+const standAt = (at, az, pol, r) => { const sp = Math.sin(pol); return {p: new THREE.Vector3(at.x + r * sp * Math.sin(az), at.y + r * Math.cos(pol), at.z + r * sp * Math.cos(az)), l: at.clone()}; };
+const spotOf = o => standAt(sp2.set(target.x + (o.px || 0), lookY(o), target.z + (o.pz || 0)), o.az, o.pol, baseR * o.zoom);   // where an overview place puts it
+// a scene to fly to has to be chosen for when the camera lands, and how long the flight takes depends on the scene: try, and try again with the time it needs
+function flyToScene(opts) {
+  const from = here(), p = locoCar(rider()).position; let lead = Math.ceil(flightTime(from, standAt(p, HOMES.overview.az, 1, SCENE.r)) * 2) / 2, need;
+  for (let i = 0; ; i++) { chooseScene(typeof opts === 'function' ? opts(lead) : {...opts, lead}); need = flightTime(from, standAt(shot.at, shot.az, shot.pol, shot.r)); if (i === 2 || need <= lead && lead - need < 1.5) break; lead = Math.ceil(need * 2) / 2; }
+  slowly(Math.max(lead, need)); return lead;
 }
 const nextChange = same => same ? SAME[turn++ % SAME.length] : CHANGES[turn++ % CHANGES.length];
 function drawLeaving() {   // before the frame itself, with the shadows and the fog it had
@@ -167,14 +204,14 @@ function watchScene(dt) {
   const v = views.follow; if (v.az !== shot.az || v.pol !== shot.pol || v.zoom !== shot.r / SCENE.r) Object.assign(shot, {az: v.az, pol: v.pol, r: v.zoom * SCENE.r, touched: shot.age});
   if (!dt || !state.running) return;
   shot.age += dt; if (watching() && allStill() && !pts.size) { toStill(); return; } if (pts.size || shot.age - shot.touched < SCENE.min || shot.age < 2) return;
-  if (shot.age > 20 && ball) ball.left = 0;   // it has had its time
+  if (shot.age > 20 && ball) ball.left = Math.min(ball.left, 1);   // long scenes: one more is enough
   const p = locoCar(rider()).position;
   if ((shot.look -= dt) < 0) { shot.look = .5; shot.hid = hidden(camera.position, p) ? shot.hid + .5 : 0; }
   if (shot.age >= shot.max || lull(dt) || !inPicture(camera, p, .02) || (shot.age >= SCENE.min && shot.hid > 1.5) || (shot.age >= SCENE.max && shot.look === .5 && watching() && due())) changeScene();
 }
 
 // ---------- Watch: films the town the way a match is filmed. One vehicle has the ball: the most interesting thing going on. Watch stays
-// with it for a few scenes, may leave with the other vehicle when two meet, and then takes a calm look somewhere else.
+// with it for two or three scenes, and then takes a calm look somewhere else.
 // state.spot is 'Watch' all the while, whatever is in the picture ----------
 const WATCH = 'Watch', watching = () => state.spot === WATCH, shown = {};   // shown: when each thing was last in the picture
 let place = null, lastUp = '', ball = null, rest = 1, lastHigh = -99, upNow = null;   // ball: who has it and for how many more scenes; rest: calm scenes to come; upNow: what the scene is about
@@ -182,7 +219,8 @@ const HIGH = .75;
 // what is going on now or in the next seconds, each with its impact from 0 to 1. Reads the layout and changes nothing
 function stories() {
   const N = SCENE.max / AHEAD_STEP, all = [...trains, truckRider].filter(q => q.isTruck || !q.parked), out = [], gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-  const way = new Map(all.map(q => [q, q.isTruck ? truck.ahead(N) : trainAheadPath(q, N)])), _ = paths = way, add = (name, impact, when, who, k = when / AHEAD_STEP) => out.push({name, impact, when, who, spots: who.map(q => way.get(q)[Math.round(k)])});
+  paths = new Map(all.map(q => [q, q.isTruck ? truck.ahead(N + FLIGHT.max / AHEAD_STEP) : trainAheadPath(q, N + FLIGHT.max / AHEAD_STEP)]));   // on past the longest flight
+  const way = new Map([...paths].map(([q, W]) => [q, W.slice(0, N + 1)])), add = (name, impact, when, who, k = when / AHEAD_STEP) => out.push({name, impact, when, who, spots: who.map(q => way.get(q)[Math.round(k)])});
   const inDepot = q => !q.isTruck && q.T.seg.startsWith('depot'), over = p => (p.x > 23 && p.x < 28) || (p.z < -12 && p.z > -17.5);   // over: on a bridge between two tables
   all.forEach((q, i) => {
     const W = way.get(q), goes = gap(W[0], W[8]) > .5; add('alone', .2, 0, [q]);
@@ -203,14 +241,14 @@ function stories() {
       const V = way.get(o); let k = 0; V.forEach((p, n) => { if (gap(p, W[0]) < gap(V[k], W[0])) k = n; }); if (k > 0 && gap(V[k], W[0]) < 7) add('held', .85, k * AHEAD_STEP, [q, o]); }
     if (q.dwell > 0) add('station', .4, 0, [q]); else { const k = W.findIndex((p, n) => n > 2 && n < N - 2 && gap(p, W[n + 2]) < .02); if (k > 0) add('station', .5, k * AHEAD_STEP, [q]); }
   });
-  if (stepFox.left() > 11 + OPENING.fly) out.push({name: 'fox', impact: .5, when: 0, who: [], spots: []});
+  if (stepFox.left() > 11 + FLIGHT.min) out.push({name: 'fox', impact: .5, when: 0, who: [], spots: []});
   return out;
 }
 // is anything moving in this picture over the next seconds? share: how much of the time; first: when it starts. Only what is close enough to see counts
 let paths = new Map(), quietFor = 0;
 const FAR = () => camera.aspect < .9 ? 58 : 34;
 function action(cam, secs, far = FAR(), lead = 0) {   // lead: seconds until the picture is there
-  const n = secs / AHEAD_STEP, L = lead / AHEAD_STEP; let first = 99, on = 0;
+  const n = secs / AHEAD_STEP, L = Math.round(lead / AHEAD_STEP); let first = 99, on = 0;
   for (let k = 0; k < n; k++) for (const W of paths.values()) if (W[k + L + 1] && Math.hypot(W[k + L + 1].x - W[k + L].x, W[k + L + 1].z - W[k + L].z) > .1 && inPicture(cam, W[k + L], .04) && cam.position.distanceTo(W[k + L]) < far) { on++; first = Math.min(first, k * AHEAD_STEP); break; }
   return {share: on / n, first};
 }
@@ -244,66 +282,73 @@ function moment() {
   return told.slow && told.mend && untold('well', 1) && trains.some(t => t.electric && t.vel > .3) ? {name: 'well', who: trains.find(t => t.electric)} : null;
 }
 const due = () => { const m = moment(); return !!m && m.name !== upNow?.day; };   // is a turning point waiting for the picture?
-function tell(m, lead = 0) {
+function tell(m) {
   told[m.name] = (told[m.name] || 0) + 1; shown[m.name] = clock; ball = null; rest = 1; quietFor = 0; lastHigh = clock;
-  if (m.who && filmed() === m.who) lead = 0; const before = shot; lastUp = m.view ? m.view.label : m.who.name; shown[lastUp] = clock; if (m.who) state.ride = m.who.idx;
+  const fly = flies(m.who); if (m.who) ball = {who: m.who, left: 1};
+  lastUp = m.view ? m.view.label : m.who.name; shown[lastUp] = clock; if (m.who) state.ride = m.who.idx;
   upNow = {level: 'high', story: {name: m.name, impact: 1, when: 0, who: m.who ? [m.who] : [], spots: []}, name: lastUp, t: clock, day: m.name};
-  enterMode(m.view ? 'overview' : 'follow', !lead); state.spot = WATCH;
-  if (m.view) { m.view.set(); const v = views.overview; place = {age: -lead, at: m.view.at, stay: 12, told: true, touched: -9, was: [v.az, v.pol, v.zoom, v.px, v.pz].join()}; }
-  else chooseScene({last: before, aim: 11, near: 1.4, grow: [1, 1.3], lead});
-  slowly(lead);
+  enterMode(m.view ? 'overview' : 'follow', !fly); state.spot = WATCH;
+  if (m.view) { m.view.set(); const v = views.overview; place = {age: -flyToPlace(), at: m.view.at, stay: 12, told: true, touched: -9, was: [v.az, v.pol, v.zoom, v.px, v.pz].join()}; }
+  else (fly ? flyToScene : chooseScene)({aim: 11, near: 1.4, grow: [1, 1.3]});
 }
 // the last scene of the day: the opening's flight the other way, up to the whole town, held while it stands still and until the trains are on their way
-const LAST = {fly: 5, after: 14};
+const LAST = 9;   // seconds from landing
 const allStill = () => DAY.scenes && !!day && day.part === 'still', allIn = () => DAY.scenes && evening() && trains.every(t => t.parked) && truck.moves[truck.mi]?.k === 'park';   // allIn: from the moment the last one stands
 const changeScene = () => { if (watching() && allIn()) toStill(); else if (watching()) nextScene(); else change(nextChange, chooseScene); };
-const nextScene = () => change(nextChange, () => nextUp(FLIGHTS && !calm.matches ? OPENING.fly : 0));
+const nextScene = () => change(nextChange, () => nextUp(true));
 const filmed = () => state.mode === 'follow' ? rider() : null;   // the vehicle the picture is on, if it is on one
-const slowly = (dur, lift) => { if (blend) Object.assign(blend, {dur, lift, slow: true}); };   // the flight just begun is a slow one; without a lift, as high as it has to be
+const slowly = dur => { if (blend) Object.assign(blend, {dur, lift: null, slow: true}); };   // the flight just begun is a slow one, and as high as it has to be
+const flyToPlace = () => { if (!blend) return 0; const dur = flightTime(blend, spotOf(views.overview)); slowly(dur); return dur; };   // to where the overview is set now; gives the seconds it takes
+// flights are kept apart: a subject is followed for two or three scenes with ordinary changes, and then one flight goes to the next. A place
+// is slipped in after a vehicle's scenes with an ordinary change, and the flight goes on from there
+const APART = 2; let sinceFlight = 0;   // scenes since the last flight, the one it landed on included
+const flies = who => { const go = FLIGHTS && !calm.matches && sinceFlight >= APART && filmed() !== who && !(filmed() && !who); sinceFlight = go ? 1 : sinceFlight + 1; return go; };
 function toStill() {
-  enterMode('overview', calm.matches); state.spot = WATCH; Object.assign(views.overview, HOMES.overview); slowly(LAST.fly, 0);
-  const v = views.overview; place = {age: 0, stay: 0, still: true, touched: -9, was: [v.az, v.pol, v.zoom, v.px, v.pz].join()};
+  enterMode('overview', calm.matches); state.spot = WATCH; Object.assign(views.overview, HOMES.overview); sinceFlight = 1;
+  const v = views.overview; place = {age: -flyToPlace(), stay: 0, still: true, touched: -9, was: [v.az, v.pol, v.zoom, v.px, v.pz].join()};
   ball = null; rest = 1; quietFor = 0; lastUp = 'Overview'; shown[lastUp] = clock; upNow = {level: 'low', story: {name: 'still', impact: 0, when: 0, who: [], spots: []}, name: lastUp, t: clock, day: 'still'}; syncRide();
 }
-function nextUp(lead = 0) {   // lead: how long the flight takes if the subject changes; 0 for none
+function nextUp(mayFly = false) {
   const now = stories().filter(e => !e.who.length || e.who.some((q, i) => setsOff(paths.get(q), 12) && (i === 0 || e.when < 6))), since = k => k in shown && shown[k] <= clock ? Math.min(300, clock - shown[k]) : 300, top = (list, score) => list.map(x => [score(x), x]).sort((a, b) => b[0] - a[0])[0]?.[1];
   if (clock < lastHigh) lastHigh = -99;   // after Start over
   if (allIn()) return toStill();
-  const turning = moment(); if (turning) return tell(turning, lead);
+  const turning = moment(); if (turning) { if (!mayFly) sinceFlight = 0; return tell(turning); }
+  if (!mayFly) sinceFlight = 0;
   const wait = clock - lastHigh, thirst = Math.min(1.2, wait / 75), of = q => top(now.filter(e => e.who[0] === q || e.who[1] === q), e => e.impact - e.when / 60);
   let story = null, who = null, view = null, low = false;
   const big = e => e.impact >= HIGH && e.when < 9;
   if (thirst > .9 && now.some(big)) rest = 0;   // quiet for long enough
-  if (ball && ball.left > 0 && of(ball.who) && (of(ball.who).impact >= .4 || (thirst > .5 && now.some(big)))) {   // stay with the ball, unless it goes to the other one, or to something far better
-    const was = upNow?.story?.who || [], other = was.find(q => q !== ball.who); if (other && of(other) && chance() < .5) ball.who = other;
-    const more = top(now.filter(e => big(e) && !e.who.includes(ball.who)), e => e.impact); if (more && thirst > .5 && more.impact > of(ball.who).impact + .15) ball = {who: more.who[0], left: Math.max(2, ball.left)};
+  const early = mayFly && sinceFlight < APART; if (early && !(ball && ball.left > 0 && of(ball.who))) rest = 1;   // too soon for another flight, and nothing more to see here: a place comes in between
+  if (ball && ball.left > 0 && of(ball.who) && (sinceFlight < APART || of(ball.who).impact >= .4 || lasting(ball.who))) {   // stay with the ball, unless there is something far better
+    const more = top(now.filter(e => big(e) && !e.who.includes(ball.who)), e => e.impact); if (more && sinceFlight >= APART && thirst > .5 && more.impact > of(ball.who).impact + .15) ball = {who: more.who[0], left: Math.max(2, ball.left)};
     who = ball.who; ball.left--;
   } else if (rest > 0 || !now.some(e => e.who.length)) {   // calm: whatever hasn't been seen for longest, from further off
     rest--; ball = null; low = true;
-    const quiet = [...VIEWS.filter(v => v.inWatch && v.label !== lastUp && (v.label !== 'The Fox' || stepFox.left() > 11 + lead) && busy(v, lead)), ...now.filter(e => e.name === 'alone' && e.who[0].name !== lastUp && of(e.who[0]).impact < .5).map(e => e.who[0])];
+    const quiet = [...VIEWS.filter(v => v.inWatch && v.label !== lastUp && (v.label !== 'The Fox' || stepFox.left() > 11 + (filmed() ? 0 : FLIGHT.min)) && !sameAs(v) && busy(v)), ...now.filter(e => !early && e.name === 'alone' && e.who[0].name !== lastUp && of(e.who[0]).impact < .5).map(e => e.who[0])];
     const pick = top(quiet, v => since(v.label || v.name) / 300 + (v.label === 'The Fox' ? .3 : v.label ? 0 : .35) + chance() * .5)
       || top(VIEWS.filter(v => v.inWatch && v.label !== lastUp), v => since(v.label) / 300 + chance() * .5) || VIEWS.find(v => v.inWatch);   // nothing calm is busy (every train parked, say): any place not just shown
-    if (pick.set) view = pick; else who = pick;
+    if (pick.set) view = pick; else { who = pick; ball = {who, left: 1 + Math.floor(chance() * 2)}; }
   } else {   // a new ball
     // a vehicle not seen for a few minutes gets its turn, whatever it is doing
     const e = top(now.filter(x => x.name !== 'fox' || since('The Fox') > 200), x => { const old = x.who.length ? Math.max(...x.who.map(q => since(q.name))) : 0; return x.impact * (.5 + thirst) - x.when / 60 + old / 250 + (old > 200 ? 1 : 0) + chance() * .35; });
     if (!e.who.length) view = VIEWS.find(v => v.label === 'The Fox');
-    else { who = top(e.who, q => since(q.name) + chance() * 60); ball = {who, left: 1 + Math.floor(chance() * 3)}; }
-    rest = chance() < .15 ? 2 : 1;
+    else { who = top(e.who, q => since(q.name) + chance() * 60); ball = {who, left: 1 + Math.floor(chance() * 2)}; }
+    rest = 1;
   }
-  if (who && filmed() === who) lead = 0;   // the same vehicle again: no flight
-  quietFor = 0; const before = shot; lastUp = view ? view.label : who.name; shown[lastUp] = clock; if (who) { story = of(who); state.ride = who.idx; }
+  const fly = flies(who); quietFor = 0; lastUp = view ? view.label : who.name; shown[lastUp] = clock; if (who) { story = of(who); state.ride = who.idx; }
   const high = !low && story && story.impact >= HIGH && story.when < 9 && wait > 35; if (high) { lastHigh = clock; for (const q of story.who) shown[q.name] = clock; shown[story.name] = clock; }
   upNow = {level: high ? 'high' : low || story && story.impact < .4 ? 'low' : 'mid', story, name: lastUp, t: clock};
-  enterMode(view ? 'overview' : 'follow', !lead); state.spot = WATCH; slowly(lead);
-  if (view) { view.set(); const v = views.overview; place = {age: -lead, at: view.at, stay: (low ? 10.5 : 8) + chance() * 3, touched: -9, was: [v.az, v.pol, v.zoom, v.px, v.pz].join()}; return; }
-  const aim = high ? Math.max(6.5, Math.min(9, story.when + 2 - lead)) : 0;
-  chooseScene({last: before, lead, ...(high ? {aim, max: 20, near: 1.8, grow: [1, 1.15], show: story.spots} : upNow.level === 'low' ? {aim: 13, near: .4, grow: [1.5, 2.2]} : {aim: 9.5})});
+  enterMode(view ? 'overview' : 'follow', !fly); state.spot = WATCH;
+  if (view) { view.set(); const v = views.overview; place = {age: -flyToPlace(), at: view.at, stay: (low ? 10.5 : 8) + chance() * 3, touched: -9, was: [v.az, v.pol, v.zoom, v.px, v.pz].join()}; return; }
+  const scene = (lead = 0) => ({lead, ...(high && story.when >= lead - 3 ? {aim: Math.max(6.5, Math.min(9, story.when + 2 - lead)), max: 20, near: 1.8, grow: [1, 1.15], show: story.spots} : upNow.level === 'low' ? {aim: 13, near: .4, grow: [1.5, 2.2]} : {aim: 9.5})});
+  if (fly) flyToScene(scene); else chooseScene(scene());
 }
 // a place is worth showing while something moves there; the peaceful ones always are
 const PEACEFUL = ['The Lake', 'The Fox'];
-function busy(v, lead) {
+const lasting = q => setsOff(paths.get(q), 12);
+function sameAs(v) { const o = views.overview, was = {...o}; v.set(); const {p, l} = spotOf(o); Object.assign(o, was); probe.copy(camera, false); probe.position.copy(p); probe.lookAt(l); probe.updateMatrixWorld(); return freshness(marks(), probe) < ALIKE; }   // nearly the picture that is there now
+function busy(v) {
   if (PEACEFUL.includes(v.label)) return true;
-  const o = views.overview, was = {...o}; v.set(); const at = sp2.set(target.x + o.px, lookY({...o, pol: Math.min(o.pol, 1.5)}), target.z + o.pz).clone(); probe.copy(camera, false); lookFrom(probe, at, o.az, o.pol, baseR * o.zoom); Object.assign(o, was);
+  const o = views.overview, was = {...o}; v.set(); const at = sp2.set(target.x + o.px, lookY({...o, pol: Math.min(o.pol, 1.5)}), target.z + o.pz).clone(), lead = filmed() ? 0 : flightTime(here(), spotOf(o)); probe.copy(camera, false); lookFrom(probe, at, o.az, o.pol, baseR * o.zoom); Object.assign(o, was);
   const a = action(probe, 7, v.at ? undefined : 999, lead); return a.first <= 1 && a.share >= .5;   // a train may stand at the platform for a moment
 }
