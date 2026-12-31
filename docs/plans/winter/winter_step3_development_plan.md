@@ -4,7 +4,7 @@ Debug mode: disabled
 Effort study: railspike-effort / v3-toy-trains/winter; [ledger](../effort_ledger/winter.md)
 Extended estimates: enabled
 
-Status: Step 3 written 2026-12-31; awaiting approval
+Status: Step 3 written 2026-12-31; approved 2026-12-31 by Ilya ("approved step 3")
 
 **Cycle estimate: 1.15**
 
