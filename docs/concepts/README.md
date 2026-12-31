@@ -1,6 +1,6 @@
 # Concepts
 
-What the parts of the train set do and why. Entries are added as Railspike cycles touch them, so this list is not complete. All the code is in `index.html`; the names in brackets are what to search for.
+What the parts of the train set do and why. Entries are added as Railspike cycles touch them, so this list is not complete. The code is in the `js/` folder, and [js/README.md](../../js/README.md) says which file holds what; the names in brackets are what to search for there.
 
 ## Repeatable runs
 
@@ -124,3 +124,12 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 - The turn-back: a straight across the balloon's neck. Only the works train takes it by itself. It leads from the front leg to the back leg, so the works train tends the balloon and every depot road in one visit before it goes back over the bridge.
 - One train at a time: everything past the bridge is one block. A parked train does not hold it.
 - Source: `LAYOUT.depot`, `depotRoads`, `dsw`, `freeRoad`, `roadFree`, `blockIds`, `D.shed`, `stops`, `chargeRoad`; the `loop` link; `serviceWant` for the works train's choices.
+
+## Where the code is
+
+- Purpose: each part of the train set can be found and read without the rest.
+- How it works: `index.html` holds the page and the styles and loads the files in `js/` in a fixed order. The files share their names, as the sections of the single script did; nothing is imported. A file that does not arrive leaves the loading line on the screen, with the 3D library's message (`partMissing`).
+- The order is part of the behavior: a file uses, while it loads, what earlier files made, and scenery takes its places in the order the code runs.
+- Not yet: the files do not say what they need from each other, and many lines hold several statements. Both are later work.
+- Checking a move: `python3 tools/joined.py <commit>` lists every line that differs from that commit; `python3 tools/stills.py` compares pictures of fixed moments; `python3 tools/hour.py` compares the runs.
+- Source: [js/README.md](../../js/README.md), the map; the `<script>` lines at the end of `index.html`.

@@ -125,7 +125,7 @@ if __name__ == '__main__':
     ap.add_argument('--start-over', action='store_true', help='then press Start over and play the same minutes again')
     ap.add_argument('--speed', type=int, default=None, help='km/h on the speed slider'); ap.add_argument('--park', action='store_true', help='press Park all first')
     ap.add_argument('--no-stops', action='store_true', help='untick Stops'); ap.add_argument('--no-auto', action='store_true', help='untick the automatic dispatcher')
-    ap.add_argument('--off', help='parts of the first day to turn off, with commas between: the names in DAY in index.html')
+    ap.add_argument('--off', help='parts of the first day to turn off, with commas between: the names in DAY in js/layout.js')
     ap.add_argument('--day', action='store_true', help='fail if a turning point of the first day is missing (give it 64 minutes)')
     ap.add_argument('--layout', help='open with this kept layout (a file written by --keep)'); ap.add_argument('--keep', help='write the kept layout here at the end')
     ap.add_argument('--compare', help='an earlier file to compare with'); ap.add_argument('--chrome', default=None, help='path to Chrome, if Playwright has no browser of its own')
