@@ -34,7 +34,7 @@ What you can do:
 
 ## Running it
 
-Open `index.html` in a browser. It works straight from the file, or from any static web server. It needs WebGL. The Archivo font loads from Google Fonts when online and falls back to the system font offline.
+Open `index.html` in a browser. It works straight from the file, or from any static web server. It needs WebGL. It asks no other site for anything: all text is in the device's own font.
 
 ## As a v3 toy pack
 

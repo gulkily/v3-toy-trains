@@ -1,6 +1,6 @@
 Cycle: system_font; Mode: one-shot; Record/index: [this record](./system_font_one_shot.md) · [plans index](../README.md)
 Debug mode: disabled
-Status: plan written 2026-12-30 on `fix/system_font`; next permitted action: build
+Status: built 2026-12-30 on `fix/system_font`; next permitted action: Ilya reviews and merges
 
 ## Original request
 
@@ -45,4 +45,34 @@ Concepts touched: none. The README's line on the font is corrected.
 - Pictures of the panels at 1280 by 800 and 390 by 844, before and after, looked at for wrapped or cut text. This machine's system font is not Windows' or the iPhone's, so Ilya's own look still counts.
 - Recovery: revert the one commit.
 
-Starting revision: `039b7bd` on `main`.
+Starting revision: `039b7bd` on `main`. Planning commit: `2631a89`.
+
+## Dated execution history
+
+2026-12-30:
+
+- Built as planned in `index.html`: the two Google Fonts lines are gone, and `Archivo` is out of all 14 font lists (6 style rules, 8 lines that letter signs, plaques and the signal box map). The design note at the top of the styles now names the device's own font.
+- README: the line on the font now says the page asks no other site for anything.
+- No change to the plan.
+
+## Verification
+
+All in Chrome on this machine, without a graphics card.
+
+| Check | Before (`main`) | After |
+| --- | --- | --- |
+| Requests to other sites while loading | 2 (`fonts.googleapis.com`, `fonts.gstatic.com`) | 0 |
+| Still after 4 seconds, online, twice | changes with the font's arrival | the same file both times, `570a9efe2a17`, which is what `main` gives with the web font blocked |
+| 5 minutes at 1280 by 800 | fingerprint `d3e297ec4ad5` | identical run |
+| 5 minutes at 390 by 844, uneven frames | fingerprint `a85bcfe00fe4` | identical run |
+| Page errors | none | none |
+
+Panels, before on the left or top, after on the right or bottom: [phone](./system_font_phone.png), [computer](./system_font_computer.png). No label wraps or is cut that wasn't before.
+
+Not checked: Windows, the iPhone, Firefox and Safari, whose system fonts differ from this machine's. `./v3 toys check` was not run; it should now list no other site for this toy.
+
+Found, not changed: in the signal box, the row name "Lake line" is cut to "Lake lin" at phone and computer size, before and after.
+
+## Outcome
+
+Delivered: the train set asks no other site for anything, and all its text, signs included, is in the device's own font.

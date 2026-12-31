@@ -2,7 +2,7 @@
 
 Railspike cycles for the Ringhallow train set, newest first.
 
-- [system_font](./system_font/system_font_one_shot.md): no web font; all text in the device's own font. One-shot, 2026-12-30; in progress on `fix/system_font`.
+- [system_font](./system_font/system_font_one_shot.md): no web font; all text in the device's own font. One-shot, 2026-12-30; awaiting merge.
 - [split_files](./split_files/split_files_step1_solution_assessment.md): the code split into several files, with nothing a visitor sees changed. Step 1 approved 2026-12-30 (Option A, plain script files). [Step 2](./split_files/split_files_step2_feature_description.md) approved 2026-12-30. [Step 3](./split_files/split_files_step3_development_plan.md) written 2026-12-30; awaiting approval.
 - [hour_plot](./hour_plot/hour_plot_step1_solution_assessment.md): give the first hour a plot. Step 1 approved 2026-12-30 (Option B, the works train's day). [Step 2](./hour_plot/hour_plot_step2_feature_description.md) approved 2026-12-30. [Step 3](./hour_plot/hour_plot_step3_development_plan.md) approved 2026-12-30. [Step 4](./hour_plot/hour_plot_step4_implementation_summary.md) built 2026-12-30 on `claude/project-thread-sg3zjh`.
 - [drag_release](./drag_release/drag_release_one_shot.md): a view that is let go stays where it is, with no jolt to the side; the view from under the tables is off for now. One-shot, 2026-12-30; awaiting merge.
