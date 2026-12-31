@@ -44,7 +44,7 @@ function placeCamera(dt = 0) {
     if (blend.way) { blend.way.getPointAt(k, camera.position); camera.position.addScaledVector(h2.subVectors(desP, blend.end), k);
       if (camera.position.z < 14) camera.position.y = (k < .5 ? blend.p.y : desP.y) < -.4 ? Math.min(-1.2, camera.position.y) : Math.max(.8, camera.position.y); }   // stay clear of the tabletops until past the edge
     camera.position.y = Math.max(-6.9, camera.position.y);
-    curLook.lerpVectors(blend.l, desL, k);
+    if (blend.slow) { const to = {p: desP, l: desL}; if (blend.lift == null) blend.lift = clearLift(blend, to); onWay(blend, to, blend.lift, k, camera.position, curLook); } else curLook.lerpVectors(blend.l, desL, k);
     if (blend.t >= 1) blend = null;
   } else { camera.position.copy(desP); curLook.copy(desL); }
   camera.lookAt(curLook);
