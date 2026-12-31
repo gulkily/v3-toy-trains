@@ -30,7 +30,7 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 ## Track wear
 
 - Purpose: give the Service train a reason to work, slow the passenger trains where it hasn't been, and show where trains have been.
-- How it works: each half-unit of track gets dirtier with time and with every train. The Service train cleans what it runs over. The ballast is dark where worn and light where clean. A passenger train drops to half speed on track more than 85% worn, until it is better than 70% (`ROUGH`); not while everyone is heading home, and never the works train or the pickup.
+- How it works: each half-unit of track gets dirtier with time and with every train. The Service train cleans what it runs over. The ballast is dark where worn and light where clean. A passenger train drops to half speed on track more than 90% worn, until it is better than 70% (`ROUGH`); not while everyone is heading home, and never the works train or the pickup.
 - Source: `WEAR_BIN`, `wearOf`, `binOf`, `stepWear`, `paintWear`; `tr.rough`, `paceOf` in `drive`.
 
 ## Meadows
@@ -65,16 +65,20 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 ## Signals and right of way
 
 - Purpose: trains wait where a signal says so, and two of them never block each other for good.
-- How it works: each signal looks a block ahead along the route its switches are set for, a few times a second, and also in the very step a nose passes a post or the pickup joins or leaves the rails. Every train, and the pickup on a lap, stops with its nose `RED_STOP` before a red one.
+- How it works: a block runs from one signal to the next, along the route its switches are set for (`blockOf`). Red: something is in the block, or has the right to go there. Yellow: the next signal is red. Green: two blocks are clear. The lamps are worked out a few times a second, and also in the very step a nose passes a post or the pickup joins or leaves the rails.
+- Reserving: just before it would have to brake for a signal, a train asks for the block behind it (`reserve`). It gets the block if nothing is in it and nobody else holds track in it, and keeps it until its nose is past the next signal (`holds`, then `inside`). Every other signal into the same track is red for that time. So a signal does not turn red in front of a train that has its block. Some signals stand closer together than a fast train can stop in, so a train looks at every signal within its braking distance (`lights`) and asks for as many blocks as it needs. It asks only when the switches in the block are set its way (`turns`); a switch turned later makes it ask again. A train standing at a station, or for another train, gives its blocks up.
+- Two lines can lead up to the same signal. While one train is about to run up to it, another isn't let past it from the other line (`crosses`), because its cars would be over the end of the first one's block.
+- Where two lines run over the same rails, one signal is for both (`also`). That is how a train leaving the depot obeys the signal just before the join. By some signals near a join, a train waits a little back from the post (`back`), clear of the other line.
+- Every train, and the pickup on a lap, stops with its nose `RED_STOP` before a red signal, or before that waiting place (`facing`).
 - Everything is measured from the nose (`noseHalf`): where a vehicle stops, when it counts as past a signal, and which signals it looks for. A vehicle never obeys a signal its own nose has passed; if only one of the three moved, a standing train could hold itself at its own signal for good.
-- The pickup on a level crossing holds the signal from the crossing itself, from its first step there until its rear bumper is well past the planks.
-- If a signal turns red too late to stop for (more than twice the usual braking), that one is passed.
+- The pickup has the right to a level crossing from the moment it decides to go until its rear bumper is well past the planks (`T.crossing`). It waits at the road while a train holds that track (`heldOver`).
+- If a signal turns red too late to stop for (more than twice the usual braking), that one is passed. In a long run this should never happen; it is there for a visitor who turns a switch in front of a train.
 - Where a line joins a loop, the train on the line waits at `hold`, clear of the loop. It goes when nothing on the loop is about to arrive and there is room to get clear of the join.
 - Trains also keep `SAFE_GAP` apart whatever the signals show.
-- The lamps are part of the kept layout, because the trains obey them.
-- After changing any of this, run many simulated hours: a mistake here shows up as a jam, not as an error. `tools/hour.py` lists signal faults, and `tools/selfhold.py` checks that no train holds itself.
+- The lamps and what each vehicle holds are part of the kept layout, because the trains obey them. A layout kept before there were blocks to hold gives each vehicle the block it stands in.
+- After changing any of this, run many simulated hours: a mistake here shows up as a jam, not as an error. `tools/hour.py` lists signal faults and counts red signals passed and untrue lamps from where things are, and `tools/selfhold.py` checks that no train holds itself.
 - What may come next is in `docs/plans/signal_blocks_checklist.md`.
-- Source: `trainAhead`, `aheadOf`, `updateSignals`, `nosePast`, `noseHalf`, `blockAhead` (`tr.red`), `tooLate`, `comingAt`, `drive`, `stepRail`, `railTruck`.
+- Source: `blockOf`, `blocks`, `taken`, `reserve`, `facing`, `updateSignals`, `nosePast`, `noseHalf`, `blockAhead` (`tr.red`), `tooLate`, `comingAt`, `drive`, `stepRail`, `railTruck`.
 
 ## Follow scenes
 
@@ -123,7 +127,7 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 - Purpose: where the trains start, park and rest.
 - How it works: the lead leaves the balloon's back leg, a ladder on the back edge opens three roads, they run straight through the shed on the far edge, and a ladder on the front edge closes them before the lead rejoins the front leg. Each road is one route from the Depot switch to the rejoin, so one switch sends a train in and it takes its home road, or the first free one. Red's home is road 1 (nearest the balloon), Service's road 2, Green's road 3 with the charger. Each train stops near the end it leaves by, wholly under the roof.
 - The turn-back: a straight across the balloon's neck. Only the works train takes it by itself. It leads from the front leg to the back leg, so the works train tends the balloon and every depot road in one visit before it goes back over the bridge.
-- One train at a time: everything past the bridge is one block. A parked train does not hold it.
+- One train at a time: everything past the bridge is one block for the dispatcher. A parked train does not hold it. For the signals, the block before the Depot switch ends a little way into the depot road (`IN_DEPOT`), so a train standing there does not keep the entrance red.
 - Source: `LAYOUT.depot`, `depotRoads`, `dsw`, `freeRoad`, `roadFree`, `blockIds`, `D.shed`, `stops`, `chargeRoad`; the `loop` link; `serviceWant` for the works train's choices.
 
 ## Where the code is

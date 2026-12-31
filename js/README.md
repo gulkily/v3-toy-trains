@@ -14,7 +14,7 @@ The train set's code, in 19 plain script files. `index.html` holds the page and 
 | `running.js` | How the trains run: station stops, the first day, the pickup arm, driving, track wear and signal posts. | `endDay`, `stepDay`, `nextStop`, `connection`, `depart`, `comingAt`, `setArm`, `armPlan` … |
 | `nature.js` | Lineside verges and homes for the town's animals. | `castSeed`, `flySeeds` |
 | `homes.js` | Homes for the town's people. |  |
-| `signals.js` | What the signals show: the track ahead of a post, and the lamps. | `trainAhead`, `aheadOf`, `updateSignals`, `showAspect`, `nosePast` |
+| `signals.js` | What the signals show: the block of each light, who holds it, and the lamps. | `blockOf`, `blocks`, `taken`, `reserve`, `facing`, `updateSignals`, `showAspect`, `nosePast` |
 | `pickup.js` | The hi-rail pickup. | `stepTruck` |
 | `cabs.js` | Cab interiors and smoke. | `updateCab` |
 | `flowers.js` | Wildflowers that spread by themselves. | `spotsNear`, `showPart`, `dropPart`, `plantOn`, `pullUp`, `drawFlower`, `dropSeeds`, `tendFlowers` … |

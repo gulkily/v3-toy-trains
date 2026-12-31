@@ -4,9 +4,11 @@ Debug mode: disabled
 Effort study: railspike-effort / v3-toy-trains/true_blocks; [ledger](../effort_ledger/true_blocks.md)
 Extended estimates: enabled
 
-Status: Step 4 under way, 2026-12-31, on `claude/project-thread-s31ko2`
+Status: Step 4 complete, 2026-12-31, on `claude/project-thread-s31ko2`; waiting for Ilya's review and merge
 
 **Cycle estimate: 0.80** (Step 3 value, reaffirmed at entry)
+
+**Cycle retrospective: 0.95**
 
 Planning commits checked: `234db54`, `8dbb7ad` and `a0027ac` record the approvals of Steps 1, 2 and 3.
 
@@ -115,5 +117,31 @@ Runs use the page script inside `tools/hour.py`, driven from Node's Playwright, 
   - A visitor who turns a switch by hand in front of a train can still make it pass a red light. It was not tested.
   - Retrospective well above the estimate: the long runs were expected to confirm, and found six gaps instead.
   - How a train drives does not depend on the seed. One speed and setting is one sequence of meetings, so runs at more speeds are worth more than longer runs at one.
+
+## Stage 6 - Documents and pull request
+
+**Original estimate: 0.08**
+
+**Retrospective stage work: 0.08**
+
+- Changes:
+  - `docs/concepts/README.md`: Signals and right of way is rewritten for blocks and reserving. Track wear and The depot follow the code.
+  - `README.md`, `js/README.md`, the signal blocks checklist, the ledger and the plans index.
+  - `main` as of `44ebb18` is merged in. It brings Watch's slow flights (PR 43) and the track audit plans.
+- Verification: after the merge, `./v3 toys check`, one hour at 45 km/h, plan links and a read of the whole diff. Results are in the closing checks.
+
+## Closing checks
+
+- Passed, after the merge: 62 minutes at 45 km/h. No red light passed, no untrue light, and the same times of the day as in Stage 5. Watch shows every turning point.
+- Passed, after the merge: the self-hold test.
+- Passed: `./v3 toys check` says ok, 1,226 KB.
+- Passed: links in the changed documents, `git diff --check`, and no name of a removed function left in `js/`, `tools/` or the concepts.
+- Success criteria of Step 2: all five met in simulated runs (Stage 5). The three known late reds at joins, and the reds at the depot, are gone.
+
+## Study closeout
+
+- Cycle retrospective scope: **0.95**, against 0.80 at Step 3. The signal rules needed more parts than the trial showed. Stage 5 carried most of the difference. One rater, Claude, who had seen the earlier scores.
+- Maintainer judgment of a comfortable fit: pending.
+- Not checked: a real screen or phone, `python3 tools/hour.py` itself (its Python Playwright is not in this environment), and a switch turned by hand in front of a train.
 
 *— Claude · 2026-12-31 UTC · Model: claude-opus-5-6*
