@@ -202,10 +202,10 @@ function trainAheadPath(tr, n) {
 const noseHalf = o => o.isTruck ? .42 : CAR_LEN / 2;   // from a vehicle's place on its track to its nose
 const railTruck = {on: false, at: null, proxy: null, both: null}, railUsers = () => railTruck.on ? railTruck.both : trains;
 function blockAhead(tr, dist) {
-  let seg = segs[tr.T.seg], s = tr.T.s; tr.red = Infinity;
+  let seg = segs[tr.T.seg], s = tr.T.s; tr.red = Infinity; tr.nextLight = null;
   for (let d = .5; d <= dist; d += .5) {
     let ns = s + .5;
-    if (tr.red === Infinity) for (const g of signals) if (g.seg === seg.id && g.aspect === 2) { const q = g.s + (seg.loop && g.s < s ? seg.len : 0); if (q >= s && q < ns) { const far = d - .5 + q - s - noseHalf(tr); if (far >= 0) tr.red = Math.min(tr.red, far); } }   // from the nose; a signal the nose has passed is no longer this train's to obey
+    if (!tr.nextLight) for (const [at, g] of lightsOn[seg.id] || []) { const q = at + (seg.loop && at < s ? seg.len : 0), far = d - .5 + q - s - noseHalf(tr); if (q >= s && q < ns && far >= 0 && (!tr.nextLight || far < tr.lightAt)) tr.red = facing(tr, g, far, DEC); }   // from the nose; a signal the nose has passed is no longer this train's to obey
     for (const l of links) {
       if (l.from !== seg.id || l.road > 1) continue;
       let j = l.sFrom; if (seg.loop && j < s) j += seg.len;

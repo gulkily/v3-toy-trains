@@ -27,22 +27,25 @@ INIT = """
   let now = 0, cb = null, j = 12345; performance.now = () => now; Date.now = () => 1700000000000 + now; window.requestAnimationFrame = f => { cb = f; return 1; };
   let even = false;   // even frames at the end of each minute, so every run stops on the same step
   const gap = () => { if (!o.uneven || even) return 1000 / 60; j = Math.imul(j, 1103515245) + 12345 >>> 0; const r = j / 4294967296; return r < .05 ? 33 + r * 300 : r < .1 ? 4 : 13 + r * 8; };   // frames as a real screen gives them
-  let sceneAt = null; const status = {}, arm = {}, up = {}, since = {}, before = {}; let passed = 0, lampsWere = '', map = null, posts = null; const lights = {passed: 0, early: 0, green: 0}, along = {};
+  let sceneAt = null; const status = {}, arm = {}, up = {}, since = {}, before = {}; let passed = 0, lampsWere = '', map = null, posts = null; const lights = {passed: 0, early: 0, green: 0}, along = {}, redSince = {};
   // the lights are judged from the track plan and where the cars are, not from the page's own answer. A nose passes a light when it crosses the
   // light's spot on the rails going the light's way, whichever line it is counted on: a train leaving the depot runs over the balloon's rails
   const spot = (seg, s) => { const P = map.points[seg], len = p0.tracks[seg][0], x = (p0.tracks[seg][1] ? ((s %% len) + len) %% len : Math.max(0, Math.min(len, s))) * 4, i = Math.min(P.length - 2, Math.floor(x)), f = x - i; const [a, b] = [P[i], P[i + 1]]; const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, (b[0] - a[0]) / d, (b[1] - a[1]) / d]; };
-  let p0 = null;
-  const block = (p, i) => { let [seg, s] = p.posts[i]; const pts = []; for (let d = 0; d < 70; d += .25) { const [len, loop] = p.tracks[seg]; let ns = s + .25, to = null;   // from a light to the next one, the way the switches are set
+  let p0 = null, lightsOn = null;
+  const findLights = p => { lightsOn = {}; for (const seg in map.points) { lightsOn[seg] = []; posts.forEach((g, i) => { let at = 9, best = 0; const n = map.points[seg].length; for (let k = 0; k < n; k++) { const q = map.points[seg][k], d = Math.hypot(q[0] - g[0], q[1] - g[1]); if (d < at) { at = d; best = k; } }
+      if (seg === p.posts[i][0]) lightsOn[seg].push([p.posts[i][1], i]); else if (at < .3) { const q = spot(seg, best / 4); if (q[2] * g[2] + q[3] * g[3] > .7) lightsOn[seg].push([best / 4, i]); } }); } };   // which lights stand by each line's rails: where two lines meet, a light can be by both
+  const block = (p, i, line) => { let [seg, s] = line === p.posts[i][0] ? p.posts[i] : [line, lightsOn[line].find(q => q[1] === i)[0]]; const pts = []; for (let d = 0; d < 70; d += .25) { const [len, loop] = p.tracks[seg]; let ns = s + .25, to = null;   // from a light to the next one, the way the switches are set
       for (const [id, from, at, sw] of map.links) { if (from !== seg || !p.across[sw]) continue; let j = at; if (loop && j < s) j += len; if (j >= s && j < ns) { to = id; ns -= j; break; } }
-      if (!to) { const n = p.posts.findIndex((q, k) => k !== i && q[0] === seg && (q[1] > s && q[1] <= ns || loop && q[1] + len > s && q[1] + len <= ns)); if (n >= 0) return {pts, next: n}; if (loop) ns %%= len; else if (ns >= len) { to = map.to[seg][0]; ns = map.to[seg][1] + ns - len; } }
+      if (!to) { const n = lightsOn[seg].find(([x, k]) => k !== i && (x > s && x <= ns || loop && x + len > s && x + len <= ns)); if (n) return {pts, next: n[1]}; if (loop) ns %%= len; else if (ns >= len) { to = map.to[seg][0]; ns = map.to[seg][1] + ns - len; } }
       if (to) { if (to.startsWith('depot')) return {pts, next: -1}; seg = to; ns %%= p.tracks[to][1] ? p.tracks[to][0] : Infinity; } s = ns; pts.push(spot(seg, s)); }
     return {pts, next: -1}; };
-  const meet = (p, v, faults, t) => { if (!map) { map = window.trainMap(); } p0 = p; posts = posts || p.posts.map(q => spot(q[0], q[1])); const n = spot(v.seg, v.s + v.half);
+  const meet = (p, v, faults, t) => { if (!map) { map = window.trainMap(); } p0 = p; if (!posts) { posts = p.posts.map(q => spot(q[0], q[1])); findLights(p); } const n = spot(v.seg, v.s + v.half);
     if (!p.tracks[v.seg][1] && v.s + v.half > p.tracks[v.seg][0]) { const o = map.to[v.seg]; const q = spot(o[0], o[1] + v.s + v.half - p.tracks[v.seg][0]); n.splice(0, 4, ...q); }
     posts.forEach((g, i) => { const k = v.name + i, dx = n[0] - g[0], dz = n[1] - g[1], a = dx * g[2] + dz * g[3], was = along[k]; along[k] = Math.hypot(dx, dz) < 1.2 && Math.abs(dx * g[3] - dz * g[2]) < .3 && n[2] * g[2] + n[3] * g[3] > .7 ? a : null;
       if (was == null || was >= 0 || along[k] === null || a < 0) return; lights.passed++; const lamp = lampsWere[i], where = v.name + ' at ' + p.posts[i][0] + ' ' + p.posts[i][1].toFixed(1);
+      if (lamp === '2' && t - redSince[i] < .05) return;   // the train itself turned it red, a step before the rails say that its nose is past
       if (lamp === '2') { passed++; faults.push([t, 'a red light passed', where]); return; }
-      const b = block(p, i), taken = p.vehicles.some(o => o.name !== v.name && o.cars.some(c => b.pts.some(q => Math.hypot(q[0] - c[0], q[1] - c[1]) < .6)));
+      const b = block(p, i, lightsOn[v.seg].some(q => q[1] === i) ? v.seg : p.posts[i][0]), taken = p.vehicles.some(o => o.name !== v.name && o.cars.some(c => b.pts.some(q => Math.hypot(q[0] - c[0], q[1] - c[1]) < .6)));
       if (taken) { lights.early++; faults.push([t, 'yellow or green with something before the next light', where]); } else if (lamp === '0' && lampsWere[b.next] === '2') { lights.green++; faults.push([t, 'green with the next light red', where]); } }); };
   // faults are read from where things are, not from the page's own flags. Each is written down once, when it begins
   const check = (p, faults) => { const t = +p.clock.toFixed(2), rise = (key, on, what, who) => { if (on && !up[key]) faults.push([t, what, who]); up[key] = on; };
@@ -57,9 +60,9 @@ INIT = """
       rise('past:' + v.name, waits && inside.some(i => red(i) && gap(v, i) < -.01), 'standing at a red signal with the nose past the post', v.name);
       rise('late:' + v.name, inside.some(i => !red(i)), 'nose past a post whose lamp is not red', v.name);
       const k = 'wait:' + v.name; if (!(still && /^waiting/.test(v.status))) since[k] = t;
-      const h = 'held:' + v.name; if (!(waits && !mine.some(i => red(i) && gap(v, i) >= 0 && gap(v, i) < 1.5))) since[h] = t;   // waiting at a red signal with no red post just ahead of its nose
+      const h = 'held:' + v.name; if (!(waits && !mine.some(i => red(i) && gap(v, i) >= 0 && gap(v, i) < 5))) since[h] = t;   // waiting at a red signal with no red post ahead of its nose (by a join it waits a few units back)
       rise(h, t - since[h] > 60, 'held over 60 s at a signal its nose has passed', v.name);
-      rise('stuck:' + v.name, t - since[k] > 600, 'waiting over 600 s', v.name + ': ' + v.status); }   /* with the dispatcher off, trains queue for six minutes behind the electric train on a flat battery: slow, not a jam */ lampsWere = p.lamps; };
+      rise('stuck:' + v.name, t - since[k] > 600, 'waiting over 600 s', v.name + ': ' + v.status); }   /* with the dispatcher off, trains queue for six minutes behind the electric train on a flat battery: slow, not a jam */ [...p.lamps].forEach((a, i) => { if (a !== '2') redSince[i] = Infinity; else if (!(redSince[i] <= t)) redSince[i] = t; }); lampsWere = p.lamps; };
   let wasRough = [], wasRest = false, wasPark = null, wasHome = null;
   const turn = (p, turns) => { const t = +p.clock.toFixed(2), rest = p.vehicles.some(v => v.status === 'resting in the depot');   // the turning points of the day
     for (const n of p.rough) if (!wasRough.includes(n)) turns.push([t, 'slow', n]); for (const n of wasRough) if (!p.rough.includes(n)) turns.push([t, 'full speed', n]); wasRough = p.rough;

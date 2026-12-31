@@ -84,7 +84,7 @@ function stepAll(dt, now) {   // not "step": the pickup has a step of its own
     afterDrive(dt);
     stepTruck(dt);
     stepDay();
-    for (const tr of trains) nosePast(tr, tr.T); nosePast(railTruck.proxy, truck.railAt);
+    for (const o of railTruck.both) nosePast(o);
     for (const tr of trains) {
       if (tr.panto) {   // electric under the wire on the inner loop, diesel everywhere else; drive() says where the arm should be, and it moves only on a standing train
         if (tr.vel === 0) { tr.pk += Math.max(-dt * .8, Math.min(dt * .8, tr.elec - tr.pk)); if (Math.abs(tr.elec - tr.pk) < 1e-9) tr.pk = tr.elec; }

@@ -173,7 +173,8 @@ railTruck.both = [...trains, railTruck.proxy];
     const room = Math.max(0, sg.len - m.s);
     let want = Math.min(cruise, Math.sqrt(2 * TDEC * room)), msg = 'lap of ' + name;
     T.railAt = {seg: m.seg, s: (m.s0 + m.s) % sg.len};
-    for (const g of signals) if (g.seg === m.seg && g.aspect === 2) { const q = wrap((g.s - T.railAt.s) / sg.len) * sg.len - noseHalf(railTruck.proxy) - RED_STOP; if (q >= -RED_STOP && q < 12 && !tooLate(T.vel, q, TDEC)) { const w = Math.sqrt(2 * TDEC * Math.max(0, q)); if (w < want) { want = w; if (want < cruise * .7) msg = 'waiting at a red signal'; } } }
+    { const P = railTruck.proxy; let g = null, far = Infinity; for (const [s, k] of lightsOn[m.seg]) { const q = wrap((s - T.railAt.s) / sg.len) * sg.len - noseHalf(P); if (q >= 0 && q < far) { far = q; g = k; } }
+      const q = facing(P, g, far, TDEC) - RED_STOP; if (q < 12 && !tooLate(T.vel, q, TDEC)) { const w = Math.sqrt(2 * TDEC * Math.max(0, q)); if (w < want) { want = w; if (want < cruise * .7) msg = 'waiting at a red signal'; } } }
     if (blk) { want = Math.min(want, Math.sqrt(2 * TDEC * Math.max(0, blk.d - SAFE_GAP))); if (want < cruise * .7) msg = 'waiting for ' + blk.tr.name; }
     T.vel = want > T.vel ? Math.min(want, T.vel + TACC * dt) : want;
     const ds = Math.min(T.vel * dt, room); m.s += ds; spin(ds);

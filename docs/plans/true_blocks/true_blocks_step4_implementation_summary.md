@@ -47,4 +47,28 @@ Runs use the page script inside `tools/hour.py`, driven from Node's Playwright, 
 - Notes:
   - Service rests once in this hour, not three times. The day's times are looked at when the rules are complete, in Stage 5.
 
+## Stage 3 - Reserving the track, joins and the depot exit
+
+**Original estimate: 0.20**
+
+**Retrospective stage work: 0.25**
+
+- Changes:
+  - `js/signals.js`: `reserve` gives a vehicle the block behind its next light just before it would have to brake. Other lights into the same track turn red. `facing` says how far on a vehicle must be able to stop. `nosePast` moves a vehicle from the block it held into it.
+  - `js/signals.js`: four lights stand where two lines run over the same rails, so they are for both lines (`also`): `outer` 21 and 57, `east` 26.05 and 66.19. A fifth, `inner` 30, stands just past the Front switch and is for both ways out of it.
+  - Five lights have a waiting place clear of the join (`back`), 0.7 to 2.4 before the post, worked out from the shape of the track.
+  - `js/switcher.js` and `js/pickup.js`: trains and the pickup obey through `facing`. A train standing at a station gives its reservation up.
+  - `tools/hour.py`: knows lights that are by two lines, and ignores a light the train itself turned red one step earlier. `tools/selfhold.py`: picks a light on the train's own line.
+- Verification:
+  - Passed: three hours each at 45 and 70 km/h. No red light passed, no untrue light, no jam, no other fault.
+  - Passed: one hour each with `Park all`, `Stops` off and `AI` off. The same.
+  - Three hours at 100 km/h: no jam, no untrue light, 2 red lights passed (6,475 s and 9,999 s). Both are the pickup at a crossing, which is Stage 4.
+  - Passed: Red waits at the depot light at 20 s, clear of the join, until Green has gone. Looked at in a picture.
+  - Passed: the self-hold test. Red leaves after 2 s.
+  - Not shown: pictures of the waiting places at `outer` 21, `outer` 39 and `east` 26.05. No train had to wait there in the first 57 minutes. The two that were used look right.
+- Notes:
+  - The trial missed one thing. Trains from the lake and off the Front line pass `outer` 21 and 57 on their way in, and those lights were red for them. The new count found it: 33 in an hour. That is why lights can now be for two lines.
+  - The plan expected waits of up to 3.5 units before the post. The shape of the track needs 2.4, plus the usual 0.3.
+  - Retrospective above the estimate because of the lights by two lines.
+
 *— Claude · 2026-12-31 UTC · Model: claude-opus-5-6*
