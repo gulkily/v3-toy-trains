@@ -245,11 +245,12 @@ const STONE_TEXT = ['Found at second 1798231623, beside the bend the inner line 
   scene.add(g); keepOut.push([x, z, 1.6]);
 }
 // the lake on the lake table: a pale shore, deep water, reeds round the edge, a jetty with a rowboat, and a pair of ducks
+let lakeWater = null;
 { const {x, z, rx, rz} = LAYOUT.lake;
   const shore = new THREE.Mesh(new THREE.CircleGeometry(1, 56), mat(0xc9b78a, {roughness:1}));
   shore.rotation.x = -Math.PI/2; shore.scale.set(rx + .5, rz + .5, 1); shore.position.set(x, .01, z); shore.receiveShadow = true; scene.add(shore);
   const water = new THREE.Mesh(new THREE.CircleGeometry(1, 56), new THREE.MeshStandardMaterial({color:0x2f6f9a, roughness:.12, metalness:.25}));
-  water.rotation.x = -Math.PI/2; water.scale.set(rx, rz, 1); water.position.set(x, .025, z); water.receiveShadow = true; scene.add(water);
+  water.rotation.x = -Math.PI/2; water.scale.set(rx, rz, 1); water.position.set(x, .025, z); water.receiveShadow = true; scene.add(water); lakeWater = water;
   const reedM = mat(0x5f7a34);
   for (let i = 0; i < 80; i++) {
     const a = rnd() * Math.PI * 2; if (a > 1.2 && a < 1.9) continue;   // keep the jetty's side clear

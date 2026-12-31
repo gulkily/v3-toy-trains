@@ -214,5 +214,5 @@ const stepFox = (() => {
     look += (want - look) * Math.min(1, dt * 4);
     head.rotation.set(0, look, -tilt - .95 * sniff - .5 * low, 'ZYX'); head.position.y = .065 - .07 * sniff - .04 * low - .05 * duck; head.scale.y = 1 - .35 * duck;
     tail.rotation.set(0, Math.sin(clock * 1.7) * .12 * (1 - speed) + Math.sin(stride) * .06 * speed + sit * .9, .28 - .5 * speed * .3 - tilt * 1.25);
-  }, {left: () => Math.max(0, plan[plan.length - 1].from - (clock + T - WAKES) % T)});   // left: seconds until it goes home, 0 while it is in
+  }, {g: fox, left: () => Math.max(0, plan[plan.length - 1].from - (clock + T - WAKES) % T)});   // left: seconds until it goes home, 0 while it is in
 })();

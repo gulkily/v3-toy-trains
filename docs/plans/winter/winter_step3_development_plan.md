@@ -1,4 +1,4 @@
-> **Feature plan:** [Step 1](./winter_step1_solution_assessment.md) · [Step 2](./winter_step2_feature_description.md) · [Step 3](./winter_step3_development_plan.md) · Step 4
+> **Feature plan:** [Step 1](./winter_step1_solution_assessment.md) · [Step 2](./winter_step2_feature_description.md) · [Step 3](./winter_step3_development_plan.md) · [Step 4](./winter_step4_implementation_summary.md)
 
 Debug mode: disabled
 Effort study: railspike-effort / v3-toy-trains/winter; [ledger](../effort_ledger/winter.md)

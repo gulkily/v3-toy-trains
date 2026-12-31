@@ -23,7 +23,7 @@ PAGE = pathlib.Path(__file__).resolve().parent.parent / 'index.html'
 
 # runs in the page before its own script: frame times come from here, not from the clock or the screen
 INIT = """
-(() => { const o = %s; if (o.off) window.trainDay = Object.fromEntries(o.off.map(k => [k, false])); if (o.seed !== null) window.trainSeed = o.seed; window.trainNoDraw = !o.draw; if (o.layout) window.toyState = o.layout;   // a kept layout to open with
+(() => { const o = %s; if (o.winter != null) window.trainWinter = o.winter; if (o.off) window.trainDay = Object.fromEntries(o.off.map(k => [k, false])); if (o.seed !== null) window.trainSeed = o.seed; window.trainNoDraw = !o.draw; if (o.layout) window.toyState = o.layout;   // a kept layout to open with
   let now = 0, cb = null, j = 12345; performance.now = () => now; Date.now = () => 1700000000000 + now; window.requestAnimationFrame = f => { cb = f; return 1; };
   let even = false;   // even frames at the end of each minute, so every run stops on the same step
   const gap = () => { if (!o.uneven || even) return 1000 / 60; j = Math.imul(j, 1103515245) + 12345 >>> 0; const r = j / 4294967296; return r < .05 ? 33 + r * 300 : r < .1 ? 4 : 13 + r * 8; };   // frames as a real screen gives them
@@ -104,10 +104,10 @@ def run(a):
         b = pw.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'], **kind)
         pg = b.new_page(viewport={'width': w, 'height': h}); errors = []
         pg.on('pageerror', lambda e: errors.append(str(e)))
-        pg.add_init_script(INIT % json.dumps({'seed': a.seed, 'uneven': a.uneven, 'draw': a.draw, 'off': a.off.split(',') if a.off else None, 'layout': open(a.layout).read() if a.layout else None}))
+        pg.add_init_script(INIT % json.dumps({'seed': a.seed, 'uneven': a.uneven, 'draw': a.draw, 'winter': a.winter, 'off': a.off.split(',') if a.off else None, 'layout': open(a.layout).read() if a.layout else None}))
         pg.goto(PAGE.as_uri()); pg.wait_for_function('window.trainProbe')
         pg.evaluate('o => window.hourSet(o)', {'speed': a.speed, 'park': a.park, 'noStops': a.no_stops, 'noAuto': a.no_auto})
-        out = {'page': page_print(), 'seed': a.seed, 'size': a.size, 'uneven': a.uneven, 'minutes': a.minutes, 'scenes': [], 'events': [], 'marks': [], 'slips': [], 'faults': [], 'turns': [], 'wear': []}
+        out = {'page': page_print(), 'seed': a.seed, 'winter': a.winter, 'size': a.size, 'uneven': a.uneven, 'minutes': a.minutes, 'scenes': [], 'events': [], 'marks': [], 'slips': [], 'faults': [], 'turns': [], 'wear': []}
         for m in range(a.minutes):
             r = pg.evaluate('s => window.hourRun(s)', 60)
             if r['stuck']: sys.exit('The layout stopped running at minute %d (paused?).' % m)
@@ -152,6 +152,7 @@ if __name__ == '__main__':
     ap.add_argument('--speed', type=int, default=None, help='km/h on the speed slider'); ap.add_argument('--park', action='store_true', help='press Park all first')
     ap.add_argument('--no-stops', action='store_true', help='untick Stops'); ap.add_argument('--no-auto', action='store_true', help='untick the automatic dispatcher')
     ap.add_argument('--off', help='parts of the first day to turn off, with commas between: the names in DAY in js/layout.js')
+    ap.add_argument('--winter', action='store_true', help='play it in winter (otherwise summer, whatever the calendar says)')
     ap.add_argument('--day', action='store_true', help='fail if a turning point of the first day is missing (give it 64 minutes)')
     ap.add_argument('--layout', help='open with this kept layout (a file written by --keep)'); ap.add_argument('--keep', help='write the kept layout here at the end')
     ap.add_argument('--compare', help='an earlier file to compare with'); ap.add_argument('--chrome', default=None, help='path to Chrome, if Playwright has no browser of its own')

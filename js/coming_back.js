@@ -9,7 +9,7 @@ const TRAIN_KEYS = ['vel', 'parked', 'resting', 'skipOdo', 'status', 'parkMsg', 
 const SETTINGS = ['ride', 'mode', 'running', 'speed', 'stops', 'wobble', 'park', 'spot', 'bare'];
 const r2 = x => Math.round(x * 100) / 100;
 function snapshot(now) {
-  return {v: 1, track: TRACK, clock, visited, learned, dirt, ageAcc, gateK, flowers: keepFlowers(now), truck: truck.save(), lamps: [sigT, signals.map(g => g.aspect).join('')], holds: railTruck.both.map(o => [o.inside, ...o.holds].map(h => h && [signals.indexOf(h.g), h.parts])), evening: evening(),
+  return {v: 1, track: TRACK, winter: state.winter, clock, visited, learned, dirt, ageAcc, gateK, flowers: keepFlowers(now), truck: truck.save(), lamps: [sigT, signals.map(g => g.aspect).join('')], holds: railTruck.both.map(o => [o.inside, ...o.holds].map(h => h && [signals.indexOf(h.g), h.parts])), evening: evening(),
     state: Object.fromEntries(SETTINGS.map(k => [k, state[k]])), views: {overview: views.overview, follow: views.follow, cab: views.cab},
     switches: Object.fromEntries(switches.map(l => [l.id, [l.cross, !!l.manual]])),
     trains: trains.map(t => ({...Object.fromEntries(TRAIN_KEYS.map(k => [k, t[k]])), dwell: t.dwell === Infinity ? 'held' : t.dwell, at: stops.indexOf(t.atStop), skipAt: stops.indexOf(t.skip)}))};
@@ -42,8 +42,8 @@ function restore(o) {
 const fresh = JSON.stringify(snapshot());
 // a first visit and Start over begin the same way, with the same seed and from the same kept text, so they play the same hour.
 // The seed comes first: bringing the flowers back already takes choices
-const begin = () => { reseed(); restore(JSON.parse(fresh)); startDay(); opening(); };
-{ const text = loadKept(); if (text) try { const o = JSON.parse(text); if (o.v === 1) restore(o); else begin(); } catch (e) { console.warn('The kept layout could not be used.', e); begin(); } else begin(); }
+const begin = () => { syncSeason(); reseed(); restore(JSON.parse(fresh)); startDay(); opening(); };
+{ const text = loadKept(); if (text) try { const o = JSON.parse(text); if (o.v === 1) { if (window.trainWinter === undefined) state.winter = o.winter ?? null; syncSeason(); restore(o); } else begin(); } catch (e) { console.warn('The kept layout could not be used.', e); begin(); } else begin(); }
 let kept = '';
 const keepNow = now => { const text = JSON.stringify(snapshot(now === true)); if (text !== kept) keep(kept = text); };
 setInterval(keepNow, 1000);

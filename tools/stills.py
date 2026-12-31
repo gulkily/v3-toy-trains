@@ -57,13 +57,13 @@ def hour_tool():
     return hour
 
 
-def open_page(browser, page_file, size, hour):
+def open_page(browser, page_file, size, hour, winter=False):
     width, height = (int(n) for n in size.split('x'))
     page = browser.new_page(viewport={'width': width, 'height': height})
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.add_init_script(GATE)
-    page.add_init_script(hour.INIT % json.dumps({'seed': None, 'uneven': False, 'draw': True, 'layout': None}))
+    page.add_init_script(hour.INIT % json.dumps({'seed': None, 'uneven': False, 'draw': True, 'winter': winter, 'layout': None}))
     page.goto(page_file.as_uri()); page.wait_for_function('window.trainProbe')
     return page, errors
 
@@ -85,7 +85,7 @@ def take(args):
         browser = pw.chromium.launch(executable_path=args.chrome, args=FLAGS)
 
         # the first hour, left alone in Watch
-        page, errs = open_page(browser, page_file, args.size, hour); errors += errs
+        page, errs = open_page(browser, page_file, args.size, hour, args.winter); errors += errs
         clock = 0
         for name, at in MOMENTS:
             if at > args.minutes * 60: break
@@ -95,7 +95,7 @@ def take(args):
 
         # every view, from a fresh start
         if not args.no_views:
-            page, errs = open_page(browser, page_file, args.size, hour); errors += errs
+            page, errs = open_page(browser, page_file, args.size, hour, args.winter); errors += errs
             page.evaluate('window.hourRun(30)')
             first = page.evaluate("document.getElementById('vName').textContent")
             for n in range(60):
@@ -142,6 +142,7 @@ def main():
     ap.add_argument('--page', default=str(HERE.parent / 'index.html'), help='another index.html than this folder\'s')
     ap.add_argument('--minutes', type=int, default=60, help='leave out the moments after this many minutes')
     ap.add_argument('--no-views', action='store_true', help='only the moments of the first hour')
+    ap.add_argument('--winter', action='store_true', help='the town in winter (otherwise summer, whatever the calendar says)')
     ap.add_argument('--compare', help='an earlier folder to compare with')
     ap.add_argument('--chrome', default=None, help='path to Chrome, if Playwright has no browser of its own')
     args = ap.parse_args()
