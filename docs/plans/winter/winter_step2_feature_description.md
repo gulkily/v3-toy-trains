@@ -4,9 +4,9 @@ Debug mode: disabled
 Effort study: railspike-effort / v3-toy-trains/winter; [ledger](../effort_ledger/winter.md)
 Extended estimates: enabled
 
-Status: Step 2 written 2026-12-31; awaiting approval
+Status: Step 2 written 2026-12-31; approved 2026-12-31 by Ilya, asked on a decision card whether to approve it and with which trims ("just no falling snow, please"): trim 1 only
 
-**Cycle estimate: 1.20** (nothing trimmed; 1.10 or 1.00 with the trims below)
+**Cycle estimate: 1.15** (trim 1, no falling snow; 1.20 with nothing trimmed)
 
 Step 1 approval: commit `431bb20`, Option C in one cycle.
 
@@ -38,7 +38,7 @@ So the plot survives the snow, and the simple rule is enough. That removes some 
 
 ## Core requirements
 
-1. **Winter look.** Snow lies on the ground, roofs and trees, and the lake is frozen. Flowers are hidden. A decorated tree stands by the East End Store. No religious symbols.
+1. **Winter look.** Snow lies on the ground, roofs and trees, and the lake is frozen. Flowers are hidden. The snow fell overnight, so none is falling. A decorated tree stands by the East End Store, and strings of lights hang on the stations. No religious symbols.
 2. **Ploughing.** A first visit and Start over open with snow on all the track. The works train goes first and leaves clear track behind it. Red, Green and the pickup's rail laps wait until the main track is clear.
 3. **Roads.** The pickup clears every road, including those to the Apartments and the Ranger's Cabin.
 4. **New Year's Eve.** When everyone is called home at 57 minutes, it gets dark, and lamps and windows light up. Fireworks play while the town stands still. Then it gets light, and the trains set out.
@@ -57,7 +57,9 @@ Each estimate is for the whole cycle with that trim. They don't add up.
 | 1 and 2 | **1.10** | Recommended |
 | 1, 2 and 3 | 1.00 | Fits one cycle by our own measure |
 
-I recommend 1 and 2, because 3 cuts something you asked for. At 1.10 the cycle is still slightly over the comfortable size.
+I recommend 1 and 2, because 3 cuts something you asked for. Even at 1.10 the cycle would be slightly over the comfortable size.
+
+**Decision, 2026-12-31, Ilya:** trim 1 only. The station lights stay, and the pickup clears every road.
 
 **What an oversized cycle risks:** a larger pull request to check, and more late surprises. The last signals cycle was estimated at 0.80 and ended at 0.95. To limit this, Step 3 will order the work as look, New Year's Eve, then snow clearing. Each part will work without the next, so if time runs out, what is finished can still be merged.
 
@@ -65,7 +67,7 @@ I recommend 1 and 2, because 3 cuts something you asked for. At 1.10 the cycle i
 
 - **Work type:** application change.
 - **Files:** a new `js/winter.js`, named in `index.html`; `js/scene.js`, `js/switcher.js`, `js/running.js`, `js/pickup.js`, `js/flowers.js`, `js/opening.js`, `js/views.js`, `js/controls.js` and `js/coming_back.js` as needed; `tools/hour.py` and `tools/stills.py`; the concepts below; `README.md`, `TOWN.md` and `js/README.md`; this cycle's plans, ledger and indexes.
-- **Not included:** snow that returns after it is cleared, day and night outside this one evening, a fireworks button, sound, the visitor's real midnight, the Great Round Number, and updating the live site.
+- **Not included:** falling snow, snow that returns after it is cleared, day and night outside this one evening, a fireworks button, sound, the visitor's real midnight, the Great Round Number, and updating the live site.
 
 ## Completion boundary
 
@@ -122,5 +124,6 @@ Meadows, Track wear, Works train jobs, Roads and level crossings, The first day,
 ## Study checkpoint
 
 - Step 2 handoff, 2026-12-31 UTC. Scope v1, reference R1. Projected total **1.20**, down from 1.30: the simplest waiting rule worked for a whole hour at two speeds, and the day's plot needed no new timing. This is new understanding, not less scope. With trims 1 and 2 it would be 1.10, and with all three 1.00. One rater, Claude, who had seen the earlier score.
+- At approval, 2026-12-31 UTC. Scope v2: v1 without falling snow. Projected total **1.15**. This is changed scope.
 
 *— Claude · 2026-12-31 UTC · Model: claude-opus-5-6*
