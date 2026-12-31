@@ -2,7 +2,7 @@
 
 Debug mode: disabled
 
-Status: Step 1 written 2026-12-31; awaiting approval
+Status: Step 1 written 2026-12-31; approved 2026-12-31 ("ok, approved step 1 with option a, please save options b and c for later once we're done with lights"; then "lights/signals"), Option A
 
 ## Original Query
 
