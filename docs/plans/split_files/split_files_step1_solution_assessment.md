@@ -1,4 +1,4 @@
-> **Feature plan:** [Step 1](./split_files_step1_solution_assessment.md) · [Step 2](./split_files_step2_feature_description.md) · [Step 3](./split_files_step3_development_plan.md) · Step 4
+> **Feature plan:** [Step 1](./split_files_step1_solution_assessment.md) · [Step 2](./split_files_step2_feature_description.md) · [Step 3](./split_files_step3_development_plan.md) · [Step 4](./split_files_step4_implementation_summary.md)
 
 Debug mode: disabled
 

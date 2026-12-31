@@ -70,6 +70,12 @@ def mark(p):
                        [[v['name'], v['status'], round(v['vel'], 4)] + [round(x, 4) for x in v['at']] for v in p['vehicles']]], separators=(',', ':'))
     return hashlib.sha256(text.encode()).hexdigest()[:12]
 
+def page_print():
+    """One short code for the page and the script files it names, so a run says which code it played."""
+    import re
+    html = PAGE.read_bytes(); files = re.findall(r'<script\s+src="([^"]+)"', html.decode())
+    return hashlib.sha256(html + b''.join((PAGE.parent / f).read_bytes() for f in files)).hexdigest()[:12]
+
 def run(a):
     from playwright.sync_api import sync_playwright
     w, h = map(int, a.size.split('x'))
@@ -81,7 +87,7 @@ def run(a):
         pg.add_init_script(INIT % json.dumps({'seed': a.seed, 'uneven': a.uneven, 'draw': a.draw, 'off': a.off.split(',') if a.off else None, 'layout': open(a.layout).read() if a.layout else None}))
         pg.goto(PAGE.as_uri()); pg.wait_for_function('window.trainProbe')
         pg.evaluate('o => window.hourSet(o)', {'speed': a.speed, 'park': a.park, 'noStops': a.no_stops, 'noAuto': a.no_auto})
-        out = {'page': hashlib.sha256(PAGE.read_bytes()).hexdigest()[:12], 'seed': a.seed, 'size': a.size, 'uneven': a.uneven, 'minutes': a.minutes, 'scenes': [], 'events': [], 'marks': [], 'slips': [], 'faults': [], 'turns': [], 'wear': []}
+        out = {'page': page_print(), 'seed': a.seed, 'size': a.size, 'uneven': a.uneven, 'minutes': a.minutes, 'scenes': [], 'events': [], 'marks': [], 'slips': [], 'faults': [], 'turns': [], 'wear': []}
         for m in range(a.minutes):
             r = pg.evaluate('s => window.hourRun(s)', 60)
             if r['stuck']: sys.exit('The layout stopped running at minute %d (paused?).' % m)
@@ -125,7 +131,7 @@ if __name__ == '__main__':
     ap.add_argument('--start-over', action='store_true', help='then press Start over and play the same minutes again')
     ap.add_argument('--speed', type=int, default=None, help='km/h on the speed slider'); ap.add_argument('--park', action='store_true', help='press Park all first')
     ap.add_argument('--no-stops', action='store_true', help='untick Stops'); ap.add_argument('--no-auto', action='store_true', help='untick the automatic dispatcher')
-    ap.add_argument('--off', help='parts of the first day to turn off, with commas between: the names in DAY in index.html')
+    ap.add_argument('--off', help='parts of the first day to turn off, with commas between: the names in DAY in js/layout.js')
     ap.add_argument('--day', action='store_true', help='fail if a turning point of the first day is missing (give it 64 minutes)')
     ap.add_argument('--layout', help='open with this kept layout (a file written by --keep)'); ap.add_argument('--keep', help='write the kept layout here at the end')
     ap.add_argument('--compare', help='an earlier file to compare with'); ap.add_argument('--chrome', default=None, help='path to Chrome, if Playwright has no browser of its own')

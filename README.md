@@ -27,14 +27,14 @@ What you can do:
 - **Watch** follows the most interesting thing going on, such as two trains meeting or the pickup waiting at a crossing. It stays with it for a few scenes, then takes a calm look somewhere else. Something is always moving in the picture, except at the Lake and the Fox. A ring on the signal box map shows where it is looking. The controls go away after 3 seconds, and come back when you move the mouse, tap or press a key. To record a video, open `index.html` directly, press Start over twice and record the window.
 - Tap a train to follow it, or use the view arrows. **Follow** shows its vehicle in still scenes: the camera stands where the vehicle will cross the picture, and after 5 seconds to a minute the picture changes to another place. Drag or zoom to adjust a scene; the next one starts fresh. With reduced motion the changes are plain cuts.
 - Watch the lineside signals: red when a train is within a block ahead, yellow within two, green when clear. Trains and the pickup wait at red. Each lamp faces only the trains it is for. Trains keep a safe distance apart, and roads cross the line at planked level crossings with crossbucks.
-- **Coming back**: the page keeps the whole layout (trains, switches, track, flowers, the pickup, settings and camera) once a second, and opens where you left it. Inside v3 the site keeps it for this browser; elsewhere the page uses its own storage. Start over, tapped twice, goes back to the beginning. New state that should survive a visit belongs in `snapshot()` and `restore()` in `index.html`.
+- **Coming back**: the page keeps the whole layout (trains, switches, track, flowers, the pickup, settings and camera) once a second, and opens where you left it. Inside v3 the site keeps it for this browser; elsewhere the page uses its own storage. Start over, tapped twice, goes back to the beginning. New state that should survive a visit belongs in `snapshot()` and `restore()` in `js/coming_back.js`.
 - **Views**: the arrows (or tapping the view name) step through the overview, Watch, Follow for each train and the pickup, a portrait of every station and the depot, and ten scenic places (the Stones, the Lake, the Bridge, East End Store, the Grove Pods, the Apartments, the Ranger's Cabin, the Fox, and the Church). The camera flies up and over between views, and the signal box map marks where the camera stands and which way it looks.
-- **Cabs** are switched off until their insides are finished (`CABS` in `index.html`). They have interiors with working gauges and levers: Red's backhead with the fire showing round the door, the Service diesel's control stand and hybrid lamps, Green's desk and master controller, and the pickup's dashboard and steering wheel. Each crew has left a few things about.
+- **Cabs** are switched off until their insides are finished (`CABS` in `js/views.js`). They have interiors with working gauges and levers: Red's backhead with the fire showing round the door, the Service diesel's control stand and hybrid lamps, Green's desk and master controller, and the pickup's dashboard and steering wheel. Each crew has left a few things about.
 - Drag to look around; let go and the view stays where it is, and only a quick flick coasts on a little. Right-drag, Shift-drag or two fingers to pan; scroll or pinch to zoom (the wheel zooms toward the cursor); and set the speed. Turn off Wobble to stop the cars leaning on curves.
 
 ## Running it
 
-Open `index.html` in a browser. It works straight from the file, or from any static web server. It needs WebGL. It asks no other site for anything: all text is in the device's own font.
+Open `index.html` in a browser. It works straight from the file, or from any static web server. The code is in the `js/` folder, and [js/README.md](js/README.md) says what each file holds. It needs WebGL. It asks no other site for anything: all text is in the device's own font.
 
 ## As a v3 toy pack
 
@@ -56,7 +56,7 @@ Run it again after each merge here. Deploying v3 doesn't update the toy.
 
 More, including working on a pack in place: [Toy packs](https://github.com/gulkily/v3/blob/main/docs/reference/toy_pack.md) in v3.
 
-**When changing the toy:** v3 hands the toy only the files `index.html` names, so a new file must be named there in a `src` or `href`, not loaded by a script.
+**When changing the toy:** v3 hands the toy only the files `index.html` names, so a new file must be named there in a `src` or `href`, not loaded by a script. The code's own files are named there one by one, in the order they must load.
 
 ## Put away
 
