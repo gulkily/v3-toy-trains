@@ -6,7 +6,7 @@ Options A, B and C are those of [signal_blocks Step 1](./signal_blocks/signal_bl
 
 ## Resume here
 
-Next: Ilya reviews and merges item 1 `signal_blocks`, PR #37 ([summary](./signal_blocks/signal_blocks_step4_implementation_summary.md)) and looks at the inner-loop crossing on his computer. Then item 2 `block_checks` (one-shot): no step written yet. Branch for item 2: a new one from `main` after item 1 is merged. Last session: 2026-12-29.
+Next: Ilya reviews and merges [true_blocks](./true_blocks/true_blocks_step4_implementation_summary.md), which is items 2, 3 and 4 in one cycle. Then item 5 `yellow_braking`, if Ilya wants it: no step written yet. Item 1 was merged in PR #37. Last session: 2026-12-31.
 
 ## Proposed order (2026-12-29, awaiting Ilya)
 
@@ -34,28 +34,30 @@ Read at `e243dfe` (`fix/signal-blocks`). Each item re-checks its own part before
 
 ## Items
 
-- [ ] **1. `signal_blocks`** (staged) — Option A. The pickup holds its signal across a crossing; every signal rule measures from the nose; lamps change in the step a nose passes; the beacon is dark on the road. [Plans](./signal_blocks/signal_blocks_step1_solution_assessment.md)
-  - Status: built 2026-12-29 on `fix/signal-blocks` · PR #37 open · not merged · not deployed · not yet checked by Ilya on his computer
-- [ ] **2. `block_checks`** (one-shot) — `tools/hour.py` counts what Option B is meant to fix, on today's page, with no change to the rules.
-  - [ ] Count each passing of a signal by its colour and by what was really ahead: yellow into an occupied block, green into an occupied block, green with the next signal red.
-  - [ ] Give the longest block on each line (Step 1 reports 21.35 on the inner loop past Hillside Halt).
-  - [ ] Run 30 minutes and three hours. Compare with Step 1's numbers (744 passings: 19, 4 and 17), which were not re-checked.
-  - [ ] Decide with Ilya whether the numbers justify items 3 to 5.
-- [ ] **3. `inner_signals`** (one-shot) — put back the three inner-loop signals that the overhead wire masts knocked out (near `inner` 3, 21 and 39).
-  - [ ] Find why each was dropped (`place`: off the table, within 2.2 of another post, or in a `keepOut`), and move each along the track until it fits.
-  - [ ] Keep every existing post, tree and mast where it is. Clear verge flowers only within 0.14 of a new post.
-  - [ ] The number of signals goes from 33 to 36: check that a layout kept before the change opens (its lamps are worked out again).
-  - [ ] Check Hillside Halt: a train that dwells there must not stand with a new post under it.
-  - [ ] Run `tools/hour.py` and `tools/selfhold.py`; record the new first hour.
-- [ ] **4. `true_blocks`** (staged) — a signal is red while its own block, up to the next signal, is occupied; yellow while the next signal is red; green when two blocks are clear.
-  - [ ] Step 1: compare one pass with two passes over the signals, and how a block ends at a switch, a join and the end of a line.
-  - [ ] Replace the fixed `BLOCK` and `BLOCK * 2` distances; keep `SAFE_GAP`, the join rules and the nose rule.
-  - [ ] Depot: decide what guards the depot roads. `Park all` must still bring every train to its own road, and release must send them out.
-  - [ ] Bridges and the Depot switch (`east` 26.05): red holds get longer there. Check that the one-train rule past the bridge still works and nothing waits for good.
-  - [ ] The pickup: a lap and a crossing must hold a whole block, not a distance.
-  - [ ] Event checks: a lamp two signals back may now change when a nose passes. Keep the lamp check count within twice today's.
-  - [ ] Checks from item 2 read zero. Three hours at 45, 70 and 100 km/h, and with `Park all`, `Stops` off and `AI` off: no fault, no jam.
-  - [ ] Compare each train's laps per hour with item 3's run. Longer blocks must not cut them by more than Ilya accepts.
+- [x] **1. `signal_blocks`** (staged) — Option A. The pickup holds its signal across a crossing; every signal rule measures from the nose; lamps change in the step a nose passes; the beacon is dark on the road. [Plans](./signal_blocks/signal_blocks_step1_solution_assessment.md)
+  - Status: built 2026-12-29 on `fix/signal-blocks` · PR #37 merged 2026-12-30
+Items 2, 3 and 4 were built together as cycle `true_blocks` on 2026-12-31, in one pull request. How each point came out is in its [Step 4 summary](./true_blocks/true_blocks_step4_implementation_summary.md).
+
+- [x] **2. `block_checks`** (one-shot) — `tools/hour.py` counts what Option B is meant to fix, on today's page, with no change to the rules.
+  - [x] Count each passing of a signal by its colour and by what was really ahead: yellow into an occupied block, green into an occupied block, green with the next signal red.
+  - [x] Give the longest block on each line (Step 1 reports 21.35 on the inner loop past Hillside Halt). With 36 signals: outer 9.2, inner 12.8, east 17.8, lake 18.
+  - [x] Run 30 minutes and three hours. Compare with Step 1's numbers (744 passings: 19, 4 and 17), which were not re-checked. Done with 64 minutes only: 58 untrue yellow or green, 39 green with the next signal red.
+  - [x] Decide with Ilya whether the numbers justify items 3 to 5. Not needed: Ilya chose on 2026-12-31 to go straight to option B.
+- [x] **3. `inner_signals`** (one-shot) — put back the three inner-loop signals that the overhead wire masts knocked out (near `inner` 3, 21 and 39).
+  - [x] Find why each was dropped (`place`: off the table, within 2.2 of another post, or in a `keepOut`), and move each along the track until it fits.
+  - [x] Keep every existing post, tree and mast where it is. Clear verge flowers only within 0.14 of a new post.
+  - [x] The number of signals goes from 33 to 36: check that a layout kept before the change opens (its lamps are worked out again).
+  - [x] Check Hillside Halt: a train that dwells there must not stand with a new post under it.
+  - [x] Run `tools/hour.py` and `tools/selfhold.py`; record the new first hour.
+- [x] **4. `true_blocks`** (staged) — a signal is red while its own block, up to the next signal, is occupied; yellow while the next signal is red; green when two blocks are clear.
+  - [x] Step 1: compare one pass with two passes over the signals, and how a block ends at a switch, a join and the end of a line.
+  - [x] Replace the fixed `BLOCK` and `BLOCK * 2` distances; keep `SAFE_GAP`, the join rules and the nose rule.
+  - [x] Depot: decide what guards the depot roads. `Park all` must still bring every train to its own road, and release must send them out.
+  - [x] Bridges and the Depot switch (`east` 26.05): red holds get longer there. Check that the one-train rule past the bridge still works and nothing waits for good.
+  - [x] The pickup: a lap and a crossing must hold a whole block, not a distance.
+  - [x] Event checks: a lamp two signals back may now change when a nose passes. Keep the lamp check count within twice today's.
+  - [x] Checks from item 2 read zero. Three hours at 45, 70 and 100 km/h, and with `Park all`, `Stops` off and `AI` off: no fault, no jam.
+  - [x] Compare each train's laps per hour with item 3's run. Longer blocks must not cut them by more than Ilya accepts. Compared by distance: 99.3% of before in the first hour; Step 2 asked for 97%.
 - [ ] **5. `yellow_braking`** (staged) — Option C. A train, and the pickup on a lap, slows on yellow so that it can stop at the next signal.
   - [ ] Step 1: the speed on yellow (a fixed pace, or whatever stops at the next post), and whether the Service train's working pace counts.
   - [ ] Add yellow to `blockAhead`, `drive` and `stepRail`; a status line such as "slowing for a yellow signal" in the signal box list.
@@ -71,10 +73,10 @@ Read at `e243dfe` (`fix/signal-blocks`). Each item re-checks its own part before
 
 ## Open questions
 
-1. "Do the numbers from item 2 justify changing the blocks at all?" (items 3 to 5)
-2. "May trains make fewer laps an hour in exchange for honest yellow and green?" (item 4)
+1. Answered: Ilya chose option B on 2026-12-31.
+2. Answered in `true_blocks` Step 2: at least 97% of the distance.
 3. "Should the pickup slow on yellow too, or only the trains?" (item 5)
-4. "Should the three inner-loop signals come back even if the blocks stay as they are?" (item 3)
+4. Answered in `true_blocks` Step 2: yes, they are back.
 
 ## Later, not planned
 

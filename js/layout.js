@@ -114,7 +114,7 @@ const DAY = {
   evening: true,   // after 57 minutes everyone comes home, the town stands still for a minute, and they set out again
   scenes: true,    // Watch goes to the turning points of the day
   ...window.trainDay};
-const ROUGH = {at: .85, until: .7, pace: .5};   // on track this worn a passenger train drops to this share of its speed, until the track is better than `until`
+const ROUGH = {at: .9, until: .7, pace: .5};   // on track this worn a passenger train drops to this share of its speed, until the track is better than `until`
 const EVENING = {at: 57 * 60, settle: 2.5, still: 60};   // seconds: when they are called home; then, once all are in, a moment more, and how long the town stands still
 
 const stage = document.getElementById('stage');

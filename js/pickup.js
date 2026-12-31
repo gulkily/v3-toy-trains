@@ -23,9 +23,9 @@ const truck = (() => {
   const guides = [.5, -.5].map(x => { const gw = new THREE.Group(); gw.position.set(x, .07, 0); const arm = box(.07, .04, .47, steelM); arm.position.y = .1; gw.add(arm);
     [-.22, .22].forEach(z => { const w = cyl(.045, .03, steelM, 12); w.rotation.x = Math.PI / 2; w.position.set(0, .045, z); gw.add(w); }); g.add(gw); return gw; });
   scene.add(g);
-  return {g, wheels, guides, beaconM, blockers, moves: [], mi: 0, d: 0, vel: 0, t: 0, trip: 0, at: 'hill', status: '', onRail: false, rail: null};
+  return {g, wheels, guides, beaconM, blockers, moves: [], mi: 0, d: 0, vel: 0, t: 0, trip: 0, at: 'hill', status: '', onRail: false, rail: null, crossing: []};
 })();
-railTruck.proxy = {name: 'pickup', isTruck: true, cars: [truck.g], parked: false, vel: 0, LEN: 1, T: {seg: 'truck', hist: []}};
+railTruck.proxy = {name: 'pickup', isTruck: true, cars: [truck.g], parked: false, vel: 0, LEN: 1, T: {seg: 'truck', hist: []}, lights: [], holds: [], inside: null, asks: null};
 railTruck.both = [...trains, railTruck.proxy];
 { const T = truck, V = (x, z) => new THREE.Vector3(x, 0, z), groundY = (x, z) => { const d = trackDist(x, z); return d < .44 ? .14 : d > .58 ? .014 : .14 + (.014 - .14) * (d - .44) / .14; };
   // a path: points every ~5 cm, with running length, ride height, and the stretches where a train could reach the pickup
@@ -116,7 +116,7 @@ railTruck.both = [...trains, railTruck.proxy];
   function step(dt) {
     if (!T.moves.length || T.mi >= T.moves.length) planTrip();
     const m = T.moves[T.mi], next = T.moves[T.mi + 1];
-    T.onTrack = T.onRail = false; T.holdAt = null;   // each is true only while it holds: on a crossing, and on a rail move
+    T.onTrack = T.onRail = false; T.holdAt = null; T.crossing = [];   // each is true only while it holds: on a crossing, and on a rail move
     if (T.gear > 0) { T.gear -= dt; T.vel = 0; return; }   // a moment to change gear between backing out and driving off
     if (m.k === 'park') {
       const P = PADS[m.at]; T.status = 'parked at ' + P.name; T.at = m.at;
@@ -134,8 +134,8 @@ railTruck.both = [...trains, railTruck.proxy];
       const brake = T.vel * T.vel / (2 * TDEC) + .3;
       if (z.ds - T.d > brake + 1.5) break;
       // look both ways: wait for any train close by or heading this way to pass, then a moment more before going
-      if (trainNear(z.p, 3, 14)) z.clearT = 0; else z.clearT += dt;
-      if (z.clearT > 0 && (z.clearT > 1.2 || (z.clearT === dt && T.vel > cruise * .5))) { z.go = true; continue; }
+      if (trainNear(z.p, 3, 14) || heldOver(z.p)) z.clearT = 0; else z.clearT += dt;
+      if (z.clearT > 0 && (z.clearT > 1.2 || (z.clearT === dt && T.vel > cruise * .5))) { z.go = true; sigT = 0; continue; }
       stopAt = z.ds; msg = 'waiting at the crossing'; break;
     }
     const room = Math.max(0, stopAt - T.d);
@@ -147,6 +147,7 @@ railTruck.both = [...trains, railTruck.proxy];
     // on a crossing from the first step of a path that starts on the rails, and until the rear bumper is well past the planks;
     // all that time its signal is held from the crossing itself, not from wherever the body has got to
     const zone = m.zones.find(z => (z.d0 < .02 || T.d > z.d0 + .01) && T.d < z.d1 + OFF_PLANKS);
+    T.crossing = m.zones.filter(z => z.go && T.d < z.d1 + OFF_PLANKS).map(z => z.p);   // the crossings it has the right to, from the moment it stops looking out for trains
     T.onTrack = !!zone; T.holdAt = zone ? zone.p : null;
     T.status = msg;
     if (T.d >= m.L - .002) { T.mi++; T.d = 0; if (next && next.k === 'path' && next.rev !== m.rev) T.gear = GEAR; }
@@ -173,7 +174,10 @@ railTruck.both = [...trains, railTruck.proxy];
     const room = Math.max(0, sg.len - m.s);
     let want = Math.min(cruise, Math.sqrt(2 * TDEC * room)), msg = 'lap of ' + name;
     T.railAt = {seg: m.seg, s: (m.s0 + m.s) % sg.len};
-    for (const g of signals) if (g.seg === m.seg && g.aspect === 2) { const q = wrap((g.s - T.railAt.s) / sg.len) * sg.len - noseHalf(railTruck.proxy) - RED_STOP; if (q >= -RED_STOP && q < 12 && !tooLate(T.vel, q, TDEC)) { const w = Math.sqrt(2 * TDEC * Math.max(0, q)); if (w < want) { want = w; if (want < cruise * .7) msg = 'waiting at a red signal'; } } }
+    { const P = railTruck.proxy; let g = null, far = Infinity; for (const [s, k] of lightsOn[m.seg]) { const q = wrap((s - T.railAt.s) / sg.len) * sg.len - noseHalf(P); if (q >= 0 && q < far) { far = q; g = k; } }
+      // it goes straight on at every switch, and has them set that way like the trains do
+      P.turns = []; for (const l of links) { if (l.from !== m.seg || l.road > 1) continue; const d = wrap((l.sFrom - T.railAt.s) / sg.len) * sg.len, sw = l.sw || l; if (d <= 8) claim(P, l, null, d); if (d < 20 && !sw.manual && sw.cross) P.turns.push(d - noseHalf(P)); }
+      P.lights = [{g, far}]; const q = facing(P, g, far, TDEC) - RED_STOP; if (q < 12 && !tooLate(T.vel, q, TDEC)) { const w = Math.sqrt(2 * TDEC * Math.max(0, q)); if (w < want) { want = w; if (want < cruise * .7) msg = 'waiting at a red signal'; } } }
     if (blk) { want = Math.min(want, Math.sqrt(2 * TDEC * Math.max(0, blk.d - SAFE_GAP))); if (want < cruise * .7) msg = 'waiting for ' + blk.tr.name; }
     T.vel = want > T.vel ? Math.min(want, T.vel + TACC * dt) : want;
     const ds = Math.min(T.vel * dt, room); m.s += ds; spin(ds);

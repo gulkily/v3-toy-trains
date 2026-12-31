@@ -9,7 +9,7 @@ const TRAIN_KEYS = ['vel', 'parked', 'resting', 'skipOdo', 'status', 'parkMsg', 
 const SETTINGS = ['ride', 'mode', 'running', 'speed', 'stops', 'wobble', 'park', 'spot', 'bare'];
 const r2 = x => Math.round(x * 100) / 100;
 function snapshot(now) {
-  return {v: 1, track: TRACK, clock, visited, learned, dirt, ageAcc, gateK, flowers: keepFlowers(now), truck: truck.save(), lamps: [sigT, signals.map(g => g.aspect).join('')], evening: evening(),
+  return {v: 1, track: TRACK, clock, visited, learned, dirt, ageAcc, gateK, flowers: keepFlowers(now), truck: truck.save(), lamps: [sigT, signals.map(g => g.aspect).join('')], holds: railTruck.both.map(o => [o.inside, ...o.holds].map(h => h && [signals.indexOf(h.g), h.parts])), evening: evening(),
     state: Object.fromEntries(SETTINGS.map(k => [k, state[k]])), views: {overview: views.overview, follow: views.follow, cab: views.cab},
     switches: Object.fromEntries(switches.map(l => [l.id, [l.cross, !!l.manual]])),
     trains: trains.map(t => ({...Object.fromEntries(TRAIN_KEYS.map(k => [k, t[k]])), dwell: t.dwell === Infinity ? 'held' : t.dwell, at: stops.indexOf(t.atStop), skipAt: stops.indexOf(t.skip)}))};
@@ -27,6 +27,10 @@ function restore(o) {
       if (t.panto) setPanto(t.panto, t.pk); placeTrain(t); });
     bringFlowers(o.flowers, o.sown); truck.load(o.truck); stepTruck(0); paintWear(); updateSignals();
     if (o.lamps && o.lamps[1].length === signals.length) { sigT = o.lamps[0]; signals.forEach((g, i) => showAspect(g, +o.lamps[1][i])); }   // the trains obey the lamps, so they come back exactly as they were
+    // what each vehicle holds comes back too; in a layout kept before there was anything to hold, each has the block it stands in
+    const known = o.holds && o.lamps[1].length === signals.length;
+    railTruck.both.forEach((u, i) => { const at = placeOf(u), held = h => h && {g: signals[h[0]], parts: h[1]}; u.lights = []; u.noseAt = at && {seg: at.seg, s: at.s + noseHalf(u)};
+      u.holds = known ? o.holds[i].slice(1).map(held) : []; u.inside = known ? held(o.holds[i][0]) : at && !u.parked ? blockAround(u) : null; });
     if (o.evening && state.park) togglePark();   // kept in the evening of the first day: the trains are let out, not left in the depot
   }
   syncAuto(); syncPark(); syncUI(); syncPanels(); stopsBox.checked = state.stops; wobBox.checked = state.wobble;
@@ -52,13 +56,16 @@ solids = findSolids(); boards = findBoards();   // now, not in the middle of the
 let diagT = 0;
 // for tests (tools/hour.py): what the layout is doing now. Reads only
 const POSTS = signals.map(g => [g.seg, g.s]), TRACKS = Object.fromEntries(Object.values(segs).map(S => [S.id, [S.len, !!S.loop]]));
-// the signals whose first block runs within `r` of a spot: the lamps that should be red while something stands there
-const guards = (x, z, r) => signals.map((g, i) => aheadOf(g.seg, g.s, BLOCK, p => Math.hypot(p.x - x, p.z - z) < r) < Infinity ? i : -1).filter(i => i >= 0);
+// the signals whose block runs within `r` of a spot: the lamps that should be red while something stands there
+const guards = (x, z, r) => blocks().map((B, i) => B.pts.some(p => Math.hypot(p.x - x, p.z - z) < r) ? i : -1).filter(i => i >= 0);
+// the track plan, for a test that walks it by itself: each line's points every quarter unit, where it leads, and the switches along it
+window.trainMap = () => ({points: Object.fromEntries(Object.values(segs).map(S => [S.id, Array.from({length: Math.floor(S.len * 4) + 1}, (_, i) => { const p = S.curve.getPointAt(Math.min(1, i / 4 / S.len)); return [p.x, p.z]; })])),
+  to: Object.fromEntries(Object.values(segs).filter(S => !S.loop).map(S => [S.id, [S.to, S.sTo]])), links: links.filter(l => !(l.road > 1)).map(l => [l.id, l.from, l.sFrom, (l.sw || l).id])});
 window.trainProbe = () => ({clock, posts: POSTS, tracks: TRACKS, lamps: signals.map(g => g.aspect).join(''), lampChecks, running: state.running, chance: chanceAt, plants: flowers.length, opening: !!place?.opening, az: V().az, pol: V().pol,
-  get wear() { return Object.fromEntries(JOBS.map(j => [j, jobDirt(j)])); }, job: trains.find(t => t.service).job, rough: trains.filter(t => t.rough).map(t => t.name), park: state.park, day: day && day.part, home: trains.every(t => t.parked),
+  get wear() { return Object.fromEntries(JOBS.map(j => [j, jobDirt(j)])); }, job: trains.find(t => t.service).job, rough: trains.filter(t => t.rough).map(t => t.name), park: state.park, day: day && day.part, home: trains.every(t => t.parked), across: Object.fromEntries(switches.map(l => [l.id, l.cross])), ran: Object.fromEntries(trains.map(t => [t.name, t.T.odo])),
   scene: upNow && {at: upNow.t, name: upNow.name, level: upNow.level, story: upNow.story?.name || null, who: (upNow.story?.who || []).map(q => q.name), mode: state.mode},
-  vehicles: [...trains.map(t => ({name: t.name, status: t.status || '', vel: t.vel, at: t.cars[t.loco].position.toArray(), arm: t.panto ? t.pk : null, seg: t.T.seg, s: t.T.s, half: noseHalf(t)})),
-    {name: 'Pickup', status: truck.status || '', vel: truck.vel, at: truck.g.position.toArray(), seg: truck.railAt?.seg ?? null, s: truck.railAt?.s ?? null, half: noseHalf(railTruck.proxy), onTrack: truck.onTrack, onRail: truck.onRail, kind: truck.moves[truck.mi]?.k || null,
+  vehicles: [...trains.map(t => ({name: t.name, status: t.status || '', vel: t.vel, at: t.cars[t.loco].position.toArray(), arm: t.panto ? t.pk : null, seg: t.T.seg, s: t.T.s, half: noseHalf(t), cars: t.cars.map(c => [c.position.x, c.position.z])})),
+    {name: 'Pickup', status: truck.status || '', vel: truck.vel, at: truck.g.position.toArray(), seg: truck.railAt?.seg ?? null, s: truck.railAt?.s ?? null, half: noseHalf(railTruck.proxy), cars: railTruck.on ? [[(railTruck.at || truck.g.position).x, (railTruck.at || truck.g.position).z]] : [], onTrack: truck.onTrack, onRail: truck.onRail, kind: truck.moves[truck.mi]?.k || null,
       near: trackDist(truck.g.position.x, truck.g.position.z) < .67 ? guards(truck.g.position.x, truck.g.position.z, .75) : null}]});
 // the layout moves in steps of exactly 1/60 s, however fast the screen draws, so every device plays the same hour. A frame runs as many
 // steps as its time rounds to (one on a 60 Hz screen, none or one on a 120 Hz screen) and draws once; a slow device gets at most 3, and
@@ -81,7 +88,7 @@ function stepAll(dt, now) {   // not "step": the pickup has a step of its own
     afterDrive(dt);
     stepTruck(dt);
     stepDay();
-    for (const tr of trains) nosePast(tr, tr.T); nosePast(railTruck.proxy, truck.railAt);
+    for (const o of railTruck.both) nosePast(o);
     for (const tr of trains) {
       if (tr.panto) {   // electric under the wire on the inner loop, diesel everywhere else; drive() says where the arm should be, and it moves only on a standing train
         if (tr.vel === 0) { tr.pk += Math.max(-dt * .8, Math.min(dt * .8, tr.elec - tr.pk)); if (Math.abs(tr.elec - tr.pk) < 1e-9) tr.pk = tr.elec; }

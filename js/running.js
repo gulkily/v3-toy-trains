@@ -134,11 +134,13 @@ function drive(tr, dt) {
   const cruise = paceOf(tr);
   let want = cruise, msg = '';
   if (tr.electric && tr.batt <= .02 && tr.T.seg !== 'inner') { want = Math.min(want, 6 * KMH); msg = 'battery flat, creeping on reserve'; }
-  const blk = blockAhead(tr, Math.max(SAFE_GAP + 4, tr.vel * tr.vel / (2 * DEC) + SAFE_GAP + 3));
+  const blk = blockAhead(tr, Math.max(SAFE_GAP + 4, tr.vel * tr.vel / (2 * DEC) * 1.2 + SAFE_GAP + 3));
+  tr.red = Math.min(Infinity, ...tr.lights.map(({g, far}) => facing(tr, g, far, DEC)).filter(d => !tooLate(tr.vel, d - RED_STOP, DEC)));   // the nearest place where it has to stop for a light
   const room = blk ? blk.d - (blk.o.parked || blk.o.T.seg.startsWith('depot') ? 1.4 : SAFE_GAP) : Infinity;   // keep a safe distance behind the train ahead (closer in the depot)
   // it stops for a red signal, unless that turned red too late to stop for; and before a join it lets whatever is coming along the main line go first
   const seg = segs[tr.T.seg], short = blk && seg.hold && tr.T.s <= seg.hold + .01 && room < seg.len - tr.T.s + 2;   // no room to get clear of the join: wait before it, not in it
-  const join = comingAt(tr) || (short ? blk.o : null), stopAt = Math.min(tooLate(tr.vel, tr.red - RED_STOP, DEC) ? Infinity : tr.red - RED_STOP, join ? seg.hold - tr.T.s : Infinity);
+  const join = comingAt(tr) || (short ? blk.o : null), stopAt = Math.min(tr.red - RED_STOP, join ? seg.hold - tr.T.s : Infinity);
+  tr.kept = tr.vel < .01 && Math.min(room, join ? seg.hold - tr.T.s : Infinity) < (tr.lights[0]?.far ?? 0);   // standing for another train, short of its next light: it has no use for the block behind that yet
   if (blk) { want = Math.min(want, Math.sqrt(2 * DEC * Math.max(0, room))); if (want < cruise * .7) msg = blk.o.isTruck ? 'waiting for the pickup' : 'waiting for the ' + blk.o.name + ' train'; }
   if (stopAt < room) { want = Math.min(want, Math.sqrt(2 * DEC * Math.max(0, stopAt))); if (want < cruise * .7) msg = join && stopAt < tr.red - RED_STOP ? (join.isTruck ? 'waiting for the pickup' : 'waiting for the ' + join.name + ' train') : 'waiting at a red signal'; }
   const nx = (state.stops || state.park || (tr.service && tr.job === 'rest')) ? nextStop(tr) : null;
@@ -188,10 +190,10 @@ function paintWear() {
 paintWear();
 let wearT = 0;
 
-// ---------- signals: a lamp post every so often along the running lines, and one before every switch. Each shows red when
-// a train is within one block ahead of it along the route its switches are set for, yellow within two, green when clear ----------
+// ---------- signals: a lamp post every so often along the running lines, and one before every switch. Each speaks for
+// the track up to the next one (js/signals.js) ----------
 const RED_STOP = .3;   // the gap a train leaves between its nose and a red signal's post
-const BLOCK = SAFE_GAP + 3, signals = [];
+const signals = [];
 { const postM = mat(0x2a2e33), headM = mat(0x15181c), lampGeo = new THREE.CircleGeometry(.1, 18), hoodGeo = new THREE.CylinderGeometry(.11, .11, .05, 14, 1, true, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), hoodM = mat(0x15181c, {side: THREE.DoubleSide});
   const place = (segId, s) => {
     const S = segs[segId], u = S.loop ? wrap(s / S.len) : Math.min(1, Math.max(0, s / S.len)), p = S.curve.getPointAt(u), tg = S.curve.getTangentAt(u);
@@ -207,4 +209,6 @@ const BLOCK = SAFE_GAP + 3, signals = [];
   };
   for (const l of links) if (!l.road || l.road === 1) place(l.from, l.sFrom - 2.2);   // ahead of every switch
   for (const id of ['outer', 'inner', ...links.filter(l => l.J).map(l => l.id)]) { const S = segs[id]; for (let s = 3; s < S.len - 2; s += 9) place(id, s); }
+  // the wire masts are in the way of three posts on the inner loop: those stand as near to their spots as they fit
+  for (const s of [3, 21, 39]) { const n = signals.length; for (const by of [0, .5, -.5, 1, -1]) if (signals.length === n) place('inner', s + by); }
 }

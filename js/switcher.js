@@ -202,19 +202,22 @@ function trainAheadPath(tr, n) {
 const noseHalf = o => o.isTruck ? .42 : CAR_LEN / 2;   // from a vehicle's place on its track to its nose
 const railTruck = {on: false, at: null, proxy: null, both: null}, railUsers = () => railTruck.on ? railTruck.both : trains;
 function blockAhead(tr, dist) {
-  let seg = segs[tr.T.seg], s = tr.T.s; tr.red = Infinity;
+  let seg = segs[tr.T.seg], s = tr.T.s; tr.lights = []; tr.turns = [];
+  // a switch is asked for in time to be set before the train asks for the block it is in; `turns` are those not set for it yet
+  const early = Math.max(8, tr.vel * tr.vel / (2 * DEC) * 1.2 + 6), nose = noseHalf(tr);
   for (let d = .5; d <= dist; d += .5) {
     let ns = s + .5;
-    if (tr.red === Infinity) for (const g of signals) if (g.seg === seg.id && g.aspect === 2) { const q = g.s + (seg.loop && g.s < s ? seg.len : 0); if (q >= s && q < ns) { const far = d - .5 + q - s - noseHalf(tr); if (far >= 0) tr.red = Math.min(tr.red, far); } }   // from the nose; a signal the nose has passed is no longer this train's to obey
+    for (const [at, g] of lightsOn[seg.id] || []) { const q = at + (seg.loop && at < s ? seg.len : 0), far = d - .5 + q - s - nose; if (q >= s && q < ns && far >= 0 && !tr.lights.some(l => l.g === g)) tr.lights.push({g, far}); }   // from the nose; a signal the nose has passed is no longer this train's to obey
     for (const l of links) {
       if (l.from !== seg.id || l.road > 1) continue;
       let j = l.sFrom; if (seg.loop && j < s) j += seg.len;
       if (j >= s && j < ns) {
-        const go = route(tr, l);
-        if (d <= 8) claim(tr, l, go, d);
+        const go = route(tr, l), sw = l.sw || l;
+        if (d <= early) claim(tr, l, go, d);
+        if (!sw.manual && !!go !== !!sw.cross) tr.turns.push(d - .5 + j - s - nose);
         // a train that needs the single-track bridge while it's busy waits at the junction instead of running past it
         if (!go && l.J && (l.manual ? l.cross : wantsBranch(tr, l))) { const o = trains.find(o => o !== tr && !o.parked && inBlock(o, l)); if (o) return {d, o}; }
-        if (go) { seg = segs[go.id]; ns -= j; break; }
+        if (go) { tr.lights = tr.lights.filter(({far}) => far + nose <= d - .5 + j - s); seg = segs[go.id]; ns -= j; break; }
       }
     }
     if (seg.loop) ns %= seg.len;

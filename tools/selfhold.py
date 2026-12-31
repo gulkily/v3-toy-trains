@@ -15,7 +15,8 @@ import hour
 
 ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox']
 FIND = """() => { for (let i = 0; i < 20000; i++) { const r = window.hourRun(.05), v = r.probe.vehicles.find(v => v.name !== 'Pickup' && v.vel < 1e-4 && /red signal/.test(v.status));
-  if (v) { dispatchEvent(new Event('pagehide'));   // the page keeps its layout when it is left
+  const near = v && r.probe.posts.some(q => { const [len, loop] = r.probe.tracks[v.seg], d = q[1] - v.s; return q[0] === v.seg && (loop ? ((d % len) + len) % len : d) >= 0 && (loop ? ((d % len) + len) % len : d) < 5; });   // the light is on its own line, not one it shares by a join
+  if (near) { dispatchEvent(new Event('pagehide'));   // the page keeps its layout when it is left
     return {name: v.name, seg: v.seg, clock: r.probe.clock, text: localStorage.getItem('trainState'), posts: r.probe.posts, tracks: r.probe.tracks}; } } return null; }"""
 WATCH = """([name, seg, post, secs]) => { let left = false, t = 0; while (t < secs && !left) { const p = window.hourRun(.5).probe, v = p.vehicles.find(v => v.name === name), [len, loop] = p.tracks[v.seg];
   let d = v.s - post; if (loop) { d = ((d % len) + len) % len; if (d > len / 2) d -= len; } left = v.seg !== seg || d > 1.5; t += .5; }
@@ -35,7 +36,7 @@ if __name__ == '__main__':
         o = json.loads(found['text']); i = [t[0] for t in json.loads(o['track'])[2]].index(found['name']); T = o['trains'][i]['T']
         length, loop = found['tracks'][T['seg']]
         ahead = lambda s: (s - T['s']) % length if loop else s - T['s']
-        post = min((q[1] for q in found['posts'] if q[0] == T['seg'] and 0 <= ahead(q[1]) < 3), key=ahead)   # the post it stands at
+        post = min((q[1] for q in found['posts'] if q[0] == T['seg'] and 0 <= ahead(q[1]) < 5), key=ahead)   # the post it stands at
         move = ahead(post) - .275; T['s'] += move; T['odo'] += move; o['trains'][i]['vel'] = 0   # its middle .275 before the post, so its nose is .3 past it
         if loop: T['s'] %= length
         b, pg = page(pw, a.chrome, json.dumps(o)); r = pg.evaluate(WATCH, [found['name'], T['seg'], post, 120]); b.close()
