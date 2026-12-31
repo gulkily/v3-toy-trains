@@ -2,7 +2,7 @@
 
 Debug mode: disabled
 
-Status: Step 3 written 2026-12-30; revised 2026-12-30 (the web font is removed first); awaiting approval
+Status: Step 3 written 2026-12-30; revised 2026-12-30 (the web font is removed first); approved 2026-12-30 ("approved step 3")
 
 Step 2 approval: commit `ea9802a`. Two things differ from Step 2 and need a yes with this plan. They are marked **Differs from Step 2** below.
 
