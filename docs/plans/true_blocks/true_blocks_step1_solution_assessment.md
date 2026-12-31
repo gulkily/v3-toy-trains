@@ -1,8 +1,12 @@
 > **Feature plan:** [Step 1](./true_blocks_step1_solution_assessment.md) · Step 2 · Step 3 · Step 4
 
 Debug mode: disabled
+Effort study: railspike-effort / v3-toy-trains/true_blocks; selected by Ilya 2026-12-31; ledger entry written at approval
+Extended estimates: enabled
 
 Status: Step 1 written 2026-12-31; draft, not approved
+
+**Cycle estimate: 0.65** (recommended Option B)
 
 Epic: the [signal blocks checklist](../signal_blocks_checklist.md). This cycle joins items 2 `block_checks`, 3 `inner_signals` and 4 `true_blocks`. Item 5 `yellow_braking` is Option C below.
 
@@ -62,29 +66,47 @@ B was also played for 30 minutes at 70 and 100 km/h, with `Stops` off and with t
 
 ## Option A: True blocks with today's lights
 
-**Size: small to medium.** Only the rule changes. No post is added.
+**Estimate: 0.50**
 
+Only the rule changes. No post is added.
+
+- Driver: the lamp rule, the depot entrance and exit, and long test runs. Plausible range 0.35 to 0.65.
+- Uncertainty: this covers the scope as written. Removing the jam would add work.
 - Pro: no new posts.
 - Con: it jams. The inner loop has only 4 lights. Green, Service and the pickup each waited at red for the next to move for over 10 minutes, until everyone was called home.
 
 ## Option B: True blocks and three more lights
 
-**Size: medium, about four stages.** Option A, plus the three inner-loop lights that the wire masts knocked out. Each fits within 1 unit of its old place.
+**Estimate: 0.65**
 
+About four stages. Option A, plus the three inner-loop lights that the wire masts knocked out. Each fits within 1 unit of its old place.
+
+- Driver: Option A's work, plus placing three posts and jam tests at every speed and mode. Plausible range 0.50 to 0.85.
+- Uncertainty: the light that turns red in a train's face.
 - Pro: every light is true, and trains run almost as far as today.
 - Con: a light can still turn red in a train's face when a switch is set for another train. The trial had one in 64 minutes. Step 3 must find the cause and remove it.
 - Con: three trains and the pickup share short loops, so jams need long test runs at every speed.
 
 ## Option C: Option B, and trains slow on yellow
 
-**Size: medium, about five stages.** After passing a yellow light, a train runs at 60% speed until it passes a green one.
+**Estimate: 0.85**
 
+About five stages. After passing a yellow light, a train runs at 60% speed until it passes a green one.
+
+- Driver: Option B's work, plus slowing for the trains and the pickup, and a second look at Watch scenes and meetings. Plausible range 0.65 to 1.10.
+- Uncertainty: which slow speed keeps the meetings at Hillside Halt.
 - Pro: the lights visibly do something before red. Trains wait at red half as long as in B.
 - Con: trains run about 3% less far than today. Slower trains change more Watch scenes and the meetings at Hillside Halt.
 - Con: only one slow speed was tried, and the pickup did not slow in the trial.
 
 ## Recommendation
 
-Option B. It fixes what was reported and makes every light true. It stands alone as one cycle, and C can follow without redoing any of it. Option A is ruled out by the jam.
+Option B. It fixes what was reported and makes every light true. It stands alone as one cycle, and C can follow without redoing any of it. Option A is ruled out by the jam. At 0.65 it fits one cycle, so no split is needed.
+
+## Study checkpoint
+
+- Step 1 handoff, 2026-12-31 UTC. Scope v1, starting revision `2af562a`. Reference R1: 1.0 is the largest slice we would comfortably approve for one cycle, with its tests and documents. Scores are relative size, not hours, and the options don't add up.
+- Projected total for Option B: **0.65**. One rater, Claude, who had already read the code and run the trials. There is no intake score from before that.
+- Nearest references: composer decluttering 0.60, ordinary startup dependency recovery 1.00.
 
 *— Claude · 2026-12-31 UTC · Model: claude-opus-5-6*
