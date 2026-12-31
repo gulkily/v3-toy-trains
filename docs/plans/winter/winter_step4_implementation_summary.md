@@ -77,4 +77,23 @@ Runs use the page script inside `tools/hour.py`, driven from Node's Playwright, 
   - The first version was too small and faint to see from the last scene. The bursts are now about half as large again and brighter.
   - Stages 3 and 4 share one commit, because they are in the same new part of the same file.
 
+## Stage 5 - The works train ploughs, the others wait
+
+**Original estimate: 0.20**
+
+**Retrospective stage work: 0.18**
+
+- Changes:
+  - `js/winter.js`: snow on the track, in 1,332 short pieces. A piece goes when the nose of a train passes over it. Its neighbours then slope down to the ground.
+  - Red and Green stand in the depot, "waiting for the snowplough", until the main track is clear or 15 minutes have passed. The works train leaves first. Buried track counts as fully worn, so it picks its jobs as before.
+  - `js/coming_back.js`: the snow that is left, and how long the trains have waited, are kept with the layout.
+  - `js/pickup.js`: no lap of a loop while the others wait. `js/controls.js`: the signal box says "ploughs" and why the others wait.
+- Verification:
+  - Passed: the main track is clear after 7:01 at 45 km/h, and no passenger train met snow in 12 minutes.
+  - Passed: with the Lake switch held by hand, Red and Green leave after 15 minutes.
+  - Passed: `Park all` and Run during the clearing, Start over, and Winter off and on again.
+  - Passed: a layout kept after 4 minutes goes on with the same snow. A layout kept by `main` opens with the track clear.
+  - Passed: 9 minutes of summer give the same fingerprint as `main`.
+  - Not run here: the full winter hours. They come with Stage 7.
+
 *— Claude · 2026-12-31 UTC · Model: claude-opus-5-6*

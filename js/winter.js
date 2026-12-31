@@ -122,6 +122,62 @@ const stepFireworks = (() => {
     geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = true; };
 })();
 
+// ---------- snow on the line: a first visit and Start over in winter begin with all the track buried, but for the depot's own roads. It lies in
+// short pieces, and each goes when the nose of something passes over it. Until the main line is clear the passenger trains wait in the depot,
+// though never longer than `patience` ----------
+const DRIFT = {step: .25, reach: .5, patience: 15 * 60, wait: 'waiting for the snowplough'};
+const lying = {pieces: [], grid: new Map(), left: 0, main: 0, waited: 0, astray: 0};   // left: pieces still there; main: those of them on the main line; waited: seconds; astray: pieces a passenger train met first
+const snowBank = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({color: new THREE.Color(...SNOW.color), roughness: 1, flatShading: true, side: THREE.DoubleSide})); snowBank.receiveShadow = true; snowBank.frustumCulled = false; winterThings.add(snowBank);
+{ const pos = [], idx = [], bump = (x, z) => .014 * Math.sin(x * 3.1 + z * 1.7) + .01 * Math.sin(z * 4.3 - x * 2.3), key = (x, z) => Math.floor(x) + ',' + Math.floor(z);
+  // a strip along a curve: each piece has a flat top and a slope to either side
+  const strip = (curve, len, half, foot, top, kind, keep = () => true) => { const n = Math.ceil(len / DRIFT.step), w = new THREE.Vector3(), row = i => { const p = curve.getPointAt(i / n), t = curve.getTangentAt(i / n), q = Math.hypot(t.x, t.z), sx = -t.z / q, sz = t.x / q;
+      return [[-foot, .004], [-half, top], [half, top], [foot, .004]].map(([o, y]) => { const x = p.x + sx * o, z = p.z + sz * o; return [x, y > .01 ? y + bump(x, z) * top / .195 : y, z]; }); };
+    let last = null; for (let i = 0, a = row(0); i < n; i++) { const b = row(i + 1), v = pos.length / 3; w.copy(curve.getPointAt((i + .5) / n)); const from = a; a = b; if (!keep(w)) { last = null; continue; }
+      for (const q of [...from, ...b]) pos.push(...q); for (let k = 0; k < 3; k++) idx.push(v + k, v + k + 4, v + k + 1, v + k + 1, v + k + 4, v + k + 5);
+      const o = add(w.x, w.z, v, 8, kind); if (last) { last.next = o; o.prev = last; } last = o; } };
+  const add = (x, z, v, n, kind) => { const o = {x, z, v, n, kind, there: false}, k = key(x, z); lying.pieces.push(o); if (!lying.grid.has(k)) lying.grid.set(k, []); lying.grid.get(k).push(o); return o; };
+  for (const seg of drawList.slice(0, -(D.roads + 2))) strip(seg.curve, seg.len, .42, .62, .195, 'line');   // the depot's lead, its roads and the way out come last in the list
+  const geo = snowBank.geometry; geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); lying.full = Float32Array.from(pos); lying.near = (x, z) => { const out = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) out.push(...(lying.grid.get(key(x + i, z + j)) || [])); return out; };
+}
+// where the piece before or after it is gone, a piece slopes down to the ground
+function trimSnow(o) {
+  const a = snowBank.geometry.attributes.position.array; if (o.prev && !o.prev.there) for (let k = 0; k < 4; k++) a[(o.v + k) * 3 + 1] = .004; if (o.next && !o.next.there) for (let k = 4; k < 8; k++) a[(o.v + k) * 3 + 1] = .004;
+}
+// put down the pieces for which `there` says so, and take up the rest
+function laySnow(there) {
+  const at = snowBank.geometry.attributes.position; at.array.fill(0); lying.left = lying.main = 0;
+  lying.pieces.forEach((o, i) => { o.there = !!there(o, i); if (!o.there) return; at.array.set(lying.full.subarray(o.v * 3, (o.v + o.n) * 3), o.v * 3); lying.left++; if (o.kind === 'line') lying.main++; });
+  for (const o of lying.pieces) if (o.there) trimSnow(o);
+  at.needsUpdate = true; snowBank.visible = lying.left > 0;
+}
+function plough(x, z, reach, who) {
+  for (const o of lying.near(x, z)) { if (!o.there || Math.hypot(o.x - x, o.z - z) > reach) continue;
+    o.there = false; lying.left--; if (o.kind === 'line') { lying.main--; if (who && !who.service) lying.astray++; }
+    const at = snowBank.geometry.attributes.position; at.array.fill(0, o.v * 3, (o.v + o.n) * 3); for (const q of [o.prev, o.next]) if (q?.there) trimSnow(q); at.needsUpdate = true; }
+  snowBank.visible = lying.left > 0;
+}
+const snowbound = () => winterOn && lying.main > 0 && lying.waited < DRIFT.patience;
+function freshSnow() {   // after begin has put everything back to the start
+  if (!winterOn) return; laySnow(() => true); lying.waited = lying.astray = 0;
+  for (const o of bins) dirt[o.k] = o.k.startsWith('depot') ? START_WEAR : 1; paintWear();   // buried track is for the works train what fully worn track is, so it picks its jobs as ever
+}
+function stepSnow(dt) {
+  if (lying.left) {
+    if (!state.park && lying.main) lying.waited += dt;
+    for (const t of trains) { if (t.parked || !t.vel) continue; const a = t.cars[0].position, b = t.cars[1].position, d = Math.hypot(a.x - b.x, a.z - b.z) || 1; plough(a.x + (a.x - b.x) / d * CAR_LEN / 2, a.z + (a.z - b.z) / d * CAR_LEN / 2, DRIFT.reach, t); }
+  }
+  if (state.park) return;
+  if (snowbound()) for (const t of trains) { if (t.parked || !(t.dwell > 0) || !t.atStop?.depot) continue;
+    if (t.service) t.dwell = Math.min(t.dwell, 1); else Object.assign(t, {parked: true, dwell: Infinity, parkMsg: DRIFT.wait}); }   // the works train goes out first
+  else trains.filter(t => t.parked && t.parkMsg === DRIFT.wait).sort((a, b) => (b.name === 'Green') - (a.name === 'Green')).forEach((t, k) => Object.assign(t, {parked: false, dwell: 1 + k * 5, status: 'stopped at Depot', parkMsg: ''}));   // one at a time, as after Park all
+}
+// kept with the layout: which pieces are still there, four to a letter
+const keepSnow = () => { if (!lying.left) return undefined; let t = ''; for (let i = 0; i < lying.pieces.length; i += 4) { let v = 0; for (let k = 0; k < 4; k++) if (lying.pieces[i + k]?.there) v |= 1 << k; t += v.toString(16); } return {there: t, waited: lying.waited}; };
+function bringSnow(o) {
+  const on = winterOn && o && typeof o.there === 'string' && o.there.length === Math.ceil(lying.pieces.length / 4); lying.waited = on ? o.waited || 0 : 0; lying.astray = 0;
+  laySnow((_, i) => on && parseInt(o.there[i >> 2], 16) >> (i & 3) & 1);
+}
+
 // ---------- putting it on and taking it off ----------
 const tint = new THREE.Color();
 function syncSeason() {
@@ -129,7 +185,8 @@ function syncSeason() {
   for (const [m, how] of snowy) { if (winterOn) dress(m, how); else Object.assign(m, {onBeforeCompile: plain.before, customProgramCacheKey: plain.key}); m.needsUpdate = true; }
   for (const m of summerOnly) m.visible = !winterOn;
   for (const [m, c, r] of water) { m.color.setHex(winterOn ? 0x9fc3d6 : c); m.roughness = winterOn ? .3 : r; }
-  if (!winterOn) setDusk(0); setLight();
+  if (!winterOn) { setDusk(0); if (lying.left) laySnow(() => false); }
+  setLight();
 }
 function setLight() {
   const L = winterOn ? LIGHT.winter : LIGHT.summer;

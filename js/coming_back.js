@@ -9,7 +9,7 @@ const TRAIN_KEYS = ['vel', 'parked', 'resting', 'skipOdo', 'status', 'parkMsg', 
 const SETTINGS = ['ride', 'mode', 'running', 'speed', 'stops', 'wobble', 'park', 'spot', 'bare'];
 const r2 = x => Math.round(x * 100) / 100;
 function snapshot(now) {
-  return {v: 1, track: TRACK, winter: state.winter, clock, visited, learned, dirt, ageAcc, gateK, flowers: keepFlowers(now), truck: truck.save(), lamps: [sigT, signals.map(g => g.aspect).join('')], holds: railTruck.both.map(o => [o.inside, ...o.holds].map(h => h && [signals.indexOf(h.g), h.parts])), evening: evening(),
+  return {v: 1, track: TRACK, winter: state.winter, snow: keepSnow(), clock, visited, learned, dirt, ageAcc, gateK, flowers: keepFlowers(now), truck: truck.save(), lamps: [sigT, signals.map(g => g.aspect).join('')], holds: railTruck.both.map(o => [o.inside, ...o.holds].map(h => h && [signals.indexOf(h.g), h.parts])), evening: evening(),
     state: Object.fromEntries(SETTINGS.map(k => [k, state[k]])), views: {overview: views.overview, follow: views.follow, cab: views.cab},
     switches: Object.fromEntries(switches.map(l => [l.id, [l.cross, !!l.manual]])),
     trains: trains.map(t => ({...Object.fromEntries(TRAIN_KEYS.map(k => [k, t[k]])), dwell: t.dwell === Infinity ? 'held' : t.dwell, at: stops.indexOf(t.atStop), skipAt: stops.indexOf(t.skip)}))};
@@ -25,7 +25,7 @@ function restore(o) {
     trains.forEach((t, i) => { const q = o.trains[i]; for (const k of TRAIN_KEYS) t[k] = q[k];
       Object.assign(t, {dwell: q.dwell === 'held' ? Infinity : q.dwell, atStop: stops[q.at] || null, skip: stops[q.skipAt] || null, sownLast: null});
       if (t.panto) setPanto(t.panto, t.pk); placeTrain(t); });
-    bringFlowers(o.flowers, o.sown); truck.load(o.truck); stepTruck(0); paintWear(); updateSignals();
+    bringFlowers(o.flowers, o.sown); bringSnow(o.snow); truck.load(o.truck); stepTruck(0); paintWear(); updateSignals();
     if (o.lamps && o.lamps[1].length === signals.length) { sigT = o.lamps[0]; signals.forEach((g, i) => showAspect(g, +o.lamps[1][i])); }   // the trains obey the lamps, so they come back exactly as they were
     // what each vehicle holds comes back too; in a layout kept before there was anything to hold, each has the block it stands in
     const known = o.holds && o.lamps[1].length === signals.length;
@@ -42,7 +42,7 @@ function restore(o) {
 const fresh = JSON.stringify(snapshot());
 // a first visit and Start over begin the same way, with the same seed and from the same kept text, so they play the same hour.
 // The seed comes first: bringing the flowers back already takes choices
-const begin = () => { syncSeason(); setDusk(0); reseed(); restore(JSON.parse(fresh)); startDay(); opening(); };
+const begin = () => { syncSeason(); setDusk(0); reseed(); restore(JSON.parse(fresh)); freshSnow(); startDay(); opening(); };
 { const text = loadKept(); if (text) try { const o = JSON.parse(text); if (o.v === 1) { if (window.trainWinter === undefined) state.winter = o.winter ?? null; syncSeason(); restore(o); } else begin(); } catch (e) { console.warn('The kept layout could not be used.', e); begin(); } else begin(); }
 let kept = '';
 const keepNow = now => { const text = JSON.stringify(snapshot(now === true)); if (text !== kept) keep(kept = text); };
@@ -62,7 +62,7 @@ const guards = (x, z, r) => blocks().map((B, i) => B.pts.some(p => Math.hypot(p.
 window.trainMap = () => ({points: Object.fromEntries(Object.values(segs).map(S => [S.id, Array.from({length: Math.floor(S.len * 4) + 1}, (_, i) => { const p = S.curve.getPointAt(Math.min(1, i / 4 / S.len)); return [p.x, p.z]; })])),
   to: Object.fromEntries(Object.values(segs).filter(S => !S.loop).map(S => [S.id, [S.to, S.sTo]])), links: links.filter(l => !(l.road > 1)).map(l => [l.id, l.from, l.sFrom, (l.sw || l).id])});
 window.trainProbe = () => ({clock, posts: POSTS, tracks: TRACKS, lamps: signals.map(g => g.aspect).join(''), lampChecks, running: state.running, chance: chanceAt, plants: flowers.length, opening: !!place?.opening, az: V().az, pol: V().pol,
-  get wear() { return Object.fromEntries(JOBS.map(j => [j, jobDirt(j)])); }, job: trains.find(t => t.service).job, rough: trains.filter(t => t.rough).map(t => t.name), park: state.park, day: day && day.part, home: trains.every(t => t.parked), across: Object.fromEntries(switches.map(l => [l.id, l.cross])), ran: Object.fromEntries(trains.map(t => [t.name, t.T.odo])),
+  get wear() { return Object.fromEntries(JOBS.map(j => [j, jobDirt(j)])); }, job: trains.find(t => t.service).job, rough: trains.filter(t => t.rough).map(t => t.name), park: state.park, snow: {left: lying.left, main: lying.main, waited: lying.waited, astray: lying.astray}, day: day && day.part, home: trains.every(t => t.parked), across: Object.fromEntries(switches.map(l => [l.id, l.cross])), ran: Object.fromEntries(trains.map(t => [t.name, t.T.odo])),
   scene: upNow && {at: upNow.t, name: upNow.name, level: upNow.level, story: upNow.story?.name || null, who: (upNow.story?.who || []).map(q => q.name), mode: state.mode},
   vehicles: [...trains.map(t => ({name: t.name, status: t.status || '', vel: t.vel, at: t.cars[t.loco].position.toArray(), arm: t.panto ? t.pk : null, seg: t.T.seg, s: t.T.s, half: noseHalf(t), cars: t.cars.map(c => [c.position.x, c.position.z])})),
     {name: 'Pickup', status: truck.status || '', vel: truck.vel, at: truck.g.position.toArray(), seg: truck.railAt?.seg ?? null, s: truck.railAt?.s ?? null, half: noseHalf(railTruck.proxy), cars: railTruck.on ? [[(railTruck.at || truck.g.position).x, (railTruck.at || truck.g.position).z]] : [], onTrack: truck.onTrack, onRail: truck.onRail, kind: truck.moves[truck.mi]?.k || null,
@@ -86,7 +86,7 @@ function stepAll(dt, now) {   // not "step": the pickup has a step of its own
   if (state.running) {
     for (const tr of trains) drive(tr, dt);
     afterDrive(dt);
-    stepTruck(dt);
+    stepTruck(dt); stepSnow(dt);
     stepDay(); stepDusk(dt); stepFireworks();
     for (const o of railTruck.both) nosePast(o);
     for (const tr of trains) {

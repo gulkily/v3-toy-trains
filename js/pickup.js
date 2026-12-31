@@ -72,9 +72,9 @@ railTruck.both = [...trains, railTruck.proxy];
       if (bd < .06) return {i, s: bs * seg.len / n}; }
     return null;
   }
-  function planTrip() {
+  function planTrip(dry = !snowbound()) {   // dry: no lap of a loop that may still be under snow
     const [from, to, roadFn] = ROUTE[T.trip % ROUTE.length], A = PADS[from], B = PADS[to];
-    const road = roadFn(), lapOn = T.trip % 8 === 0 ? 'inner' : T.trip % 8 === 7 ? 'outer' : null;   // a lap of the inner loop leaving the Hill House, the outer coming home
+    const road = roadFn(); T.dry = dry; const lapOn = !dry ? null : T.trip % 8 === 0 ? 'inner' : T.trip % 8 === 7 ? 'outer' : null;   // a lap of the inner loop leaving the Hill House, the outer coming home
     const [back, off] = A.door ? doorOut(A) : padOut(A), into = B.door ? doorIn(B) : padIn(B), says = {off: 'leaving ' + A.name, msg: 'to ' + B.name, to: B.door ? 'pulling up at ' + B.name : 'parking at ' + B.name};
     const moves = [{...path(back, true, back.length), ...says}], spot = lapOn && railSpot(road, lapOn);
     if (spot) {
@@ -197,11 +197,11 @@ railTruck.both = [...trains, railTruck.proxy];
   T.step = step; T.moves = [{k: 'park', t: 6, at: 'hill'}];
   const ROAD_KEY = 'joined ' + JSON.stringify(Object.values(ROADS).map(r => +r.L.toFixed(2)));   // 'joined': how a trip is split into moves; change it when that changes
   // the pickup's place, for coming back later: its trip is planned again from its number, then it goes on from where it was
-  T.save = () => { const m = T.moves[T.mi]; return {roads: ROAD_KEY, trip: T.trip, mi: T.mi, d: T.d, vel: T.vel, onRail: T.onRail, onTrack: T.onTrack, h: -T.g.rotation.y, guide: T.guides[0].position.y, wheel: T.wheels[0].rotation.z,
+  T.save = () => { const m = T.moves[T.mi]; return {roads: ROAD_KEY, trip: T.trip, dry: T.dry, mi: T.mi, d: T.d, vel: T.vel, onRail: T.onRail, onTrack: T.onTrack, h: -T.g.rotation.y, guide: T.guides[0].position.y, wheel: T.wheels[0].rotation.z,
     m: m && {t: m.t, ph: m.ph, s: m.s, from: m.from && {p: m.from.p.toArray(), h: m.from.h}, zones: m.zones && m.zones.map(z => [z.clearT, !!z.go])}}; };
   T.load = o => {
     if (o.roads !== ROAD_KEY) o = {trip: 0, mi: 0, d: 0, vel: 0, onRail: false, onTrack: false, guide: .07, wheel: 0};   // the roads have changed since: start again from the Hill House
-    if (o.trip) { T.trip = o.trip - 1; planTrip(); } else { T.trip = 0; T.moves = [{k: 'park', t: 6, at: 'hill'}]; }
+    if (o.trip) { T.trip = o.trip - 1; planTrip(o.dry ?? true); } else { T.trip = 0; T.moves = [{k: 'park', t: 6, at: 'hill'}]; }
     Object.assign(T, {mi: o.mi, d: o.d, vel: o.vel, onRail: o.onRail, onTrack: o.onTrack, gear: 0, placed: o.h !== undefined}); if (o.h !== undefined) T.g.rotation.y = -o.h; T.guides.forEach(g => g.position.y = o.guide); T.wheels.forEach(w => w.rotation.z = o.wheel);
     const m = T.moves[T.mi]; if (!m || !o.m) return;
     for (const k of ['t', 'ph', 's']) if (o.m[k] !== undefined) m[k] = o.m[k];
