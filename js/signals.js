@@ -68,13 +68,16 @@ function shortOf(o, B) {
 // a level crossing in this block, by any of its points
 const runsOver = (B, spot) => B.pts.some(p => Math.hypot(p.x - spot.x, p.z - spot.z) < .75);
 // does a train hold the track over this crossing? Then the pickup waits at the road
-function heldOver(spot) { const all = blocks(); return trains.some(o => o.ahead && runsOver(blockFor(o, signals.indexOf(o.ahead.g), all), spot)); }
-function taken(g, B) {
+function heldOver(spot) { const all = blocks(); return trains.some(o => o.holds.some(h => runsOver(blockFor(o, signals.indexOf(h.g), all), spot))); }
+function taken(g, B, asker = holder(g)) {   // for a vehicle that has the block, or asks for it, its own cars are not in the way
   if (truck.crossing.some(spot => runsOver(B, spot))) return true;   // the pickup is about to cross, or crossing
   // a nose just past the light takes the block in that same step, before the body is near enough to be seen
-  if (railUsers().some(o => { const q = pastLight(o, g); return q > 0 && q <= 2 * noseHalf(o); })) return true;
+  if (railUsers().some(o => { const q = o !== asker && pastLight(o, g); return q > 0 && q <= 2 * noseHalf(o); })) return true;
   // a vehicle still on its way to this light isn't past it, though its nose is already close
-  const there = railUsers().filter(o => { const q = pastLight(o, g); return !(q !== null && q <= 0 && q > -3) && !shortOf(o, B); });
+  // once a vehicle has this block, one coming close on another line, or on another stretch of the same one, is only a neighbour: it has a light of its own to stop at,
+  // and nothing was in this block when it was given
+  const held = holder(g), beside = o => { const at = held && placeOf(o); return at && !B.parts.some(([id, a, b]) => id === at.seg && at.s + noseHalf(o) > a && at.s < b); };
+  const there = railUsers().filter(o => { if (o === asker || beside(o)) return false; const q = pastLight(o, g); return !(q !== null && q <= 0 && q > -3) && !shortOf(o, B); });
   // the pickup crossing a road counts where the road meets the track, for as long as it is on the crossing
   return B.pts.some(p => there.some(o => o.cars.some(c => { const q = o.isTruck && railTruck.at || c.position; return Math.hypot(q.x - p.x, q.z - p.z) < 1.05; })));
 }
@@ -83,14 +86,23 @@ let lampChecks = 0;   // how often the lamps were worked out, for tests
 
 // ---------- reserving: just before it would have to brake for a light, a vehicle asks for the block behind it. If nothing is in that block and
 // nobody holds track in it, the vehicle holds the block until its nose is past the next light, and every other light that leads into the same
-// track is red. So a light never turns red for a vehicle that has its block ----------
-// `ahead` and `inside` are what a vehicle holds: the light, and the stretches of track behind it
+// track is red. So a light never turns red for a vehicle that has its block. A fast train needs more track to stop than there is between
+// some lights, so it asks for as many blocks as it needs, one after the other ----------
+// `lights` are those on a vehicle's way, nearest first, as far as it looks. What it holds is `holds`, the blocks ahead in the same order, and
+// `inside`, the one it is in: each the light and the stretches of track behind it. `asks` is the light it was refused at
 const meets = (p, q) => p.some(([a, from, to]) => q.some(([b, f, t]) => a === b && Math.min(to, t) - Math.max(from, f) > .1));
-const holding = o => [o.ahead, o.inside].filter(Boolean);
+const holding = o => o.inside ? [...o.holds, o.inside] : o.holds, has = (o, g) => o.holds.some(h => h.g === g);
+function holder(g) { return railUsers().find(o => has(o, g)); }
+for (const o of trains) Object.assign(o, {lights: [], holds: [], inside: null, asks: null});
 // does another vehicle hold this light, or track that its block runs over?
-const heldFrom = (o, g, parts) => railUsers().some(u => u !== o && ((u.ahead && u.ahead.g === g) || holding(u).some(h => h.g !== g && meets(h.parts, parts))));
+const heldFrom = (o, g, parts) => railUsers().some(u => u !== o && (has(u, g) || holding(u).some(h => h.g !== g && meets(h.parts, parts))));
 // is another vehicle standing where it would be in the way at a join in this block?
 const standsInWay = (o, g, parts, all) => signals.some((k, i) => k !== g && k.back > 0 && meets(all[i].parts, parts) && railUsers().some(u => { if (u === o) return false; const q = pastLight(u, k); return q !== null && q <= 0 && q > .2 - k.back; }));
+// two lines can lead up to the same light. While one vehicle is about to run up to it, another isn't let past it from the other line, and the other
+// way round: its train would be over the last bit of the first one's block
+const crosses = (o, g, B, all) => railUsers().some(u => u !== o && u.holds.some(h => h.g === B.next || blockFor(u, signals.indexOf(h.g), all).next === g));
+// a light is red for the vehicle that has to wait for that
+const refused = (g, B, all) => railUsers().some(o => o.asks === g && crosses(o, g, B, all));
 // the block a vehicle stands in, for one that didn't come in past its light: the pickup starting a lap, or a layout kept before there were blocks to hold
 function blockAround(o) {
   let {seg, s} = placeOf(o), best = null; s += noseHalf(o);
@@ -102,21 +114,26 @@ function blockAround(o) {
 function reserve(all) {
   for (const o of railUsers()) {
     const at = placeOf(o), S = at && segs[at.seg];
-    if (!at || o.parked) { o.ahead = o.inside = null; continue; }
+    o.asks = null; if (!at || o.parked) { o.holds = []; o.inside = null; continue; }
     if (o.isTruck && !o.inside) o.inside = blockAround(o);
     if (S.id.startsWith('depot') && at.s > IN_DEPOT && at.s < S.len / 2) o.inside = null;   // in the depot
-    if (o.dwell > 0) { o.ahead = null; continue; }   // standing at a station: the others may go first
-    const g = o.nextLight, i = signals.indexOf(g), v = o.isTruck ? truck.vel : o.vel; if (!g || o.ahead && o.ahead.g !== g) o.ahead = null; if (!g) continue;
-    const B = blockFor(o, i, all), parts = o.isTruck ? [...B.parts, ...lapBlocks[i].parts] : B.parts;
-    if (o.ahead) { o.ahead.parts = parts; continue; }
-    if (o.lightAt < v * v / (2 * (o.isTruck ? 1.1 : DEC)) * 1.2 + 2 + g.back && !taken(g, B) && !(o.isTruck && taken(g, lapBlocks[i])) && !heldFrom(o, g, parts) && !standsInWay(o, g, parts, all)) o.ahead = {g, parts};
+    if (o.dwell > 0 || o.kept) { o.holds = []; continue; }   // standing at a station, or for another train: the others may go first
+    const v = o.isTruck ? truck.vel : o.vel, dec = o.isTruck ? 1.1 : DEC, brake = v * v / (2 * dec), had = o.holds; o.holds = [];
+    for (const [n, {g, far}] of o.lights.entries()) {
+      const i = signals.indexOf(g), B = blockFor(o, i, all), h = had[n] && had[n].g === g ? had[n] : null; if (h && h.way === B) { o.holds.push(h); continue; }
+      const parts = o.isTruck ? [...B.parts, ...lapBlocks[i].parts] : B.parts, end = o.lights[n + 1] ? o.lights[n + 1].far : Infinity;
+      const free = () => !taken(g, B, o) && !(o.isTruck && taken(g, lapBlocks[i], o)) && !heldFrom(o, g, parts) && !standsInWay(o, g, parts, all) && !crosses(o, g, B, all);
+      // a switch turned in a block it has: it needs the new way to be free as well, or gives the block back while it can still stop
+      if (h ? tooLate(v, Math.max(0, far - g.back - RED_STOP), dec) || free() : far < brake * 1.2 + 2 + g.back && !(o.turns || []).some(x => x > far - 1 && x < end) && free()) { o.holds.push({g, parts, way: B}); continue; }
+      if (far < brake * 1.2 + 2 + g.back) o.asks = g; break;
+    }
   }
 }
 // must this vehicle stop at the light?
-const redFor = (o, g) => g.aspect === 2 || !(o.ahead && o.ahead.g === g) && railUsers().some(u => u !== o && u.ahead && u.ahead.g === g);
-// notes the next light on a vehicle's way, `far` from its nose, and gives how far on it has to be able to stop
+const redFor = (o, g) => g.aspect === 2 || !has(o, g) && !!holder(g);
+// how far on a vehicle has to be able to stop for a light on its way, `far` from its nose
 function facing(o, g, far, dec) {
-  o.nextLight = g; o.lightAt = far; if (!redFor(o, g)) return Infinity;
+  if (!redFor(o, g)) return Infinity;
   const room = far - g.back - RED_STOP;   // a light that turned red with no room to stop clear of the join: stop at the post, if there is room for that
   return room < -.2 || tooLate(o.isTruck ? truck.vel : o.vel, Math.max(0, room), dec) ? far : Math.max(far - g.back, RED_STOP);
 }
@@ -124,7 +141,7 @@ function facing(o, g, far, dec) {
 // red: something is before the next light, or has the right to go there. Yellow: the next light is red. Green: two blocks are clear
 function updateSignals() {
   lampChecks++; const all = blocks(); reserve(all);
-  const red = new Map(signals.map((g, i) => [g, taken(g, all[i]) || !railUsers().some(o => o.ahead && o.ahead.g === g) && heldFrom(null, g, all[i].parts)]));
+  const red = new Map(signals.map((g, i) => [g, taken(g, all[i]) || !holder(g) && (heldFrom(null, g, all[i].parts) || refused(g, all[i], all))]));
   signals.forEach((g, i) => { const a = red.get(g) ? 2 : red.get(all[i].next) ? 1 : 0; if (a !== g.aspect) showAspect(g, a); });
 }
 function showAspect(g, a) { g.aspect = a; g.m.color.setHex(ASPECT[a]); }
@@ -134,5 +151,6 @@ function nosePast(o) {
   const at = placeOf(o), nose = at && at.s + noseHalf(o), was = o.noseAt; o.noseAt = at && {seg: at.seg, s: nose};
   if (!was || !at || was.seg !== at.seg || nose === was.s) return;
   const S = segs[at.seg], on = x => S.loop ? wrap((x - was.s) / S.len) * S.len : x - was.s, run = on(nose);
-  for (const [s, g] of lightsOn[at.seg] || []) if (on(s) >= 0 && on(s) < run) { o.inside = {g, parts: o.isTruck && o.ahead ? o.ahead.parts : blockFor(o, signals.indexOf(g), blocks()).parts}; o.ahead = null; o.nextLight = null; sigT = 0; }
+  for (const [s, g] of lightsOn[at.seg] || []) if (on(s) >= 0 && on(s) < run) {
+    const n = o.holds.findIndex(h => h.g === g); o.inside = {g, parts: n >= 0 ? o.holds[n].parts : blockFor(o, signals.indexOf(g), blocks()).parts}; o.holds = n >= 0 ? o.holds.slice(n + 1) : []; o.lights = o.lights.slice(o.lights.findIndex(l => l.g === g) + 1); sigT = 0; }
 }

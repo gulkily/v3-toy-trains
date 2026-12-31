@@ -9,7 +9,7 @@ const TRAIN_KEYS = ['vel', 'parked', 'resting', 'skipOdo', 'status', 'parkMsg', 
 const SETTINGS = ['ride', 'mode', 'running', 'speed', 'stops', 'wobble', 'park', 'spot', 'bare'];
 const r2 = x => Math.round(x * 100) / 100;
 function snapshot(now) {
-  return {v: 1, track: TRACK, clock, visited, learned, dirt, ageAcc, gateK, flowers: keepFlowers(now), truck: truck.save(), lamps: [sigT, signals.map(g => g.aspect).join('')], evening: evening(),
+  return {v: 1, track: TRACK, clock, visited, learned, dirt, ageAcc, gateK, flowers: keepFlowers(now), truck: truck.save(), lamps: [sigT, signals.map(g => g.aspect).join('')], holds: railTruck.both.map(o => [o.inside, ...o.holds].map(h => h && [signals.indexOf(h.g), h.parts])), evening: evening(),
     state: Object.fromEntries(SETTINGS.map(k => [k, state[k]])), views: {overview: views.overview, follow: views.follow, cab: views.cab},
     switches: Object.fromEntries(switches.map(l => [l.id, [l.cross, !!l.manual]])),
     trains: trains.map(t => ({...Object.fromEntries(TRAIN_KEYS.map(k => [k, t[k]])), dwell: t.dwell === Infinity ? 'held' : t.dwell, at: stops.indexOf(t.atStop), skipAt: stops.indexOf(t.skip)}))};
@@ -27,6 +27,10 @@ function restore(o) {
       if (t.panto) setPanto(t.panto, t.pk); placeTrain(t); });
     bringFlowers(o.flowers, o.sown); truck.load(o.truck); stepTruck(0); paintWear(); updateSignals();
     if (o.lamps && o.lamps[1].length === signals.length) { sigT = o.lamps[0]; signals.forEach((g, i) => showAspect(g, +o.lamps[1][i])); }   // the trains obey the lamps, so they come back exactly as they were
+    // what each vehicle holds comes back too; in a layout kept before there was anything to hold, each has the block it stands in
+    const known = o.holds && o.lamps[1].length === signals.length;
+    railTruck.both.forEach((u, i) => { const at = placeOf(u), held = h => h && {g: signals[h[0]], parts: h[1]}; u.lights = []; u.noseAt = at && {seg: at.seg, s: at.s + noseHalf(u)};
+      u.holds = known ? o.holds[i].slice(1).map(held) : []; u.inside = known ? held(o.holds[i][0]) : at && !u.parked ? blockAround(u) : null; });
     if (o.evening && state.park) togglePark();   // kept in the evening of the first day: the trains are let out, not left in the depot
   }
   syncAuto(); syncPark(); syncUI(); syncPanels(); stopsBox.checked = state.stops; wobBox.checked = state.wobble;

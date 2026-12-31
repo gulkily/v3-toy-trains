@@ -25,7 +25,7 @@ const truck = (() => {
   scene.add(g);
   return {g, wheels, guides, beaconM, blockers, moves: [], mi: 0, d: 0, vel: 0, t: 0, trip: 0, at: 'hill', status: '', onRail: false, rail: null, crossing: []};
 })();
-railTruck.proxy = {name: 'pickup', isTruck: true, cars: [truck.g], parked: false, vel: 0, LEN: 1, T: {seg: 'truck', hist: []}};
+railTruck.proxy = {name: 'pickup', isTruck: true, cars: [truck.g], parked: false, vel: 0, LEN: 1, T: {seg: 'truck', hist: []}, lights: [], holds: [], inside: null, asks: null};
 railTruck.both = [...trains, railTruck.proxy];
 { const T = truck, V = (x, z) => new THREE.Vector3(x, 0, z), groundY = (x, z) => { const d = trackDist(x, z); return d < .44 ? .14 : d > .58 ? .014 : .14 + (.014 - .14) * (d - .44) / .14; };
   // a path: points every ~5 cm, with running length, ride height, and the stretches where a train could reach the pickup
@@ -175,7 +175,9 @@ railTruck.both = [...trains, railTruck.proxy];
     let want = Math.min(cruise, Math.sqrt(2 * TDEC * room)), msg = 'lap of ' + name;
     T.railAt = {seg: m.seg, s: (m.s0 + m.s) % sg.len};
     { const P = railTruck.proxy; let g = null, far = Infinity; for (const [s, k] of lightsOn[m.seg]) { const q = wrap((s - T.railAt.s) / sg.len) * sg.len - noseHalf(P); if (q >= 0 && q < far) { far = q; g = k; } }
-      const q = facing(P, g, far, TDEC) - RED_STOP; if (q < 12 && !tooLate(T.vel, q, TDEC)) { const w = Math.sqrt(2 * TDEC * Math.max(0, q)); if (w < want) { want = w; if (want < cruise * .7) msg = 'waiting at a red signal'; } } }
+      // it goes straight on at every switch, and has them set that way like the trains do
+      P.turns = []; for (const l of links) { if (l.from !== m.seg || l.road > 1) continue; const d = wrap((l.sFrom - T.railAt.s) / sg.len) * sg.len, sw = l.sw || l; if (d <= 8) claim(P, l, null, d); if (d < 20 && !sw.manual && sw.cross) P.turns.push(d - noseHalf(P)); }
+      P.lights = [{g, far}]; const q = facing(P, g, far, TDEC) - RED_STOP; if (q < 12 && !tooLate(T.vel, q, TDEC)) { const w = Math.sqrt(2 * TDEC * Math.max(0, q)); if (w < want) { want = w; if (want < cruise * .7) msg = 'waiting at a red signal'; } } }
     if (blk) { want = Math.min(want, Math.sqrt(2 * TDEC * Math.max(0, blk.d - SAFE_GAP))); if (want < cruise * .7) msg = 'waiting for ' + blk.tr.name; }
     T.vel = want > T.vel ? Math.min(want, T.vel + TACC * dt) : want;
     const ds = Math.min(T.vel * dt, room); m.s += ds; spin(ds);

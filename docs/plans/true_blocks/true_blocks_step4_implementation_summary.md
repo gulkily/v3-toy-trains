@@ -86,4 +86,34 @@ Runs use the page script inside `tools/hour.py`, driven from Node's Playwright, 
 - Notes:
   - The late pass at the Front switch was traced in Stage 3. No route had changed. The light stands just past the switch, so trains taking the switch pass it too, and nothing had told them. Lights for two lines fixed it. So trains do not need to keep their route, and `route` and `claim` are unchanged.
 
+## Stage 5 - Kept layouts and the long runs
+
+**Original estimate: 0.13**
+
+**Retrospective stage work: 0.30**
+
+- Changes:
+  - `js/coming_back.js`: what each vehicle holds is kept with the lamps and comes back with them. In a layout kept by an older version, each vehicle gets the block it stands in.
+  - `js/layout.js`: a passenger train slows on track more than 90% worn, not 85%. This brings back one long trouble for Green in the first hour. With 85%, Green had two short ones and Red one.
+  - Stage 4's code passed its long runs, but the new wear setting changed where the trains meet, and the same runs then found 4 red lights passed. The rules had gaps that the first runs had missed by luck. Six fixes, each found by tracing a case:
+    - A vehicle close by on another line, or on another stretch of the same line, no longer turns a light red once its block is given (`taken`).
+    - A switch turned in a block that a train has makes the train ask again (`reserve`). Trains ask for their switches earlier when they are fast, and ask for a block only when its switches are set (`js/switcher.js`).
+    - Where two lines lead up to one light, only one train at a time may run up to it (`crosses`).
+    - A train standing for another train gives up the block ahead (`kept`, `js/running.js`). Without this the rule above jammed the trains.
+    - A train looks at every light within its braking distance, not only the next one, and asks for as many blocks as it needs (`lights`, `holds`). At 70 km/h and more it could not stop between some lights.
+    - The pickup has its switches set straight on during a lap (`js/pickup.js`).
+- Verification, all on the final code:
+  - Passed: three hours each at 45, 70 and 100 km/h, and one hour each with `Park all`, `Stops` off and `AI` off. No red light passed, no untrue light, no jam, no other fault.
+  - Passed: two hours each at 30, 55 and 85 km/h, and at 100 km/h with `Stops` off. None of these was used to find or fix anything. The same result. In all, 20 hours and 43,170 lights passed.
+  - Passed: distance in the first hour is 15,592, against 15,708 on `2af562a`: 99.3%, and at least 97% was asked for. Station stops 274 (277), pickup trips 37 (39), meetings at Hillside Halt 17 (16).
+  - Passed: the first hour plays the same twice and after Start over.
+  - Passed: the first day has every turning point, once. Service rests at 18:49 and goes back to work at 21:56. Green is slow from 25:31 to 29:28 (24:50 to 28:52 before). Everyone is called home at 57:00, all are in at 59:18, and they set out at 60:20. Watch shows each of them on a wide screen and on a phone's.
+  - Passed: 14 layouts kept at different moments each ran 10 minutes without a fault. Two were kept with Red waiting at a light by a join. Four were kept by `2af562a`, with its 33 lights.
+  - Passed: the self-hold test. Red leaves after 2 s.
+  - Passed: a lamp check takes 0.22 ms, against 0.75 ms on `2af562a`, on this machine.
+- Notes:
+  - A visitor who turns a switch by hand in front of a train can still make it pass a red light. It was not tested.
+  - Retrospective well above the estimate: the long runs were expected to confirm, and found six gaps instead.
+  - How a train drives does not depend on the seed. One speed and setting is one sequence of meetings, so runs at more speeds are worth more than longer runs at one.
+
 *— Claude · 2026-12-31 UTC · Model: claude-opus-5-6*

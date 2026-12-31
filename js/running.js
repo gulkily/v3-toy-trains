@@ -134,11 +134,13 @@ function drive(tr, dt) {
   const cruise = paceOf(tr);
   let want = cruise, msg = '';
   if (tr.electric && tr.batt <= .02 && tr.T.seg !== 'inner') { want = Math.min(want, 6 * KMH); msg = 'battery flat, creeping on reserve'; }
-  const blk = blockAhead(tr, Math.max(SAFE_GAP + 4, tr.vel * tr.vel / (2 * DEC) + SAFE_GAP + 3));
+  const blk = blockAhead(tr, Math.max(SAFE_GAP + 4, tr.vel * tr.vel / (2 * DEC) * 1.2 + SAFE_GAP + 3));
+  tr.red = Math.min(Infinity, ...tr.lights.map(({g, far}) => facing(tr, g, far, DEC)).filter(d => !tooLate(tr.vel, d - RED_STOP, DEC)));   // the nearest place where it has to stop for a light
   const room = blk ? blk.d - (blk.o.parked || blk.o.T.seg.startsWith('depot') ? 1.4 : SAFE_GAP) : Infinity;   // keep a safe distance behind the train ahead (closer in the depot)
   // it stops for a red signal, unless that turned red too late to stop for; and before a join it lets whatever is coming along the main line go first
   const seg = segs[tr.T.seg], short = blk && seg.hold && tr.T.s <= seg.hold + .01 && room < seg.len - tr.T.s + 2;   // no room to get clear of the join: wait before it, not in it
-  const join = comingAt(tr) || (short ? blk.o : null), stopAt = Math.min(tooLate(tr.vel, tr.red - RED_STOP, DEC) ? Infinity : tr.red - RED_STOP, join ? seg.hold - tr.T.s : Infinity);
+  const join = comingAt(tr) || (short ? blk.o : null), stopAt = Math.min(tr.red - RED_STOP, join ? seg.hold - tr.T.s : Infinity);
+  tr.kept = tr.vel < .01 && Math.min(room, join ? seg.hold - tr.T.s : Infinity) < (tr.lights[0]?.far ?? 0);   // standing for another train, short of its next light: it has no use for the block behind that yet
   if (blk) { want = Math.min(want, Math.sqrt(2 * DEC * Math.max(0, room))); if (want < cruise * .7) msg = blk.o.isTruck ? 'waiting for the pickup' : 'waiting for the ' + blk.o.name + ' train'; }
   if (stopAt < room) { want = Math.min(want, Math.sqrt(2 * DEC * Math.max(0, stopAt))); if (want < cruise * .7) msg = join && stopAt < tr.red - RED_STOP ? (join.isTruck ? 'waiting for the pickup' : 'waiting for the ' + join.name + ' train') : 'waiting at a red signal'; }
   const nx = (state.stops || state.park || (tr.service && tr.job === 'rest')) ? nextStop(tr) : null;
