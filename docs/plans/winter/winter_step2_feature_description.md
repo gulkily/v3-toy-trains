@@ -4,7 +4,7 @@ Debug mode: disabled
 Effort study: railspike-effort / v3-toy-trains/winter; [ledger](../effort_ledger/winter.md)
 Extended estimates: enabled
 
-Status: Step 2 written 2026-12-31; approved 2026-12-31 by Ilya, asked on a decision card whether to approve it and with which trims ("just no falling snow, please"): trim 1 only
+Status: Step 2 written 2026-12-31; approved 2026-12-31 by Ilya, asked on a decision card whether to approve it and with which trims ("just no falling snow, please", then "approved step 2"): trim 1 only
 
 **Cycle estimate: 1.15** (trim 1, no falling snow; 1.20 with nothing trimmed)
 
