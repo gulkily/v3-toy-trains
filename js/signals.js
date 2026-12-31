@@ -65,7 +65,12 @@ function shortOf(o, B) {
   for (const [, onto, where] of B.joins) if (at.seg === onto) { const L = segs[onto], d = L.loop ? wrap((where - nose) / L.len + .5) * L.len - L.len / 2 : where - nose; if (d > 0 && d < BY_JOIN) return true; }
   return !S.loop && nose < S.len && S.len - nose < BY_JOIN && !B.parts.some(q => q[0] === at.seg) && B.parts.some(([id, a, b]) => id === S.to && S.sTo > a && S.sTo <= b);
 }
+// a level crossing in this block, by any of its points
+const runsOver = (B, spot) => B.pts.some(p => Math.hypot(p.x - spot.x, p.z - spot.z) < .75);
+// does a train hold the track over this crossing? Then the pickup waits at the road
+function heldOver(spot) { const all = blocks(); return trains.some(o => o.ahead && runsOver(blockFor(o, signals.indexOf(o.ahead.g), all), spot)); }
 function taken(g, B) {
+  if (truck.crossing.some(spot => runsOver(B, spot))) return true;   // the pickup is about to cross, or crossing
   // a nose just past the light takes the block in that same step, before the body is near enough to be seen
   if (railUsers().some(o => { const q = pastLight(o, g); return q > 0 && q <= 2 * noseHalf(o); })) return true;
   // a vehicle still on its way to this light isn't past it, though its nose is already close
@@ -86,10 +91,19 @@ const holding = o => [o.ahead, o.inside].filter(Boolean);
 const heldFrom = (o, g, parts) => railUsers().some(u => u !== o && ((u.ahead && u.ahead.g === g) || holding(u).some(h => h.g !== g && meets(h.parts, parts))));
 // is another vehicle standing where it would be in the way at a join in this block?
 const standsInWay = (o, g, parts, all) => signals.some((k, i) => k !== g && k.back > 0 && meets(all[i].parts, parts) && railUsers().some(u => { if (u === o) return false; const q = pastLight(u, k); return q !== null && q <= 0 && q > .2 - k.back; }));
+// the block a vehicle stands in, for one that didn't come in past its light: the pickup starting a lap, or a layout kept before there were blocks to hold
+function blockAround(o) {
+  let {seg, s} = placeOf(o), best = null; s += noseHalf(o);
+  for (let n = 0; n < 2 && !best && segs[seg]; n++) { const S = segs[seg];
+    for (const [x, g] of lightsOn[seg] || []) { const back = S.loop ? wrap((s - x) / S.len) * S.len : s - x; if (back > 0 && (!best || back < best.back)) best = {g, back}; }
+    if (!best) { const l = links.find(l => l.id === seg); if (!l || l.road) break; seg = l.from; s = l.sFrom; } }   // no light behind it on this line: the last one before the switch
+  if (!best) return null; const i = signals.indexOf(best.g); return {g: best.g, parts: o.isTruck ? lapBlocks[i].parts : blockFor(o, i, blocks()).parts};
+}
 function reserve(all) {
   for (const o of railUsers()) {
     const at = placeOf(o), S = at && segs[at.seg];
     if (!at || o.parked) { o.ahead = o.inside = null; continue; }
+    if (o.isTruck && !o.inside) o.inside = blockAround(o);
     if (S.id.startsWith('depot') && at.s > IN_DEPOT && at.s < S.len / 2) o.inside = null;   // in the depot
     if (o.dwell > 0) { o.ahead = null; continue; }   // standing at a station: the others may go first
     const g = o.nextLight, i = signals.indexOf(g), v = o.isTruck ? truck.vel : o.vel; if (!g || o.ahead && o.ahead.g !== g) o.ahead = null; if (!g) continue;

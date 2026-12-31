@@ -71,4 +71,19 @@ Runs use the page script inside `tools/hour.py`, driven from Node's Playwright, 
   - The plan expected waits of up to 3.5 units before the post. The shape of the track needs 2.4, plus the usual 0.3.
   - Retrospective above the estimate because of the lights by two lines.
 
+## Stage 4 - The pickup at level crossings
+
+**Original estimate: 0.12**
+
+**Retrospective stage work: 0.08**
+
+- Changes:
+  - `js/pickup.js`: from the moment the pickup decides to go, it has the right to the crossing, and the light before it turns red. It waits at the road while a train holds that track (`heldOver`).
+  - `js/signals.js`: a crossing the pickup has the right to counts as something in the block. `blockAround` gives the pickup its block when it starts a lap.
+- Verification:
+  - Passed: three hours each at 45, 70 and 100 km/h, and one hour each with `Park all`, `Stops` off and `AI` off. No red light passed, no untrue light, no jam, no other fault.
+  - Passed: the pickup makes 40 trips in the first hour, against 39 today.
+- Notes:
+  - The late pass at the Front switch was traced in Stage 3. No route had changed. The light stands just past the switch, so trains taking the switch pass it too, and nothing had told them. Lights for two lines fixed it. So trains do not need to keep their route, and `route` and `claim` are unchanged.
+
 *— Claude · 2026-12-31 UTC · Model: claude-opus-5-6*
