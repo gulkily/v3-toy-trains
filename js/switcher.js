@@ -1,4 +1,4 @@
-// The central switcher, its buttons, and station stops and spacing.
+// The central switcher and its buttons.
 'use strict';
 
 // ---------- the central switcher ----------
@@ -289,29 +289,3 @@ holdAll(!state.auto);
 autoBox.onchange = () => { endDay(); holdAll(!autoBox.checked); };
 function flip(l) { if (state.park) return; endDay(); l.cross = !l.cross; l.manual = true; syncSwitch(l); syncAuto(); }
 function setSwitches(map, force) { if (state.park && !force) return; for (const [id, cross] of Object.entries(map)) { const l = switches.find(k => k.id === id); if (l && !l.manual && l.cross !== cross) { l.cross = cross; syncSwitch(l); } } }
-
-// ---------- station stops and spacing ----------
-const stopsBox = document.getElementById('stops');
-stopsBox.checked = state.stops;
-const wobBox = document.getElementById('wobble'); wobBox.checked = state.wobble; wobBox.onchange = () => { state.wobble = wobBox.checked; };
-stopsBox.onchange = () => { endDay(); state.stops = stopsBox.checked; if (!state.stops) trains.forEach(t => { if (t.dwell > 0 && !t.parked) depart(t); }); };
-// Park all: set every switch toward the depot and hold each train on its own road until released
-const parkBtns = [...document.querySelectorAll('[data-park]')];
-parkBtns.forEach(b => b.onclick = () => { const park = b.dataset.park === '1'; if (park !== state.park || evening()) endDay(park); if (park !== state.park) togglePark(); });
-// while parking, every train heads for the depot and stops nowhere else
-const parksAt = (tr, st) => st.depot;
-const PARK_SET = {back: false, front: true, east: true, depot: true, loop: false};   // outer trains head for the bridge, inner ones cross back out
-const syncPark = () => { parkBtns.forEach(b => b.setAttribute('aria-pressed', (b.dataset.park === '1') === state.park)); switches.forEach(l => { if (l.btn) l.btn.disabled = state.park; }); };
-const togglePark = () => {
-  state.park = !state.park;
-  if (state.park) {
-    holdAll(false);   // the switcher takes every switch back while parking
-    setSwitches(PARK_SET, true);
-    trains.forEach(t => { if (t.dwell > 0 && t.atStop && parksAt(t, t.atStop)) { t.parked = true; t.dwell = Infinity; t.parkMsg = t.status = 'parked in the depot'; } });
-  } else {
-    setSwitches({depot: false, loop: false}, true);
-    trains.forEach(t => { t.job = null; t.next = null; t.resting = false; });   // nobody heads back into the depot by accident
-    trains.filter(t => t.parked).sort((a, b) => (b.name === 'Green') - (a.name === 'Green')).forEach((t, k) => { t.parked = false; t.dwell = 1 + k * 5; t.status = 'stopped at Depot'; t.parkMsg = ''; });   // leave one at a time, Green first
-  }
-  syncPark();
-};

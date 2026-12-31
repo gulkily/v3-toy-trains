@@ -1,7 +1,6 @@
 // Wildflowers that spread by themselves.
 'use strict';
 
-// ---------- views: overview orbits the board, follow shows its vehicle in still scenes, cab rides on it ----------
 // ---------- wildflowers that spread by themselves. The Service train sows the first ones; each flower then drops a few seeds, and one that
 // lands on open grass with room round it grows into another like its parent. Every plant stands on one of a fixed set of spots ----------
 // seconds after sowing: sprouts, stem rises, flower opens and is open; then when it drops its seed, and when it dies. The rest: seeds from
@@ -122,41 +121,3 @@ function bringFlowers(list, sown) {
   else for (const id in sown || {}) if (verges[id]) sowVerge(verges[id], [70, 160]);   // kept by an older page
   tended = 0; keptList = null; tendFlowers(0, true);
 }
-
-const CABS = false;   // the cab insides aren't finished, so nothing leads into a cab for now; true brings the Cab views back
-const portrait = stage.clientWidth / stage.clientHeight < .9;
-const HOMES = {overview: {az: portrait ? Math.PI / 2 : 0, pol: Math.atan2(.78, .72), zoom: 1, px: 0, pz: 0, py: 0}, follow: {az: .45, pol: 1.0, zoom: 1}, cab: {az: 0, pol: -.12, zoom: 1}};
-const views = {overview: {...HOMES.overview, ...(saved.views?.overview || {})}, follow: {...HOMES.follow, ...(saved.views?.follow || {})}, cab: {...HOMES.cab}};
-state.views = views;
-const V = () => views[state.mode];
-const cvs = renderer.domElement, pts = new Map();   // pts: the pointers now pressed
-let baseR = 40, glide = null, spin = 0;
-// the overview has a second range of tilt, below the tabletops: past level, the camera is under them looking up. It never
-// sinks into the floor or rises into a table, and looks lower the flatter it lies, so the floor comes into view
-const UNDERS = false;   // the view from under the tables is off for now: it made turning the view disorienting. true brings it back, with its place in the views
-const UNDER = {name: 'Under the tables', lo: 1.72, hi: 2.95}, isUnder = v => UNDERS && state.mode === 'overview' && v.pol > Math.PI / 2;
-const lookY = v => target.y + (isUnder(v) ? -1 - 3.4 * Math.max(0, Math.min(1, (2.2 - v.pol) / .45)) : v.py || 0);
-const camY = (v, y) => isUnder(v) ? Math.max(-6.9, Math.min(-1.3, y)) : y;
-let past = 0;   // how far the tilt has been pushed beyond its end; far enough, and the camera goes round the edge to the other side
-function tilt(v, d) {
-  if (state.mode !== 'overview') { v.pol += d; return; }
-  const under = isUnder(v), end = under ? UNDER.lo : 1.42, to = v.pol + d;
-  past = (under ? to < end : to > end) ? past + Math.abs(d) : 0; v.pol = under ? Math.max(end, to) : Math.min(end, to);
-  if (UNDERS && past > .35) { past = 0; if (under) { v.pol = 1.25; v.py = 0; } else { v.pol = 1.95; v.zoom = Math.min(v.zoom, 14 / baseR); } setMode('overview'); state.spot = under ? null : UNDER.name; syncRide(); }
-}
-const clampView = v => {
-  if (state.mode === 'cab') { v.pol = Math.max(-.6, Math.min(.5, v.pol)); v.az = Math.max(-2.4, Math.min(2.4, v.az)); return; }
-  if (isUnder(v)) { v.pol = Math.max(UNDER.lo, Math.min(UNDER.hi, v.pol)); v.zoom = Math.max(2.5 / baseR, Math.min(45 / baseR, v.zoom)); return; }
-  v.pol = Math.max(.12, Math.min(1.42, v.pol));
-  v.zoom = Math.max(state.mode === 'follow' ? .4 : .01, Math.min(state.mode === 'follow' ? 3 : 2, v.zoom));
-};
-const desP = new THREE.Vector3(), desL = new THREE.Vector3(), curLook = target.clone(), cabEye = new THREE.Vector3(), h1 = new THREE.Vector3(), h2 = new THREE.Vector3();
-const fol = {h: 0};
-let blend = null;
-// the camera can ride any train, or the pickup (last in the Ride order); tap the pickup to follow it, again to ride in its cab (when CABS is on)
-const truckRider = {name: 'Pickup', idx: trains.length, cars: [truck.g], isTruck: true};
-{ const h = new THREE.Mesh(new THREE.BoxGeometry(1.1, .7, .7), new THREE.MeshBasicMaterial({visible: false})); h.position.y = .3; h.userData.train = truckRider; truck.g.add(h); trainHits.push(h); }
-const rider = () => { const i = state.ride % (trains.length + 1); return i < trains.length ? trains[i] : truckRider; };
-const locoCar = r => r.cars[r.loco || 0];
-const locoHeading = () => { const r = rider(); if (r.isTruck) { const t = -truck.g.rotation.y; return Math.atan2(Math.cos(t), Math.sin(t)); } const o = r.T.odo - (r.loco || 0) * (CAR_LEN + GAP); posAt(r, o + .6, h1); posAt(r, o - .6, h2); return Math.atan2(h1.x - h2.x, h1.z - h2.z); };
-const lerpAngle = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
