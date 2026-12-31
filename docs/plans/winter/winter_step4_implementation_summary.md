@@ -45,7 +45,7 @@ Runs use the page script inside `tools/hour.py`, driven from Node's Playwright, 
   - Passed: all 20 winter views looked at. Names, plaques and lights are readable, and the floor of the room stays dark.
   - Passed: a winter frame takes 227 ms and a summer one 243 ms.
 - Notes:
-  - Stages 1 and 2 share one commit, because they were written into the same new file.
+  - Stages 1 and 2 share one commit (`b400928`). That broke Railspike's rule of one commit per stage: Stage 2 was written before Stage 1 was committed. The history is left as it is, because stage commits may not be rewritten.
 
 ## Stage 3 - The evening gets dark
 
@@ -75,7 +75,7 @@ Runs use the page script inside `tools/hour.py`, driven from Node's Playwright, 
   - Passed: 62 minutes of winter, of summer and of `main` give the same fingerprint, so the look and the evening change nothing for the trains.
 - Notes:
   - The first version was too small and faint to see from the last scene. The bursts are now about half as large again and brighter.
-  - Stages 3 and 4 share one commit, because they are in the same new part of the same file.
+  - Stages 3 and 4 share one commit (`fa08fe2`), which broke the same rule in the same way. From Stage 5 on, each stage has its own.
 
 ## Stage 5 - The works train ploughs, the others wait
 
@@ -113,5 +113,26 @@ Runs use the page script inside `tools/hour.py`, driven from Node's Playwright, 
 - Notes:
   - The round is much quicker than the 15 minutes expected, because it leaves out the laps on the rails.
   - Clearing the yards by hand was not in the plan. Without it, corners the pickup never drives over would stay white.
+
+## Stage 7 - The opening in winter, and the success criteria
+
+**Original estimate: 0.16**
+
+**Retrospective stage work: 0.10**
+
+- Changes:
+  - `js/opening.js`: after a fresh snowfall the opening flies down to the works train, out alone with its plough, and not to Red. Trains that wait in the depot no longer hold the opening up.
+- Verification, against Step 2's success criteria:
+  - Passed: with Winter off, 64 minutes give the same fingerprint as `main`. All 20 views are the same, pixel for pixel, also after snow was put down and taken away again.
+  - Passed: two winter runs of 64 minutes are identical, and so is the one after Start over.
+  - Passed: no passenger train met a piece of snow in any run. The pickup's first lap on the rails starts after the line is clear.
+  - Passed: main track clear in 7:01 at 45 km/h, and between 5:57 and 7:06 at the other speeds. Roads and yards clear by minute 7.
+  - Passed: nine winter hours, at 43, 45, 47, 68, 70, 72, 94, 97 and 100 km/h. No jam, no red light passed, no other fault.
+  - Passed: every turning point of the first day is there. Everyone is called home at 57:00, is in at 59:26, and sets out at 60:29. The last firework is planned for 51 seconds after 59:26 at the latest.
+  - Passed: a winter frame with all the snow lying takes 247 ms and a summer one 255 ms.
+- Notes:
+  - The runs at each speed differ by a few km/h, because another seed changes nothing for the trains.
+  - Moving the speed slider ends the first day, as it does in summer, so those nine hours have no evening. The runs at the page's own speed do.
+  - Until the others leave, Watch shows the works train and the pickup in most scenes.
 
 *— Claude · 2026-12-31 UTC · Model: claude-opus-5-6*
