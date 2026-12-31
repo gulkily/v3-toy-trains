@@ -54,11 +54,14 @@ let diagT = 0;
 const POSTS = signals.map(g => [g.seg, g.s]), TRACKS = Object.fromEntries(Object.values(segs).map(S => [S.id, [S.len, !!S.loop]]));
 // the signals whose first block runs within `r` of a spot: the lamps that should be red while something stands there
 const guards = (x, z, r) => signals.map((g, i) => aheadOf(g.seg, g.s, BLOCK, p => Math.hypot(p.x - x, p.z - z) < r) < Infinity ? i : -1).filter(i => i >= 0);
+// the track plan, for a test that walks it by itself: each line's points every quarter unit, where it leads, and the switches along it
+window.trainMap = () => ({points: Object.fromEntries(Object.values(segs).map(S => [S.id, Array.from({length: Math.floor(S.len * 4) + 1}, (_, i) => { const p = S.curve.getPointAt(Math.min(1, i / 4 / S.len)); return [p.x, p.z]; })])),
+  to: Object.fromEntries(Object.values(segs).filter(S => !S.loop).map(S => [S.id, [S.to, S.sTo]])), links: links.filter(l => !(l.road > 1)).map(l => [l.id, l.from, l.sFrom, (l.sw || l).id])});
 window.trainProbe = () => ({clock, posts: POSTS, tracks: TRACKS, lamps: signals.map(g => g.aspect).join(''), lampChecks, running: state.running, chance: chanceAt, plants: flowers.length, opening: !!place?.opening, az: V().az, pol: V().pol,
-  get wear() { return Object.fromEntries(JOBS.map(j => [j, jobDirt(j)])); }, job: trains.find(t => t.service).job, rough: trains.filter(t => t.rough).map(t => t.name), park: state.park, day: day && day.part, home: trains.every(t => t.parked),
+  get wear() { return Object.fromEntries(JOBS.map(j => [j, jobDirt(j)])); }, job: trains.find(t => t.service).job, rough: trains.filter(t => t.rough).map(t => t.name), park: state.park, day: day && day.part, home: trains.every(t => t.parked), across: Object.fromEntries(switches.map(l => [l.id, l.cross])), ran: Object.fromEntries(trains.map(t => [t.name, t.T.odo])),
   scene: upNow && {at: upNow.t, name: upNow.name, level: upNow.level, story: upNow.story?.name || null, who: (upNow.story?.who || []).map(q => q.name), mode: state.mode},
-  vehicles: [...trains.map(t => ({name: t.name, status: t.status || '', vel: t.vel, at: t.cars[t.loco].position.toArray(), arm: t.panto ? t.pk : null, seg: t.T.seg, s: t.T.s, half: noseHalf(t)})),
-    {name: 'Pickup', status: truck.status || '', vel: truck.vel, at: truck.g.position.toArray(), seg: truck.railAt?.seg ?? null, s: truck.railAt?.s ?? null, half: noseHalf(railTruck.proxy), onTrack: truck.onTrack, onRail: truck.onRail, kind: truck.moves[truck.mi]?.k || null,
+  vehicles: [...trains.map(t => ({name: t.name, status: t.status || '', vel: t.vel, at: t.cars[t.loco].position.toArray(), arm: t.panto ? t.pk : null, seg: t.T.seg, s: t.T.s, half: noseHalf(t), cars: t.cars.map(c => [c.position.x, c.position.z])})),
+    {name: 'Pickup', status: truck.status || '', vel: truck.vel, at: truck.g.position.toArray(), seg: truck.railAt?.seg ?? null, s: truck.railAt?.s ?? null, half: noseHalf(railTruck.proxy), cars: railTruck.on ? [[(railTruck.at || truck.g.position).x, (railTruck.at || truck.g.position).z]] : [], onTrack: truck.onTrack, onRail: truck.onRail, kind: truck.moves[truck.mi]?.k || null,
       near: trackDist(truck.g.position.x, truck.g.position.z) < .67 ? guards(truck.g.position.x, truck.g.position.z, .75) : null}]});
 // the layout moves in steps of exactly 1/60 s, however fast the screen draws, so every device plays the same hour. A frame runs as many
 // steps as its time rounds to (one on a 60 Hz screen, none or one on a 120 Hz screen) and draws once; a slow device gets at most 3, and
