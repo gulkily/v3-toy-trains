@@ -62,15 +62,78 @@ for (const s of stationViews) { const L = LAYOUT.stations.find(q => q.name === s
   const at = [], half = L.len * .4, n = Math.round(L.len * 4); for (let i = 1; i < n; i++) { const u = i / n * 2 - 1; at.push([u * half, 1.17 - .16 * (1 - (u * 2 % 1 + 1) % 1) * ((u * 2 % 1 + 1) % 1) * 4, -.25]); }   // from lamp to lamp, held up in the middle and halfway
   g.add(bulbString(at, .032)); }
 
+// ---------- the evening of the first day: it gets dark once everyone is called home, and light again as the trains set out. The windows and
+// the lamps glow by themselves; no light is added, so a dark picture takes no longer to draw than a bright one ----------
+const DUSK = {sun: [0x9db8ff, .2], sky: [0x9db2ea, .38], fall: 60, rise: 25};   // fall, rise: seconds from day to dark, and back
+let dusk = 0;   // 0 by day, 1 when it is dark
+const softDot = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+const nightly = new THREE.Group(); winterThings.add(nightly); nightly.visible = false;   // what is there only in the dark
+const windows = [], shine = [];   // windows: [material, its own emissive, how strong, the glow, how strong]; shine: [material, opacity in the dark]
+scene.traverse(o => { const m = o.material; if (!seen(m) || windows.some(w => w[0] === m)) return; const c = m.color.getHex(), was = [m, m.emissive.getHex(), m.emissiveIntensity];
+  if (c === 0x24425e) windows.push([...was, 0xffb650, .95]); else if (c === 0xf4e7c4) windows.push([...was, 0xffc566, .8]); else if (Math.abs(m.emissiveIntensity - .18) < 1e-6) windows.push([...was, was[1], .85]); });
+{ const glow = (o = {}) => { const m = new THREE.MeshBasicMaterial({map: softDot, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, ...o}); return m; };
+  // the station halls have no windows by day. At night there are lit ones, on both sides
+  const lit = new THREE.MeshBasicMaterial({color: 0xffc56a, transparent: true, opacity: 0}), panes = [], o = new THREE.Object3D(); shine.push([lit, 1]);
+  const lamps = [], w = new THREE.Vector3();
+  for (const s of stationViews) { const L = LAYOUT.stations.find(q => q.name === s.name); if (!L) continue; const a = Math.atan2(s.nx, s.nz), n = Math.max(3, Math.round(L.len * .52 / .42));
+    for (const [z, turn] of [[.142, Math.PI], [1.058, 0]]) for (let i = 0; i < n; i++) { o.position.set(((i + .5) / n - .5) * L.len * .5, .84, z).applyAxisAngle(up, a).add(w.set(s.x, 0, s.z)); o.rotation.set(0, a + turn, 0); o.updateMatrix(); panes.push(o.matrix.clone()); } }
+  const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(.19, .3), lit, panes.length); panes.forEach((m, i) => im.setMatrixAt(i, m)); im.frustumCulled = false; nightly.add(im);
+  scene.updateMatrixWorld(); scene.traverse(q => { if (q.isMesh && q.material.isMeshBasicMaterial && q.material.color.getHex() === 0xffd27a) lamps.push(q.getWorldPosition(new THREE.Vector3())); });
+  // and lamps under the depot's roof, for the trains coming home
+  const S = D.shed, hung = [-.25, .25].flatMap(a => [-.33, 0, .33].map(b => new THREE.Vector3(S.x + a * S.w, 1.62, S.z + b * S.d))), bulb = new THREE.InstancedMesh(glowGeo, new THREE.MeshBasicMaterial({color: 0xffd27a}), hung.length);
+  hung.forEach((p, i) => { o.position.copy(p); o.rotation.set(0, 0, 0); o.scale.setScalar(.07); o.updateMatrix(); bulb.setMatrixAt(i, o.matrix); }); bulb.frustumCulled = false; nightly.add(bulb);
+  // a glow round each lamp, and light on the snow below it
+  const halo = new THREE.PointsMaterial({map: softDot, color: 0xffc46b, size: .9, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false}); shine.push([halo, .8]);
+  const pts3 = new THREE.Points(new THREE.BufferGeometry().setFromPoints([...lamps, ...hung, w.set(FIR[0], 1.2, FIR[1]).clone(), w.set(FIR[0], 2.42, FIR[1]).clone()]), halo); pts3.frustumCulled = false; nightly.add(pts3);
+  const pool = glow({color: 0xffa84a}); shine.push([pool, .42]);
+  const at = [...lamps.map(p => [p.x, .262, p.z, 1.5]), ...hung.map(p => [p.x, .17, p.z, 3]), [FIR[0], .03, FIR[1], 2.6]], pim = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), pool, at.length);
+  at.forEach(([x, y, z, q], i) => { o.position.set(x, y, z); o.rotation.set(0, 0, 0); o.scale.setScalar(q); o.updateMatrix(); pim.setMatrixAt(i, o.matrix); }); pim.frustumCulled = false; nightly.add(pim);
+}
+function setDusk(k) {
+  if (k === dusk) return; dusk = k; nightly.visible = k > 0;
+  for (const [m, c, i, glow, most] of windows) { m.emissive.setHex(c).lerp(tint.setHex(glow), k); m.emissiveIntensity = i + (most - i) * k; }
+  for (const [m, o] of shine) m.opacity = o * k;
+  setLight();
+}
+const stepDusk = dt => { const to = winterOn && evening() ? 1 : 0; if (dusk !== to) setDusk(to ? Math.min(1, dusk + dt / DUSK.fall) : Math.max(0, dusk - dt / DUSK.rise)); };
+
+// ---------- fireworks: over the town for most of the minute it stands still. What is in the sky follows from the layout's clock alone, so they
+// stop with Pause, and they take no choices from the trains. None for a visitor who has asked for less motion ----------
+const SHOW = {from: 1.5, to: 51, sparks: 110, life: 3.2, climb: .9, wide: 5.6, live: 8};   // from, to: seconds after everyone is in; climb: from the first light to the burst; live: the most in the air at once
+const stepFireworks = (() => {
+  let q = 7; const pick = () => (q = q * 16807 % 2147483647) / 2147483647, dot = new THREE.Color(), {sparks: N} = SHOW;   // a sequence of their own
+  const plan = []; let at = SHOW.from, last = -1;
+  while (at < SHOW.to) { let i; do i = Math.floor(pick() * PARTY.length); while (i === last); last = i;
+    plan.push({at, x: -4 + pick() * 42, y: 11 + pick() * 5, z: -26 + pick() * 20, wide: SHOW.wide * (.75 + .4 * pick()), color: PARTY[i], turn: pick() * 6});
+    at += at < 40 ? 1.1 + pick() * .9 : .55 + pick() * .35; }   // a few more at the end; never three within a second
+  const pos = new Float32Array(SHOW.live * N * 3), col = new Float32Array(pos.length), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const sky = new THREE.Points(geo, new THREE.PointsMaterial({map: softDot, size: 2.3, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false})); sky.frustumCulled = false; sky.visible = false; winterThings.add(sky);
+  const ball = Array.from({length: N}, (_, i) => { const y = 1 - 2 * (i + .5) / N, a = i * 2.39996, r = Math.sqrt(1 - y * y); return [Math.cos(a) * r, y, Math.sin(a) * r, .82 + .18 * ((i * 7) % 5) / 4]; });
+  return () => {
+    const t = winterOn && day && day.part === 'still' && !calm.matches ? clock - day.at : -1, up = plan.filter(b => t > b.at - SHOW.climb && t < b.at + SHOW.life); sky.visible = up.length > 0; if (!up.length) return;
+    col.fill(0);
+    up.slice(0, SHOW.live).forEach((b, k) => { const s = t - b.at;
+      ball.forEach(([x, y, z, far], i) => { const j = (k * N + i) * 3; let X = b.x, Y = b.y, Z = b.z, glow = 0;
+        if (s < 0) { const u = 1 + s / SHOW.climb - i * .012; if (i < 14 && u > 0) { Y = b.y * (1 - (1 - u) ** 2); glow = .8 * (1 - i / 14) * Math.min(1, u * 5); } dot.setHex(0xffd9a0); }   // climbing, with a short tail
+        else { const out = b.wide * far * (1 - Math.exp(-2 * s)), a = b.turn; X += (x * Math.cos(a) + z * Math.sin(a)) * out; Z += (z * Math.cos(a) - x * Math.sin(a)) * out; Y += y * out - .42 * s * s;
+          glow = 1.7 * Math.min(1, s * 9) * (1 - s / SHOW.life) ** 1.3 * (s > 1.3 ? .7 + .3 * Math.sin(i * 5 + s * 14) : 1); dot.setHex(b.color).lerp(tint.setHex(0xffffff), .5 * Math.max(0, 1 - s * 2.5)); }
+        pos[j] = X; pos[j + 1] = Y; pos[j + 2] = Z; col[j] = dot.r * glow; col[j + 1] = dot.g * glow; col[j + 2] = dot.b * glow; }); });
+    geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = true; };
+})();
+
 // ---------- putting it on and taking it off ----------
+const tint = new THREE.Color();
 function syncSeason() {
   winterOn = state.winter ?? calendarWinter(); winterBox.checked = winterOn; winterThings.visible = winterOn;
   for (const [m, how] of snowy) { if (winterOn) dress(m, how); else Object.assign(m, {onBeforeCompile: plain.before, customProgramCacheKey: plain.key}); m.needsUpdate = true; }
   for (const m of summerOnly) m.visible = !winterOn;
   for (const [m, c, r] of water) { m.color.setHex(winterOn ? 0x9fc3d6 : c); m.roughness = winterOn ? .3 : r; }
-  setLight();
+  if (!winterOn) setDusk(0); setLight();
 }
 function setLight() {
-  const L = winterOn ? LIGHT.winter : LIGHT.summer; sun.color.setHex(L.sun[0]); sun.intensity = L.sun[1]; skyLight.color.setHex(L.sky[0]); skyLight.intensity = L.sky[1];
+  const L = winterOn ? LIGHT.winter : LIGHT.summer;
+  for (const [l, [c, i], [dark, low]] of [[sun, L.sun, DUSK.sun], [skyLight, L.sky, DUSK.sky]]) { l.color.setHex(c).lerp(tint.setHex(dark), dusk); l.intensity = i + (low - i) * dusk; }
+  for (const b of bulbs) b.material.color.setScalar(.72 + .28 * dusk);
 }
 winterBox.onchange = () => { state.winter = winterBox.checked; syncSeason(); };

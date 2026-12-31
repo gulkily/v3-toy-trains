@@ -42,7 +42,7 @@ function restore(o) {
 const fresh = JSON.stringify(snapshot());
 // a first visit and Start over begin the same way, with the same seed and from the same kept text, so they play the same hour.
 // The seed comes first: bringing the flowers back already takes choices
-const begin = () => { syncSeason(); reseed(); restore(JSON.parse(fresh)); startDay(); opening(); };
+const begin = () => { syncSeason(); setDusk(0); reseed(); restore(JSON.parse(fresh)); startDay(); opening(); };
 { const text = loadKept(); if (text) try { const o = JSON.parse(text); if (o.v === 1) { if (window.trainWinter === undefined) state.winter = o.winter ?? null; syncSeason(); restore(o); } else begin(); } catch (e) { console.warn('The kept layout could not be used.', e); begin(); } else begin(); }
 let kept = '';
 const keepNow = now => { const text = JSON.stringify(snapshot(now === true)); if (text !== kept) keep(kept = text); };
@@ -87,7 +87,7 @@ function stepAll(dt, now) {   // not "step": the pickup has a step of its own
     for (const tr of trains) drive(tr, dt);
     afterDrive(dt);
     stepTruck(dt);
-    stepDay();
+    stepDay(); stepDusk(dt); stepFireworks();
     for (const o of railTruck.both) nosePast(o);
     for (const tr of trains) {
       if (tr.panto) {   // electric under the wire on the inner loop, diesel everywhere else; drive() says where the arm should be, and it moves only on a standing train

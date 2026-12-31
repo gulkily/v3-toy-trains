@@ -47,4 +47,34 @@ Runs use the page script inside `tools/hour.py`, driven from Node's Playwright, 
 - Notes:
   - Stages 1 and 2 share one commit, because they were written into the same new file.
 
+## Stage 3 - The evening gets dark
+
+**Original estimate: 0.12**
+
+**Retrospective stage work: 0.12**
+
+- Changes:
+  - `js/winter.js`: from the call home the light fades over a minute, and comes back over 25 seconds when the evening ends. Windows, station lamps, the tree and the strings of lights glow. Station halls get lit windows, and the depot gets lamps under its roof. No light is added to the scene.
+- Verification:
+  - Passed: all 20 views looked at in the dark, and six again at two sizes after making the dusk a little lighter.
+  - Passed: `Run`, Start over and turning Winter off each end the dark. A layout kept in the evening comes back in daylight with the trains let out.
+- Notes:
+  - The depot was too dark for a train coming home, so it got the lamps. They were not in the plan.
+
+## Stage 4 - Fireworks
+
+**Original estimate: 0.10**
+
+**Retrospective stage work: 0.10**
+
+- Changes:
+  - `js/winter.js`: bursts over the town for most of the minute it stands still. They follow the layout's clock and a sequence of their own. The closest two come more than half a second apart.
+- Verification:
+  - Passed: in the picture at 1100 by 680 and at 390 by 700, at six moments each.
+  - Passed: none with reduced motion.
+  - Passed: 62 minutes of winter, of summer and of `main` give the same fingerprint, so the look and the evening change nothing for the trains.
+- Notes:
+  - The first version was too small and faint to see from the last scene. The bursts are now about half as large again and brighter.
+  - Stages 3 and 4 share one commit, because they are in the same new part of the same file.
+
 *— Claude · 2026-12-31 UTC · Model: claude-opus-5-6*
