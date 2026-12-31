@@ -97,10 +97,11 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 - Station names (`signBoards`) hang on the roof edge. A camera place where one is partly covered or cut off scores lower (`signTrouble`), and each station portrait takes the first of its angles where the name is clear.
 - On the first day the turning points go before everything else (`moment`, `tell`), and the evening ends on the whole town (`toStill`). See The first day.
 - The opening (`opening`, `toRed`) is Watch's first scene on a first visit and after Start over. It is not repeated for a kept layout.
-- A change of scene draws both pictures live until the old one has gone (`leaving`). The iris is only for scenes that stay on the same vehicle, and the fade through dark only for a change of subject.
+- When the subject changes, the camera flies slowly there, in the same 4 seconds as the opening's flight (`OPENING.fly`). The next scene is chosen for where things will be when the camera lands (`lead`), and its time starts then. The camera goes round the point it looks at (`onWay`), so the picture turns evenly, and rises only if something stands in the way (`clearLift`).
+- Scenes that stay on the same vehicle change by a dissolve, a wipe or the iris, with both pictures live until the old one has gone (`leaving`). With reduced motion every change is a plain cut. `FLIGHTS` set to false brings back the old changes of subject (`CHANGES`): dissolves, wipes and the fade through dark.
 - `state.spot` is `Watch` all the while, whatever is in the picture; anything that changes it leaves Watch.
 - To change what counts as interesting, change the impacts in `stories`. It must only read the layout: check that an hour of driving stays the same.
-- Source: `stories`, `nextUp`, `watchPlace`, `tickWatch`, `WATCHED`.
+- Source: `stories`, `nextUp`, `nextScene`, `slowly`, `watchPlace`, `tickWatch`, `WATCHED`.
 
 ## Track laid in pieces
 
