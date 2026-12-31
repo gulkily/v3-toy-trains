@@ -26,7 +26,7 @@ Lights look a fixed distance ahead instead of to the next light, and trains leav
 
 Played at `2af562a` for 64 minutes at 45 km/h:
 
-- Trains passed a light 1,538 times. In 51 of those the light was yellow or green with another train already before the next light. In 44 it was green when the next light was red.
+- Trains passed a light 1,538 times. In 51 of those the light was yellow or green with another train already before the next light. In 44 it was green when the next light was red. Up to 10 passings may be in both counts.
 - Trains left the depot past a red light 3 times. The first is Red, 20 seconds into every first visit. The post stands 0.2 before the depot tracks join the balloon, but only balloon trains look for it.
 
 ## Trials for this document
@@ -36,7 +36,7 @@ Made in a copy outside the repository, 64 minutes each, at 45 km/h:
 | | Today | A | B | C |
 | --- | --- | --- | --- | --- |
 | Lights | 33 | 33 | 36 | 36 |
-| Untrue yellow or green | 95 | 0 | 0 | 0 |
+| Untrue yellow or green | 85 to 95 | 0 | 0 | 0 |
 | Red passed when leaving the depot | 3 | 0 | 0 | 0 |
 | Other red lights passed | 0 | 0 | 1 | 0 |
 | Distance run by the three trains | 100% | 75% | 99% | 97% |
@@ -58,6 +58,7 @@ B was also played for 30 minutes at 70 and 100 km/h, with `Stops` off and with t
 - The nose rule, the safe gap and the rules at joins stay.
 - A light still turns red as a train's nose passes it, so the rest of that train passes a red light. That is correct.
 - `tools/hour.py` counts untrue lights and red lights passed on any track. Today it misses the depot case.
+- Its check of the pickup on a crossing must follow the new blocks too. In every trial it reported the light at `east` 21, whose block now ends before that crossing.
 
 ## Option A: True blocks with today's lights
 
