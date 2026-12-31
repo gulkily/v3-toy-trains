@@ -52,8 +52,8 @@ solids = findSolids(); boards = findBoards();   // now, not in the middle of the
 let diagT = 0;
 // for tests (tools/hour.py): what the layout is doing now. Reads only
 const POSTS = signals.map(g => [g.seg, g.s]), TRACKS = Object.fromEntries(Object.values(segs).map(S => [S.id, [S.len, !!S.loop]]));
-// the signals whose first block runs within `r` of a spot: the lamps that should be red while something stands there
-const guards = (x, z, r) => signals.map((g, i) => aheadOf(g.seg, g.s, BLOCK, p => Math.hypot(p.x - x, p.z - z) < r) < Infinity ? i : -1).filter(i => i >= 0);
+// the signals whose block runs within `r` of a spot: the lamps that should be red while something stands there
+const guards = (x, z, r) => blocks().map((B, i) => B.pts.some(p => Math.hypot(p.x - x, p.z - z) < r) ? i : -1).filter(i => i >= 0);
 // the track plan, for a test that walks it by itself: each line's points every quarter unit, where it leads, and the switches along it
 window.trainMap = () => ({points: Object.fromEntries(Object.values(segs).map(S => [S.id, Array.from({length: Math.floor(S.len * 4) + 1}, (_, i) => { const p = S.curve.getPointAt(Math.min(1, i / 4 / S.len)); return [p.x, p.z]; })])),
   to: Object.fromEntries(Object.values(segs).filter(S => !S.loop).map(S => [S.id, [S.to, S.sTo]])), links: links.filter(l => !(l.road > 1)).map(l => [l.id, l.from, l.sFrom, (l.sw || l).id])});

@@ -188,10 +188,10 @@ function paintWear() {
 paintWear();
 let wearT = 0;
 
-// ---------- signals: a lamp post every so often along the running lines, and one before every switch. Each shows red when
-// a train is within one block ahead of it along the route its switches are set for, yellow within two, green when clear ----------
+// ---------- signals: a lamp post every so often along the running lines, and one before every switch. Each speaks for
+// the track up to the next one (js/signals.js) ----------
 const RED_STOP = .3;   // the gap a train leaves between its nose and a red signal's post
-const BLOCK = SAFE_GAP + 3, signals = [];
+const signals = [];
 { const postM = mat(0x2a2e33), headM = mat(0x15181c), lampGeo = new THREE.CircleGeometry(.1, 18), hoodGeo = new THREE.CylinderGeometry(.11, .11, .05, 14, 1, true, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), hoodM = mat(0x15181c, {side: THREE.DoubleSide});
   const place = (segId, s) => {
     const S = segs[segId], u = S.loop ? wrap(s / S.len) : Math.min(1, Math.max(0, s / S.len)), p = S.curve.getPointAt(u), tg = S.curve.getTangentAt(u);
@@ -207,4 +207,6 @@ const BLOCK = SAFE_GAP + 3, signals = [];
   };
   for (const l of links) if (!l.road || l.road === 1) place(l.from, l.sFrom - 2.2);   // ahead of every switch
   for (const id of ['outer', 'inner', ...links.filter(l => l.J).map(l => l.id)]) { const S = segs[id]; for (let s = 3; s < S.len - 2; s += 9) place(id, s); }
+  // the wire masts are in the way of three posts on the inner loop: those stand as near to their spots as they fit
+  for (const s of [3, 21, 39]) { const n = signals.length; for (const by of [0, .5, -.5, 1, -1]) if (signals.length === n) place('inner', s + by); }
 }
