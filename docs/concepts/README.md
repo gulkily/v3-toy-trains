@@ -8,23 +8,35 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 - How it works: the layout moves in steps of exactly 1/60 second (`stepAll`); the screen only decides how many steps run before each drawing. Every choice left to chance comes from one seeded generator (`chance`), never from `Math.random()`. A first visit and Start over both go through `begin`: set the seed, bring back the starting layout, play the opening.
 - Holds for: the same window shape with nobody touching the picture or the controls. Watch picks scenes by what fits in the picture, so a phone and a computer see different scenes; the trains and the pickup do the same on both. A kept layout opens where it was left, but what follows is not promised to repeat, because Watch's own state is not kept.
 - Not on the layout's clock: the ducks, the charger's blinking lamp and the eyes under the tables. Nothing depends on them.
-- Checking it: `python3 tools/hour.py out.json` plays the hour without drawing and writes the scenes, each vehicle's changes of status and one fingerprint a minute. `--compare` says where two runs part; `--uneven` gives frame times like a real screen's; `--start-over` plays again after Start over. It also lists faults (signal rules broken, read from where things are) and the turning points of the first day, turns parts of the day off with `--off`, takes `--speed`, `--park`, `--no-stops` and `--no-auto`, and opens or writes a kept layout with `--layout` and `--keep`.
+- Checking it: `python3 tools/hour.py out.json` plays the hour without drawing and writes the scenes, each vehicle's changes of status and one fingerprint a minute. `--compare` says where two runs part; `--uneven` gives frame times like a real screen's; `--start-over` plays again after Start over. It also lists faults (signal rules broken, read from where things are) and the turning points of the first day, turns parts of the day off with `--off`, takes `--winter`, `--speed`, `--park`, `--no-stops` and `--no-auto`, and opens or writes a kept layout with `--layout` and `--keep`.
 - When adding to the page: use `chance()`, and put anything that moves the layout or chooses a scene inside `stepAll`. `rnd` and `vrnd` are older fixed sequences that only place the scenery.
 - Source: `SEED`, `reseed`, `chance`; `STEP`, `loop`, `stepAll`; `begin`; for tests `window.trainProbe`, `window.trainSeed`, `window.trainNoDraw`; `tools/hour.py`.
 
 ## The first day
 
 - Purpose: a plot for the first hour. The works train mends a worn town and goes to rest, the inner loop wears out behind its back, Green crawls round it until the works train comes, and in the evening everyone goes home.
-- How it works: most of it comes by itself from track wear and the works train's jobs. A day (`day`) begins on a first visit and with Start over. At 57:00 everyone is called home as Park all does it, and the pickup stays where it next parks. When all are in, the town stands still for a minute; then the trains set out and the day is over. It is not repeated.
+- How it works: most of it comes by itself from track wear and the works train's jobs. A day (`day`) begins on a first visit and with Start over. At 57:00 everyone is called home as Park all does it, and the pickup stays where it next parks. When all are in, the town stands still for a minute; then the trains set out and the day is over. In winter the evening is New Year's Eve; see Seasons. It is not repeated.
 - A visitor who changes how the trains run (speed, stops, switches, the dispatcher, Park all or Run) ends the day at once, and in the evening that also lets the trains out. Changing only the view doesn't end it. A kept layout has no day; one kept in the evening opens with the trains let out.
 - Its parts have a constant each, in `DAY`: `slow`, `lesson` (needs `slow`), `evening` and `scenes`. With all four off, the hour is the one from before there was a day. They are read in few places, so that a switch could take over from them later.
 - The times hold for the speed the page opens with. Anything that changes how the trains run can move or remove the trouble: run `python3 tools/hour.py out.json --minutes 64 --day`, which prints the turning points and fails if one is missing.
 - Source: `DAY`, `ROUGH`, `EVENING`; `day`, `startDay`, `stepDay`, `endDay`, `evening`; `moment`, `tell`, `due`, `toStill`, `LAST` for Watch; for tests `window.trainDay`.
 
+## Seasons
+
+- Purpose: a winter town for the new year, with its own first hour. Summer stays exactly as it was.
+- Whether it is winter (`winterOn`): from December through February by the visitor's calendar, until they use the Winter switch. Their choice is kept, also through Start over. It is looked up when the page opens, at Start over and at the switch, and nowhere else, so it never changes by itself in the middle of a visit. Everything that differs in winter asks `winterOn`.
+- The look: whatever faces up on the tables takes snow in its material (`dress`), only while it is winter. The track, vehicles and moving animals are left out. Flowers are hidden and go on growing. Things that exist only in winter hang in `winterThings`, which Watch and the planting leave out.
+- Snow on the track and the roads: a first visit and Start over in winter begin with everything buried but the depot's own roads. The snow lies in short pieces (`lying`), and each goes when a train's nose or the pickup passes over it. In the yards, the pickup's driver clears the rest while it is parked. Turning Winter on in the middle of a visit gives the look only; turning it off takes the snow away.
+- Waiting: Red and Green stand in the depot until the main track is clear, or for 15 minutes at most (`snowbound`, `DRIFT.patience`). Buried track counts as fully worn, so the works train picks its jobs as ever. At 45 km/h it is done in about 7 minutes, and so is the pickup.
+- New Year's Eve: the evening of the first day gets dark (`dusk`), and windows and lamps glow by themselves; no light is added to the scene. Fireworks fill the minute when the town stands still (`stepFireworks`). They follow the layout's clock and a sequence of their own, so the trains never notice them. There are none with reduced motion.
+- The snow that is left is part of the kept layout. One kept without any opens with everything clear.
+- Checking it: `tools/hour.py` and `tools/stills.py` play summer whatever the date, and winter with `--winter`. After any change here, summer's fingerprint must stay the same.
+- Source: `js/winter.js`; `window.trainWinter` for tests; `lying` counts are under `snow` in `trainProbe`.
+
 ## Works train jobs
 
 - Purpose: keep all the track in good shape, one job at a time.
-- How it works: the Service train picks the line that is most worn or longest unvisited (outer loop, inner loop, lake line or depot table), cleans it, then picks again. When everything is in good shape it rests in the depot. Every third finished job is followed by a sowing lap, which seeds the verges of that job's own line. Sowing never changes which job comes next. Once a passenger train has had to slow down on a line, that line's wear counts twice in the choice, for good (`learned`); Start over forgets it. A sowing lap cut short by Park all is taken up again after Run.
+- How it works: the Service train picks the line that is most worn or longest unvisited (outer loop, inner loop, lake line or depot table), cleans it, then picks again. When everything is in good shape it rests in the depot. Every third finished job is followed by a sowing lap, which seeds the verges of that job's own line. Sowing never changes which job comes next. Once a passenger train has had to slow down on a line, that line's wear counts twice in the choice, for good (`learned`); Start over forgets it. In winter it also ploughs, wherever it goes; see Seasons. A sowing lap cut short by Park all is taken up again after Run.
 - Source: `JOBS`, `jobScore`, `nextJob`, `learn`, `stepJob`, `endJob`, `sowing`, `vergeAt`, `sowAsYouGo`; the signal box text is in `duty`.
 
 ## Track wear
@@ -57,8 +69,9 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 
 - Purpose: join the town's places by single-lane road.
 - How it works: each road is a list of points and a surface (dirt, gravel or paved). Where a road meets the track, crossing panels and signs appear by themselves. A road marked `later` was added after the scenery was settled: trees, signals and verges are placed as if it weren't there, and only the flowers in its way are removed. Its path must therefore be clear of trees and signals already.
+- After a fresh snowfall the pickup first makes one winter round of seven trips (`ROUND`, `T.round`) that covers every road. It turns on the open ground at the Apartments and the cabin (`CALLS`), and always leaves forward, because it doesn't look for trains while it backs. It makes no lap on the rails until the line is clear.
 - When any road changes, the pickup starts again from the Hill House in a kept layout.
-- The pickup uses only the roads in its own list. The roads to the Apartments and the cabin have no traffic yet.
+- The pickup uses only the roads in its own list. The roads to the Apartments and the cabin have traffic only in the winter round.
 - The pickup is "on a crossing" (`T.onTrack`) while its path is within reach of the rails, and until its rear bumper is `OFF_PLANKS` past them. It is "on the rails" (`T.onRail`, the beacon) only during a rail move.
 - Source: `ROADS`, `PADS`, `ribbon`, `patch`, `laterRoadPts`, and the "level crossings" section; the pickup's list is `ROUTE`, and the kept layout's check is `ROAD_KEY`.
 
@@ -100,7 +113,7 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 - A scene lasts until its vehicle leaves the picture, up to a minute (`SCENE.long`); a stop at a station is part of it (`soon`).
 - Station names (`signBoards`) hang on the roof edge. A camera place where one is partly covered or cut off scores lower (`signTrouble`), and each station portrait takes the first of its angles where the name is clear.
 - On the first day the turning points go before everything else (`moment`, `tell`), and the evening ends on the whole town (`toStill`). See The first day.
-- The opening (`opening`, `toRed`) is Watch's first scene on a first visit and after Start over. It is not repeated for a kept layout.
+- The opening (`opening`, `toRed`) is Watch's first scene on a first visit and after Start over. It flies down to Red, or to the works train while the others wait for its plough. It is not repeated for a kept layout.
 - Flights are kept apart: Watch follows a vehicle for two or three scenes with ordinary changes, and then one slow flight goes to the next (`flies`, `APART`). A place may be slipped in after a vehicle's scenes, with an ordinary change; the flight goes on from there.
 - A flight takes as long as its way needs, from 4 to 14 seconds (`FLIGHT`): long distances, deep zooms and big turns take longer, not faster. On a long way the camera draws back, travels and comes in again (`flightPath`). It goes round the point it looks at (`onWay`), and rises only if something stands in the way (`clearLift`). The opening and the last scene of the day fly by the same rule.
 - The scene to fly to is chosen for where things will be when the camera lands (`flyToScene`), and its time starts then.
@@ -128,7 +141,7 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 ## The depot
 
 - Purpose: where the trains start, park and rest.
-- How it works: the lead leaves the balloon's back leg, a ladder on the back edge opens three roads, they run straight through the shed on the far edge, and a ladder on the front edge closes them before the lead rejoins the front leg. Each road is one route from the Depot switch to the rejoin, so one switch sends a train in and it takes its home road, or the first free one. Red's home is road 1 (nearest the balloon), Service's road 2, Green's road 3 with the charger. Each train stops near the end it leaves by, wholly under the roof.
+- How it works: the lead leaves the balloon's back leg, a ladder on the back edge opens three roads, they run straight through the shed on the far edge, and a ladder on the front edge closes them before the lead rejoins the front leg. Each road is one route from the Depot switch to the rejoin, so one switch sends a train in and it takes its home road, or the first free one. Red's home is road 1 (nearest the balloon), Service's road 2, Green's road 3 with the charger. Each train stops near the end it leaves by, wholly under the roof. In winter these roads start clear of snow, because the trains standing on them are what would have to plough them.
 - The turn-back: a straight across the balloon's neck. Only the works train takes it by itself. It leads from the front leg to the back leg, so the works train tends the balloon and every depot road in one visit before it goes back over the bridge.
 - One train at a time: everything past the bridge is one block for the dispatcher. A parked train does not hold it. For the signals, the block before the Depot switch ends a little way into the depot road (`IN_DEPOT`), so a train standing there does not keep the entrance red.
 - Source: `LAYOUT.depot`, `depotRoads`, `dsw`, `freeRoad`, `roadFree`, `blockIds`, `D.shed`, `stops`, `chargeRoad`; the `loop` link; `serviceWant` for the works train's choices.

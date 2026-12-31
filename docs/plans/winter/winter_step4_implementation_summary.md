@@ -4,9 +4,11 @@ Debug mode: disabled
 Effort study: railspike-effort / v3-toy-trains/winter; [ledger](../effort_ledger/winter.md)
 Extended estimates: enabled
 
-Status: Step 4 in progress, 2026-12-31, on `claude/project-thread-ardfra`
+Status: Step 4 complete, 2026-12-31, on `claude/project-thread-ardfra`; waiting for Ilya's review and merge
 
 **Cycle estimate: 1.15** (Step 3 value, reaffirmed at entry)
+
+**Cycle retrospective: 1.10**
 
 Planning commits checked: `431bb20`, `67bec6d` and `2167b15` record the approvals of Steps 1, 2 and 3.
 
@@ -134,5 +136,31 @@ Runs use the page script inside `tools/hour.py`, driven from Node's Playwright, 
   - The runs at each speed differ by a few km/h, because another seed changes nothing for the trains.
   - Moving the speed slider ends the first day, as it does in summer, so those nine hours have no evening. The runs at the page's own speed do.
   - Until the others leave, Watch shows the works train and the pickup in most scenes.
+
+## Stage 8 - Documents and pull request
+
+**Original estimate: 0.08**
+
+**Retrospective stage work: 0.09**
+
+- Changes:
+  - `docs/concepts/README.md`: a new entry, Seasons. The first day, Repeatable runs, Works train jobs, Roads and level crossings, Watch and The depot say what differs in winter.
+  - `README.md`, `TOWN.md` (The First Snow), `js/README.md`, the town life checklist, the plans index and the ledger.
+  - Videos of the opening and of the evening, for the pull request's reader. They are in the project's files, not in the repository.
+- Verification: see the closing checks.
+
+## Closing checks
+
+- Passed: `./v3 toys check` says ok.
+- Passed: links in the changed documents, and `git diff --check`.
+- Passed: no code changed after Stage 7's long runs, so their results stand.
+- Success criteria of Step 2: all seven met in simulated runs (Stage 7).
+
+## Study closeout
+
+- Cycle retrospective scope: **1.10**, against 1.15 at Step 3. The long runs found nothing to fix, and the pickup's round was quicker than expected. One rater, Claude, who had seen the earlier scores.
+- Maintainer judgment of a comfortable fit: pending.
+- Not checked: a real screen or phone, `python3 tools/hour.py` and `python3 tools/stills.py` themselves (their Python Playwright is not in this environment), and a graphics card's own drawing time.
+- Commit cadence: Stages 1 and 2, and Stages 3 and 4, share commits. That broke the rule of one commit per stage.
 
 *— Claude · 2026-12-31 UTC · Model: claude-opus-5-6*
