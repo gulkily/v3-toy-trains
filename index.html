@@ -4,19 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Model Train Set</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday, a toy
    IDEA a model railway on a felt-and-plywood baseboard, seen from a stool beside it
    PICTURE the whole layout in 3D, two loops and their crossovers, train running, filling the screen
    COLOUR deep night-blue room, felt green board, birch frame, signal red loco, brass accents; switch lamps green/amber
-   TYPE Archivo 800 for the name, Archivo 500 for controls
+   TYPE the device's own font, 800 for the name, 500 for controls
    LAYOUT scene full-bleed; title top-left corner; control bar bottom, wrapping to full width on phone */
 :root{color-scheme:dark;--bg:#14202e;--ink:#f3efe4;--dim:#b9c2cc;--panel:rgba(14,22,32,.84);--edge:rgba(255,255,255,.16);--accent:#e8b23a;--through:#46c46a;--cross:#f0a030}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Archivo,system-ui,sans-serif;overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif;overflow:hidden}
 #stage{position:fixed;inset:0}
 #stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 #stage canvas.drag{cursor:grabbing}
@@ -33,7 +31,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Archivo,system
 .title .status{color:var(--accent);font-weight:500;font-size:15px;min-height:1.4em}
 .bar{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);left:max(4vw,16px,env(safe-area-inset-left,0px));right:max(4vw,16px,env(safe-area-inset-right,0px));width:fit-content;max-width:calc(100% - 2*max(4vw,16px));display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;padding:10px 14px;background:var(--panel);border:1px solid var(--edge);border-radius:14px;backdrop-filter:blur(6px)}
 .group{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-button{font:500 15px Archivo,system-ui,sans-serif;color:#1a1408;background:var(--accent);border:0;border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer;white-space:nowrap}
+button{font:500 15px system-ui,sans-serif;color:#1a1408;background:var(--accent);border:0;border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer;white-space:nowrap}
 button:hover{filter:brightness(1.08)}
 button:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .ghost{background:transparent;color:var(--ink);border:1px solid var(--edge)}
@@ -65,7 +63,7 @@ output{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;min
   box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -2px 0 rgba(0,0,0,.45),0 12px 30px rgba(0,0,0,.45)}
 .diag:not(.open){width:auto;padding:8px 10px}
 .diag:not(.open) .diag-body{display:none}
-.diag-head{width:100%;min-height:36px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 4px 0 2px;border:0;border-radius:6px;background:transparent;color:#e8eee9;font:800 14px Archivo,system-ui,sans-serif;letter-spacing:0;text-transform:none;text-shadow:none;box-shadow:none}
+.diag-head{width:100%;min-height:36px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 4px 0 2px;border:0;border-radius:6px;background:transparent;color:#e8eee9;font:800 14px system-ui,sans-serif;letter-spacing:0;text-transform:none;text-shadow:none;box-shadow:none}
 .diag-head:hover{background:rgba(255,255,255,.06);filter:none}
 .diag-head::after{content:'';width:7px;height:7px;border-right:2px solid #aab4ad;border-bottom:2px solid #aab4ad;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
 .diag:not(.open) .diag-head::after{transform:rotate(-45deg)}
@@ -85,7 +83,7 @@ output{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;min
 .diag-ctrls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
 .diag:not(.open) .diag-ctrls{margin-top:8px}
 .hw-seg{display:inline-flex;border-radius:7px;padding:2px;background:#11151a;box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
-.hw-seg button,.hw-btn{min-height:38px;padding:0 12px 0 26px;position:relative;border:1px solid #0d1014;border-radius:6px;color:#d8f7e0;font:700 12.5px Archivo,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;background:linear-gradient(180deg,#4a525c,#2b3138);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 0 rgba(0,0,0,.5)}
+.hw-seg button,.hw-btn{min-height:38px;padding:0 12px 0 26px;position:relative;border:1px solid #0d1014;border-radius:6px;color:#d8f7e0;font:700 12.5px system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;background:linear-gradient(180deg,#4a525c,#2b3138);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 0 rgba(0,0,0,.5)}
 .hw-seg button+button{margin-left:2px}
 .hw-seg button::before,.hw-btn::before{content:'';position:absolute;left:10px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#1c231e;box-shadow:inset 0 1px 1px rgba(0,0,0,.6)}
 .hw-seg button[aria-pressed=true]{background:linear-gradient(180deg,#252a30,#323941);box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
@@ -93,7 +91,7 @@ output{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;min
 .hw-seg button[data-park="1"][aria-pressed=true]::before{background:#f0a030;box-shadow:0 0 8px #f0a030}
 .hw-btn[aria-expanded=true]{background:linear-gradient(180deg,#252a30,#323941);box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
 .hw-btn[aria-expanded=true]::before{background:#9fd8ff;box-shadow:0 0 8px #9fd8ff}
-.hw-tog{display:inline-flex;align-items:center;gap:7px;min-height:38px;color:#d8f7e0;font:700 12.5px Archivo,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.hw-tog{display:inline-flex;align-items:center;gap:7px;min-height:38px;color:#d8f7e0;font:700 12.5px system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
 .hw-tog input{position:absolute;opacity:0;width:1px;height:1px}
 .hw-tog span{width:34px;height:18px;border-radius:9px;background:#11151a;box-shadow:inset 0 1px 3px rgba(0,0,0,.7);position:relative;transition:background .15s}
 .hw-tog span::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:linear-gradient(180deg,#c9ced4,#8a9099);box-shadow:0 1px 2px rgba(0,0,0,.5);transition:transform .15s}
@@ -102,7 +100,7 @@ output{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;min
 .hw-tog input:focus-visible+span{outline:2px solid #fff;outline-offset:2px}
 .sw-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px;padding:8px;border-radius:6px;background:#11151a;box-shadow:inset 0 1px 3px rgba(0,0,0,.7)}
 .diag:not(.open) .sw-panel{display:none!important}
-.sw-panel .sw{min-height:38px;justify-content:flex-start;gap:8px;padding:0 10px;color:#d8f7e0;border:1px solid #0d1014;border-radius:6px;background:linear-gradient(180deg,#3b424b,#262c33);box-shadow:inset 0 1px 0 rgba(255,255,255,.14);font:600 12.5px Archivo,system-ui,sans-serif}
+.sw-panel .sw{min-height:38px;justify-content:flex-start;gap:8px;padding:0 10px;color:#d8f7e0;border:1px solid #0d1014;border-radius:6px;background:linear-gradient(180deg,#3b424b,#262c33);box-shadow:inset 0 1px 0 rgba(255,255,255,.14);font:600 12.5px system-ui,sans-serif}
 .sw-panel .sw .long{display:none}.sw-panel .sw .short{display:inline}
 .sw-panel .sw b{margin-left:auto;color:#9fe3b0;font:12px ui-monospace,SFMono-Regular,Menlo,monospace}
 .icon{display:none}
@@ -849,7 +847,7 @@ function start(saved) {
     const c = document.createElement('canvas'); c.width = 512; c.height = 96;
     const g = c.getContext('2d'); g.fillStyle = '#f3efe4'; g.fillRect(0, 0, 512, 96);
     g.strokeStyle = '#1d1f22'; g.lineWidth = 8; g.strokeRect(4, 4, 504, 88);
-    g.fillStyle = '#1d1f22'; g.font = '800 54px Archivo, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 52);
+    g.fillStyle = '#1d1f22'; g.font = '800 54px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 52);
     const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
   }
   // a station's name on its board, clear of everything around it. The camera looks for a place where none of it is covered (signTrouble)
@@ -905,10 +903,10 @@ function start(saved) {
     x.strokeStyle = '#d9b95e'; x.lineWidth = 8; x.strokeRect(10, 10, W - 20, H - 20); x.lineWidth = 2; x.strokeRect(24, 24, W - 48, H - 48);
     x.fillStyle = '#b5302a'; x.beginPath(); x.roundRect ? x.roundRect(W - 300, 46, 240, 100, 18) : x.rect(W - 300, 46, 240, 100); x.fill();
     x.strokeStyle = '#f3e7c4'; x.lineWidth = 3; x.stroke();
-    x.textBaseline = 'middle'; x.fillStyle = 'rgba(0,0,0,.35)'; x.font = '800 96px Archivo, system-ui, sans-serif'; x.fillText('East End', 66, 103);
+    x.textBaseline = 'middle'; x.fillStyle = 'rgba(0,0,0,.35)'; x.font = '800 96px system-ui, sans-serif'; x.fillText('East End', 66, 103);
     x.fillStyle = '#f3e7c4'; x.fillText('East End', 60, 97);
-    x.textAlign = 'center'; x.font = 'italic 800 58px Archivo, system-ui, sans-serif'; x.fillText('Store', W - 180, 92);
-    x.font = '500 20px Archivo, system-ui, sans-serif'; x.fillStyle = '#d9b95e'; x.fillText('since 1798232890', W - 180, 128);
+    x.textAlign = 'center'; x.font = 'italic 800 58px system-ui, sans-serif'; x.fillText('Store', W - 180, 92);
+    x.font = '500 20px system-ui, sans-serif'; x.fillStyle = '#d9b95e'; x.fillText('since 1798232890', W - 180, 128);
     const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t;
   }
   // the East End Store: a long low shop inside the balloon, its glass front and awning facing East End's platform,
@@ -929,9 +927,9 @@ function start(saved) {
   function plaqueTexture([title, sub, lines], W = 640, H = 880) {
     const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
     x.fillStyle = '#23402f'; x.fillRect(0, 0, W, H); x.strokeStyle = '#c9b77a'; x.lineWidth = 10; x.strokeRect(14, 14, W - 28, H - 28); x.lineWidth = 2; x.strokeRect(30, 30, W - 60, H - 60);
-    x.fillStyle = '#efe6c8'; x.textAlign = 'center'; x.font = '800 34px Archivo, system-ui, sans-serif'; x.fillText(title, W / 2, 92);
-    x.font = 'italic 500 20px Archivo, system-ui, sans-serif'; x.fillStyle = '#c9b77a'; x.fillText(sub, W / 2, 126);
-    x.textAlign = 'left'; x.fillStyle = '#efe6c8'; x.font = '500 21px Archivo, system-ui, sans-serif';
+    x.fillStyle = '#efe6c8'; x.textAlign = 'center'; x.font = '800 34px system-ui, sans-serif'; x.fillText(title, W / 2, 92);
+    x.font = 'italic 500 20px system-ui, sans-serif'; x.fillStyle = '#c9b77a'; x.fillText(sub, W / 2, 126);
+    x.textAlign = 'left'; x.fillStyle = '#efe6c8'; x.font = '500 21px system-ui, sans-serif';
     let y = 176; const maxW = W - 120;
     for (const line of lines) {
       const words = line.split(' '); let cur = '';
@@ -3183,7 +3181,7 @@ function start(saved) {
       dctx.beginPath(); dctx.arc(x, y, 5.5, 0, 7); dctx.fillStyle = sw.cross ? '#f0a030' : '#46c46a'; dctx.shadowColor = dctx.fillStyle; dctx.shadowBlur = 10; dctx.fill(); dctx.shadowBlur = 0;
       dctx.lineWidth = sw.manual ? 2.5 : 1.5; dctx.strokeStyle = sw.manual ? '#fff' : '#0b121b'; dctx.stroke();
     }
-    dctx.font = '800 13px Archivo, system-ui, sans-serif'; dctx.textBaseline = 'middle';
+    dctx.font = '800 13px system-ui, sans-serif'; dctx.textBaseline = 'middle';
     for (const tr of trains) {   // describer tags beside each loco, kept inside the panel
       const p = tr.cars[0].position, [bg, fg] = TAG[tr.name] || ['#888', '#fff'], t = tr.name, w = dctx.measureText(t).width + 10;
       let x = dX(p.x) - w / 2, y = dY(p.z) - 18; x = Math.max(2, Math.min(dW - w - 2, x)); if (y < 2) y = dY(p.z) + 6; y = Math.min(dH - 18, y);
