@@ -123,9 +123,9 @@ function chooseScene({aim = SCENE.aim, max = SCENE.long, near = 1, grow = [1, 1.
   Object.assign(views.follow, {az: best.az, pol: best.pol, zoom: best.r / SCENE.r});
 }
 // the change from one scene to the next: the last picture lies over the layout and goes away in one of a few ways. Both
-// keep running until it has gone. Mostly dissolves, with the others taking turns in between; the iris and the dark hide the vehicle for
-// a moment, so they are only for a change of subject
-const CHANGES = ['dissolve', 'wipe', 'dissolve', 'iris', 'dissolve', 'dark'], SAME = ['dissolve', 'dissolve', 'wipe']; let turn = 0, leaving = null;   // leaving: the camera of the picture on its way out
+// keep running until it has gone. Mostly dissolves, with the others taking turns in between. The iris closes on a vehicle and opens on the
+// same one, so it is only for scenes that stay with it; the dark is only for a change of subject
+const CHANGES = ['dissolve', 'wipe', 'dissolve', 'wipe', 'dissolve', 'dark'], SAME = ['dissolve', 'wipe', 'dissolve', 'iris', 'dissolve', 'wipe']; let turn = 0, leaving = null;   // leaving: the camera of the picture on its way out
 const nextChange = same => same ? SAME[turn++ % SAME.length] : CHANGES[turn++ % CHANGES.length];
 function drawLeaving() {   // before the frame itself, with the shadows and the fog it had
   if (!leaving) return; const f = scene.fog, {near, far} = f, m = renderer.shadowMap;
