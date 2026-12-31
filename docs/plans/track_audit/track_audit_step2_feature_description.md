@@ -2,7 +2,7 @@
 
 Debug mode: disabled
 
-Status: Step 2 written 2026-12-31; awaiting approval
+Status: Step 2 written 2026-12-31; approved 2026-12-31 ("approved step 2")
 
 Step 1 approval: commit `94da7cf`, Option A. This cycle is item 1 of the [track audit checklist](../track_audit_checklist.md).
 

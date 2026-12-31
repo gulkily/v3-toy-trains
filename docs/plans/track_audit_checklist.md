@@ -6,12 +6,12 @@ Options A, B and C are those of [track_audit Step 1](./track_audit/track_audit_s
 
 ## Resume here
 
-Next: item 1 `track_audit` (staged), Step 2 written; waiting on Ilya's approval. Items 2 and 3 wait for the signals work ([signal blocks checklist](./signal_blocks_checklist.md)) to be merged. Last session: 2026-12-31.
+Next: item 1 `track_audit` (staged), Step 2 approved 2026-12-31; Step 3 next. Items 2 and 3 wait for the signals work ([signal blocks checklist](./signal_blocks_checklist.md)) to be merged. Last session: 2026-12-31.
 
 ## Items
 
 - [ ] **1. `track_audit`** (staged) — Option A. Turnout parts at the ten bare turnouts on the Middle Board and the Lake line. No track moves. [Plans](./track_audit/track_audit_step1_solution_assessment.md)
-  - Status: Step 1 approved 2026-12-31 · not built
+  - Status: Steps 1 and 2 approved 2026-12-31 · not built
 - [ ] **2. `bridge_wye`** (staged) — Option B's second half. The Bridge switch's two ends move onto the outer loop's east straight and meet as a wye before the bridge. [Mockup](./track_audit/track_audit_option_b.png)
   - Waits for: the signals work merged, because the signal posts by the Bridge switch move.
   - [ ] The bridge route's out leg and back leg share a short straight before the bridge.
