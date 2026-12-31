@@ -2,9 +2,19 @@
 
 Debug mode: disabled
 
-Status: Step 2 written 2026-12-31; approved 2026-12-31 ("approved step 2")
+Status: Step 2 written 2026-12-31; approved 2026-12-31 ("approved step 2"); revised 2026-12-31 (one file joins the scope, below); awaiting renewed approval
 
 Step 1 approval: commit `94da7cf`, Option A. This cycle is item 1 of the [track audit checklist](../track_audit_checklist.md).
+
+## Changed after the approval (2026-12-31)
+
+A trial before Step 3 showed that the first hour changed. The trains did the same, but the flowers and Watch's scenes did not. The cause: the flowers keep off anything that stands on the ground, and each new tie bar and machine took a few flower spots beside the track.
+
+- `js/flowers.js` joins the delivery scope, for one change: the flowers lay their spots as if the ten new turnouts' parts were not there. Roads marked `later` already work this way.
+- A flower may therefore grow against a new machine. Step 4 looks at each one.
+- With this change, a ten-minute trial run matched the run before it exactly.
+
+Everything else in this step is as approved.
 
 ## Problem
 
@@ -29,7 +39,8 @@ Ten of the nineteen turnouts are two tracks laid over each other. The nine on th
 Application change:
 
 - `js/layout.js`: the turnout list.
-- `js/track.js`: the long-sleeper rule.
+- `js/track.js`: the long-sleeper rule, and a group for the new parts.
+- `js/flowers.js`: one change, so the flower spots stay as they are.
 - `README.md` and `TOWN.md`: one sentence each.
 - `docs/concepts/README.md`: the Turnouts entry.
 - This cycle's plans, the index and the checklist.
@@ -83,3 +94,5 @@ Not included: the Bridge switch as a wye, gentler turnouts, straights before the
 - `git diff` shows no change in `js/signals.js`, `js/running.js` or `js/coming_back.js`.
 
 *— Claude · 2026-12-31 UTC · Model: claude-fable-5-2*
+
+*— Revised by Claude · 2026-12-31 UTC · Model: claude-fable-5-2*
