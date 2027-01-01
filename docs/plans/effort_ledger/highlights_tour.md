@@ -4,6 +4,8 @@ Study `railspike-effort`, reference R1. Scores are relative size, not hours. One
 
 | Stable cycle ID | Status | Scope / reference | Projected total | Canonical checkpoints | Acceptance |
 | --- | --- | --- | --- | --- | --- |
-| `v3-toy-trains/highlights_tour` | Step 1 approved | v1 / R1 | 0.55 | [Step 1](../highlights_tour/highlights_tour_step1_solution_assessment.md#study-checkpoint) | maintainer judgment pending |
+| `v3-toy-trains/highlights_tour` | Step 2 approved | v1 / R1 | 0.55 | [Step 1](../highlights_tour/highlights_tour_step1_solution_assessment.md#study-checkpoint) · [Step 2](../highlights_tour/highlights_tour_step2_feature_description.md#study-checkpoint) | maintainer judgment pending |
 
 2027-01-01: Step 1 written and approved. Ilya chose Option B, projected total **0.55**; alternatives A **0.35**, C **0.70**. No intake score: rated after reading the code and running trials. Single exposed Claude rater. Starting revision `a6c9233`.
+
+2027-01-01: Step 2 written and approved. Projected total **0.55**, unchanged. Single exposed Claude rater.
