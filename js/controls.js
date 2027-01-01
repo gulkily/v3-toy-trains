@@ -1,17 +1,21 @@
-// The view stepper, the controls and the signal box.
+// The vehicle buttons and Watch, the controls and the signal box.
 'use strict';
 
-// ---------- views: one button steps through every way of looking: the overview, Watch, follow (and cab, when CABS is on) for each vehicle in turn,
-// a portrait of each station, and a few scenic places. Each change flies the camera up and over between the two, so you
-// can see where you came from and where you arrive ----------
-const viewLabel = () => touring() ? TOUR : watching() ? WATCH : state.mode === 'overview' ? (state.spot || 'Overview') : (state.mode === 'follow' ? 'Follow · ' : 'Cab · ') + rider().name;
-const vName = document.getElementById('vName');
-syncRide = () => { vName.textContent = viewLabel(); vName.setAttribute('aria-label', 'View: ' + viewLabel() + '. Tap for the next view'); };
+// ---------- views: a button for each vehicle follows it (again: back to the whole layout), and Watch is a setting of its own.
+// VIEWS lists every way of looking: the overview, Watch, follow (and cab, when CABS is on) for each vehicle, a portrait of each
+// station, and a few scenic places. Watch picks its places from it, and tools/stills.py takes a picture of each ----------
+const FOLLOWED = [...trains, truckRider];   // the vehicles that have a button
+const rideBtns = document.getElementById('rides'), watchBox = document.getElementById('watch');
+const riding = r => !watching() && state.mode !== 'overview' && rider() === r;
+FOLLOWED.forEach(r => { const b = document.createElement('button'); b.type = 'button'; b.textContent = r.name; b.setAttribute('aria-label', 'Follow ' + (r.isTruck ? 'the pickup' : 'the ' + r.name + ' train'));
+  b.onclick = () => { if (riding(r)) { VIEWS[0].go(); syncRide(); } else rideOn(r); }; rideBtns.append(b); });
+// during the highlights tour they stay as they are in the visitor's own town: pressing one goes back there first
+syncRide = () => { if (touring()) return; FOLLOWED.forEach((r, i) => rideBtns.children[i].setAttribute('aria-pressed', riding(r))); watchBox.checked = watching(); };
 const WATCHED = ['Overview', 'The Lake', 'The Fox', 'The Church'];   // the places Watch shows, besides the stations
 const spotView = (name, x, z, dx, dz, r, pol, py) => ({label: name, at: [x, z], inWatch: WATCHED.includes(name), set: () => Object.assign(views.overview, {az: Math.atan2(dx, dz), pol, zoom: r / baseR, px: x - target.x, pz: z - target.z, py}), go() { state.spot = name; this.set(); setMode('overview'); }});
 const VIEWS = [{label: 'Overview', inWatch: true, set: () => Object.assign(views.overview, HOMES.overview), go() { state.spot = null; this.set(); setMode('overview'); }},
   {label: WATCH, go: () => change('dissolve', () => { state.spot = WATCH; frame(); nextUp(); })}];
-[...trains, truckRider].forEach(r => {
+FOLLOWED.forEach(r => {
   VIEWS.push({label: 'Follow · ' + r.name, go: () => { state.spot = null; state.ride = r.idx; setMode('follow'); }});
   if (CABS) VIEWS.push({label: 'Cab · ' + r.name, go: () => { state.spot = null; state.ride = r.idx; setMode('cab'); }});
 });
@@ -36,10 +40,8 @@ VIEWS.push(
   spotView('The Fox', -6.4, -27.2, -.35, .95, 9.5, .95, .1),
   spotView('The Church', 41.3, 5.2, -.2, .98, 10, 1.2, 1.25));
 if (UNDERS) VIEWS.push(spotView(UNDER.name, -1.8, -1.2, .12, 1, 9.5, 2.2, 0));
-const stepView = dir => { const i = VIEWS.findIndex(v => v.label === viewLabel()); VIEWS[((i < 0 ? 0 : i + dir) + VIEWS.length) % VIEWS.length].go(); syncRide(); };
-vName.onclick = () => stepView(1);
-document.getElementById('vNext').onclick = () => stepView(1);
-document.getElementById('vPrev').onclick = () => stepView(-1);
+// Watch on: it takes over from wherever the view is. Watch off: the view stays where Watch left it (following, if it was following)
+watchBox.onchange = () => { if (watchBox.checked) VIEWS.find(v => v.label === WATCH).go(); else state.spot = null; syncRide(); };
 syncRide();
 
 // ---------- controls ----------

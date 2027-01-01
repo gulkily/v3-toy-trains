@@ -65,10 +65,10 @@ function enterMode(m, instant) {
   state.mode = m; spin = 0; glide = null; if (m !== 'overview') state.spot = null;
   puffs.forEach(p => p.visible = m !== 'cab');   // new puffs from the other train still show
   if (m === 'cab') Object.assign(views.cab, HOMES.cab, {pol: (rider().isTruck ? truck.cab : rider().cab)?.pol ?? HOMES.cab.pol});
-  modeBtns.forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
+  modeBtns.forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m)); syncRide();   // the buttons show the view as it is now, also when it changed after a dissolve
 }
 modeBtns.forEach(b => b.onclick = () => setMode(b.dataset.mode));
-const rideBtn = {querySelector: () => ({}), setAttribute() {}};   // replaced by the view stepper below
+const rideBtn = {querySelector: () => ({}), setAttribute() {}};   // replaced by the vehicle buttons below
 let syncRide = () => { rideBtn.querySelector('b').textContent = rider().name; rideBtn.setAttribute('aria-label', 'Camera rides the ' + (rider().isTruck ? 'pickup' : rider().name + ' train') + '; tap to switch'); };
 syncRide();
 setMode(state.mode, true);

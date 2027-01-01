@@ -10,7 +10,7 @@ every picture must come out as the same file.
     python3 tools/stills.py out/ --size 390x844 --page ../other/index.html
 
 The pictures are: the first hour at 4 seconds and at minutes 1, 12, 28 and 58, as Watch shows it,
-then every view the view arrows step through, each after 8 seconds in it. Only the 3D picture is
+then every view in the page's list (VIEWS), each after 8 seconds in it. Only the 3D picture is
 taken, not the panels over it. Each folder gets a list, stills.json, with one fingerprint a picture.
 
 Drawing a frame takes about a third of a second without a graphics card, so the layout is played
@@ -97,13 +97,10 @@ def take(args):
         if not args.no_views:
             page, errs = open_page(browser, page_file, args.size, hour, args.winter); errors += errs
             page.evaluate('window.hourRun(30)')
-            first = page.evaluate("document.getElementById('vName').textContent")
-            for n in range(60):
-                name = page.evaluate("document.getElementById('vName').textContent")
-                if n and name == first: break
+            for n, name in enumerate(page.evaluate('VIEWS.map(v => v.label)')):   # the page's own list of views
+                page.evaluate('n => { VIEWS[n].go(); syncRide(); }', n)
                 slug = ''.join(c if c.isalnum() else '_' for c in name.lower()).strip('_')
                 save(folder, f'view_{n:02d}_{slug}', page.evaluate('s => window.stillAfter(s)', VIEW_SECS), prints)
-                page.evaluate("document.getElementById('vNext').click()")
             page.close()
         browser.close()
     (folder / 'stills.json').write_text(json.dumps({'size': args.size, 'page': str(page_file), 'stills': prints}, indent=1) + '\n')

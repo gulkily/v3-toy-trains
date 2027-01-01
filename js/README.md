@@ -23,7 +23,7 @@ The train set's code, in 21 plain script files. `index.html` holds the page and 
 | `opening.js` | The opening. | `opening`, `toRed`, `watchPlace` |
 | `tour.js` | The highlights tour: the best moments of the winter hour in under three minutes. | `SCENES`, `setStage`, `startTour`, `endTour`, `stepTour` |
 | `camera.js` | Placing the camera, changing the view, and the pointer: Watch's quiet controls, plaques, panning, pinching, flicks and the wheel. | `tickWatch`, `placeCamera`, `setMode`, `enterMode`, `frame`, `readPlaque`, `rideOn`, `panBy` |
-| `controls.js` | The view stepper, the controls and the signal box. | `sizeDiagram`, `drawDiagram` |
+| `controls.js` | The vehicle buttons and Watch, the controls and the signal box. | `sizeDiagram`, `drawDiagram` |
 | `coming_back.js` | Keeping and restoring the layout, and the loop that steps everything. | `snapshot`, `restore`, `setAside`, `bringBack`, `loop`, `stepAll` |
 
 ## How the files work together

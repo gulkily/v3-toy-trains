@@ -20,7 +20,7 @@ from hour import INIT, PAGE
 SCRIPT = """
 window.tourCheck = {
   // every control but those that leave the tour running
-  controls: () => [...document.querySelectorAll('button, input, .diag canvas')].map(e => e.id ? '#' + e.id : e.dataset.mode ? `[data-mode="${e.dataset.mode}"]` : e.dataset.park ? `[data-park="${e.dataset.park}"]` : e.closest('#switches') ? `#switches button:nth-of-type(${[...e.parentNode.querySelectorAll('button')].indexOf(e) + 1})` : e.tagName === 'CANVAS' ? '.diag canvas' : '')
+  controls: () => [...document.querySelectorAll('button, input, .diag canvas')].map(e => e.id ? '#' + e.id : e.dataset.mode ? `[data-mode="${e.dataset.mode}"]` : e.dataset.park ? `[data-park="${e.dataset.park}"]` : e.closest('#switches') ? `#switches button:nth-of-type(${[...e.parentNode.querySelectorAll('button')].indexOf(e) + 1})` : e.closest('#rides') ? `#rides button:nth-of-type(${[...e.parentNode.children].indexOf(e) + 1})` : e.tagName === 'CANVAS' ? '.diag canvas' : '')
     .filter(s => s && !document.querySelector(s).matches(TOUR_KEEPS)),
   play(secs) { for (let i = Math.round(secs * 60); i > 0; i--) stepAll(1 / 60, performance.now()); },
   // start the tour and let it run; 0 plays it to its end
@@ -30,7 +30,7 @@ window.tourCheck = {
     else if (e.tagName === 'CANVAS') { const r = e.getBoundingClientRect(); e.dispatchEvent(new MouseEvent('click', {bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2})); } else e.click(); },
   state() { const plain = o => o && JSON.parse(JSON.stringify(o, (k, v) => v && v.isObject3D ? v.uuid && 0 : k === 'who' ? v.name || v.map?.(w => w.name) : k === 'cars' ? 0 : v));
     return JSON.stringify({kept: snapshot(true), chanceAt, day, dusk, told, shown, touring: touring(), place: plain(place && {...place, view: 0}), shot: plain(shot), ball: ball && [ball.left, plain(ball).who], rest, lastUp, lastHigh, turn, quietFor, cut: [...lying.leftAt].reduce((a, b) => a * 31 + b * 1e3 | 0, 7), winterOn,
-      boxes: [...document.querySelectorAll('input')].map(e => e.type === 'range' ? e.value : e.checked), says: document.getElementById('vName').textContent, button: tourBtn.textContent, at: camera.position.toArray(), look: curLook.toArray(), fov: camera.fov}); }
+      boxes: [...document.querySelectorAll('input')].map(e => e.type === 'range' ? e.value : e.checked), rides: [...document.querySelectorAll('#rides button')].map(e => e.getAttribute('aria-pressed')), button: tourBtn.textContent, at: camera.position.toArray(), look: curLook.toArray(), fov: camera.fov}); }
 };
 """
 
