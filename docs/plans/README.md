@@ -2,6 +2,7 @@
 
 Railspike cycles for the Ringhallow train set, newest first.
 
+- [cabin_smoke](./cabin_smoke/cabin_smoke_one_shot.md): smoke from the chimney of the cabin in winter. One-shot, 2027-01-01; awaiting merge.
 - [snow_banks](./snow_banks/snow_banks_one_shot.md): ploughed snow stays beside the rails and roads as low banks. One-shot, 2027-01-01; awaiting merge.
 - [snow_junctions](./snow_junctions/snow_junctions_one_shot.md): at a turnout, the other branch's snow is cut along the ploughed track. One-shot, 2027-01-01; awaiting merge.
 - [snow_heap](./snow_heap/snow_heap_one_shot.md): the plough pushes no snow before it reaches any. One-shot, 2027-01-01; awaiting merge.
