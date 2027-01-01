@@ -4,7 +4,9 @@ Debug mode: disabled
 
 **Cycle estimate: 0.03**
 
-Status: planned 2027-01-01
+**Cycle retrospective: 0.03**
+
+Status: built and checked 2027-01-01; awaiting merge
 
 ## Original request
 
@@ -30,5 +32,15 @@ Concepts touched: Seasons (changed). Storage changes: none.
 
 - Pictures close, from above with the pickup at the cabin, and at night.
 - Winter and summer fingerprints; summer views.
+
+## Outcome and verification
+
+Planning commit: `7bc0c61`.
+
+Delivered as planned.
+
+- Passed: pictures close, from above, with the cabin and its smoke, and at night. The fox's walk passes three quarters of a unit away, so it sits down beside the snowman for a while. The pickup stops on the other side of the cabin.
+- Passed: 6 winter minutes and 10 summer minutes give the same fingerprints as before. All 20 summer views are identical.
+- Not checked: a real screen.
 
 *— Claude · 2027-01-01 UTC · Model: claude-opus-5-6*

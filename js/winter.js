@@ -312,6 +312,17 @@ function stepHearth() {
     m.scale.setScalar(wide); m.material.opacity = .8 * Math.min(1, u * 16) * (1 - u) ** 1.2; m.material.color.setHex(0x8f95a1).multiplyScalar(1 - .55 * dusk); });
 }
 
+// ---------- a snowman in front of the cabin ----------
+{ const g = new THREE.Group(); g.position.set(-10, 0, -25.2); g.rotation.y = .25; winterThings.add(g);
+  const snow = new THREE.MeshStandardMaterial({color: 0xe9f0ff, emissive: 0x2c3648, emissiveIntensity: .5, roughness: 1, flatShading: true}), coal = mat(0x22252b), stick = mat(0x5a3d28), red = mat(0xc0392b), put = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = o.receiveShadow = true; g.add(o); }, ball = (r, n = 10) => new THREE.SphereGeometry(r, n, 8);
+  put(ball(.17), snow, 0, .13, 0); put(ball(.125), snow, 0, .36, 0); put(ball(.09), snow, 0, .54, 0);
+  for (const x of [-.032, .032]) put(ball(.012, 6), coal, x, .565, .083); for (const y of [.33, .38, .43]) put(ball(.013, 6), coal, 0, y, .122 - Math.abs(y - .36) * .25);
+  put(new THREE.ConeGeometry(.016, .1, 7), mat(0xe8762a), 0, .54, .13, Math.PI / 2);
+  put(new THREE.CylinderGeometry(.088, .095, .035, 12), red, 0, .467, 0); put(new THREE.BoxGeometry(.035, .12, .015), red, .055, .41, .115, -.15, 0, .1);
+  put(new THREE.CylinderGeometry(.1, .1, .014, 14), coal, 0, .612, 0, .06); put(new THREE.CylinderGeometry(.062, .066, .09, 12), coal, 0, .66, -.003, .06); put(new THREE.CylinderGeometry(.068, .068, .02, 12), red, 0, .628, 0, .06);
+  for (const k of [-1, 1]) { put(new THREE.CylinderGeometry(.008, .011, .22, 5), stick, k * .2, .43, 0, 0, 0, -k * 1.05); put(new THREE.CylinderGeometry(.006, .006, .07, 5), stick, k * .275, .5, 0, 0, 0, -k * .3); }
+}
+
 // ---------- putting it on and taking it off ----------
 const tint = new THREE.Color();
 function syncSeason() {
