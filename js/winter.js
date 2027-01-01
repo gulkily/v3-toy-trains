@@ -15,7 +15,7 @@ const SNOW = {color: [.80, .85, .92], from: .25, to: .6, most: .95};   // from, 
 const LIGHT = {summer: {sun: [0xfff1d6, 1.05], sky: [0xdfe8ff, .55]}, winter: {sun: [0xfff0dc, .8], sky: [0xdbe6ff, .46]}};   // white ground gives back far more light than grass
 const seen = m => m && m.isMeshStandardMaterial;
 const snowy = new Map();   // material: {from, to, most}
-{ const bare = new Set([ballast, steel, tieM, birch, legM, crownM, lineM, floor.material, ...Object.values(roadM)]);   // the way is cleared (or lies under snow of its own), the tables' frames and the room stay as they are
+{ const bare = new Set([...wayM, ballast, steel, tieM, birch, legM, crownM, lineM, floor.material, ...Object.values(roadM)]);   // the way is cleared (or lies under snow of its own), the tables' frames and the room stay as they are
   for (const g of [...trains.flatMap(t => t.cars), truck.g, underThings, winterThings, stepFox.g, ...ducks, ...puffs]) g.traverse(o => { if (o.material) bare.add(o.material); });   // nor does anything that moves
   scene.traverse(o => { const m = o.material; if (seen(m) && !bare.has(m) && !snowy.has(m)) snowy.set(m, SNOW); });
   for (const m of leaf) snowy.set(m, {...SNOW, from: .05, to: .6, most: .7});   // the trees are steep, and still hold it
@@ -127,7 +127,8 @@ const stepFireworks = (() => {
 // though never longer than `patience` ----------
 const DRIFT = {step: .25, reach: .5, patience: 15 * 60, wait: 'waiting for the snowplough', road: .36, shovel: .07};   // reach, road: how near a train's nose and the pickup have to come; shovel: seconds for each piece the driver clears by hand, once parked
 const lying = {pieces: [], grid: new Map(), left: 0, main: 0, waited: 0, astray: 0, dig: 0};   // left: pieces still there; main: those of them on the main line; waited: seconds; astray: pieces a passenger train met first
-const snowBank = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({color: new THREE.Color(...SNOW.color), roughness: 1, flatShading: true, side: THREE.DoubleSide})); snowBank.receiveShadow = true; snowBank.frustumCulled = false; winterThings.add(snowBank);
+const snowBank = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({color: new THREE.Color(...SNOW.color), roughness: 1, flatShading: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -20}));   // over the roads, which are themselves drawn a little forward (layerMat); without this they show through from far off
+snowBank.receiveShadow = true; snowBank.frustumCulled = false; winterThings.add(snowBank);
 { const pos = [], idx = [], bump = (x, z) => .014 * Math.sin(x * 3.1 + z * 1.7) + .01 * Math.sin(z * 4.3 - x * 2.3), key = (x, z) => Math.floor(x) + ',' + Math.floor(z);
   // a strip along a curve: each piece has a flat top and a slope to either side
   const strip = (curve, len, half, foot, top, kind, keep = () => true) => { const n = Math.ceil(len / DRIFT.step), w = new THREE.Vector3(), row = i => { const p = curve.getPointAt(i / n), t = curve.getTangentAt(i / n), q = Math.hypot(t.x, t.z), sx = -t.z / q, sz = t.x / q;

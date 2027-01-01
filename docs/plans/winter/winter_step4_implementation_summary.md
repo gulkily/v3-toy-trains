@@ -153,7 +153,8 @@ Runs use the page script inside `tools/hour.py`, driven from Node's Playwright, 
 
 - Passed: `./v3 toys check` says ok.
 - Passed: links in the changed documents, and `git diff --check`.
-- Passed: no code changed after Stage 7's long runs, so their results stand.
+- Found while recording the videos, and fixed: from far off the roads showed through their snow, so the overview opened with them already clear. The planks at crossings and the turnout parts also stayed white after the plough had passed.
+- Passed, after that fix: all 20 summer views are the same as `main`, pixel for pixel, and 10 minutes of summer give its fingerprint. Ten minutes of winter give the same fingerprint as Stage 7's long run, so the long runs still stand.
 - Success criteria of Step 2: all seven met in simulated runs (Stage 7).
 
 ## Study closeout

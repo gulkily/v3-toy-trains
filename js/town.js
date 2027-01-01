@@ -154,7 +154,7 @@ function trackDist(x, z) {
 // road covers (so at a turnout they follow both ways), timber with plank seams on dirt and gravel, dark rubber on pavement;
 // a crossbuck stands on the right of each approach
 const crossRuns = [];
-{ const plankM = mat(0x6b5034, {roughness: .9, side: THREE.DoubleSide}), rubberM = mat(0x2b2d30, {roughness: .95, side: THREE.DoubleSide});
+{ const plankM = mat(0x6b5034, {roughness: .9, side: THREE.DoubleSide}), rubberM = mat(0x2b2d30, {roughness: .95, side: THREE.DoubleSide}), seamM = mat(0x3e2e1e); wayM.push(plankM, rubberM, seamM);
   const postM = mat(0xd9d2c3), xM = mat(0xf3efe4), redM = mat(0xb5302a);
   const roadPts = []; for (const r of Object.values(ROADS)) for (let d = 0; d <= r.L; d += .08) roadPts.push([r.curve.getPointAt(d / r.L), r]);
   const roadAt = p => { let best = null, bd = RW / 2 + .12; for (const [q, r] of roadPts) { if (Math.abs(q.x - p.x) > bd || Math.abs(q.z - p.z) > bd) continue; const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd) { bd = d; best = r; } } return best; };
@@ -184,7 +184,7 @@ const crossRuns = [];
       i = j;
     }
   });
-  if (seams.length) { const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, .052, .012), mat(0x3e2e1e), seams.length), dm = new THREE.Object3D();
+  if (seams.length) { const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, .052, .012), seamM, seams.length), dm = new THREE.Object3D();
     seams.forEach(([p, w, a], i) => { dm.position.copy(p); dm.rotation.set(0, a, 0); dm.scale.set(w, 1, 1); dm.updateMatrix(); im.setMatrixAt(i, dm.matrix); }); scene.add(im); }
   // crossbucks: along each road, every stretch that comes within reach of a train gets one on the right of each approach
   const inPad = q => lots.some(P => { const d = q.clone().sub(P.E), u = d.dot(P.f), v = d.dot(P.l); return u > -.2 && u < PAD_L + .2 && Math.abs(v) < PAD_W / 2 + .2; });
