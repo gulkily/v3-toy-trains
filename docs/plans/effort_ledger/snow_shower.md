@@ -4,7 +4,7 @@ Study `railspike-effort`, reference R1. Scores are relative size, not hours. One
 
 | Stable cycle ID | Status | Scope / reference | Projected total | Canonical checkpoints | Acceptance |
 | --- | --- | --- | --- | --- | --- |
-| `v3-toy-trains/snow_shower` | one-shot built, not merged | v1 / R1 | 0.32 | [record](../snow_shower/snow_shower_one_shot.md#study-history) | maintainer judgment pending |
+| `v3-toy-trains/snow_shower` | one-shot built, merged in PR #53 | v1 / R1 | 0.32 | [record](../snow_shower/snow_shower_one_shot.md#study-history) | maintainer judgment pending |
 
 2026-12-31: intake in chat, "about 0.30 to 0.35", after reading `js/winter.js` and before the mockup. The larger version (snow that builds up all the time) was put at 0.55, and flakes alone at 0.10.
 

@@ -319,14 +319,14 @@ function bringSnow(o) {
   const bit = t => (_, i) => on && parseInt(t?.[i >> 2] || 0, 16) >> (i & 3) & 1; laySnow(bit(o?.there), bit(o?.low), !!on || !!(winterOn && o?.ploughed));
   const t = shower.next === null ? -1 : clock - shower.next;   // a shower that was falling: how far it has got follows from the clock, also while the layout is paused
   if (t > 0 && t < SHOWER.lasts) { fillTo(t / SHOWER.lasts); shower.k = Math.min(1, t / SHOWER.in); }
-  setLight(); drawFlakes(calm.matches ? 0 : shower.k);
+  setLight(); drawFlakes(calm.matches ? 0 : shower.k); syncShower();
 }
 
 // the snow as it is at this moment, also where a front is in the middle of it, for the highlights tour; snowBack comes after bringSnow
 const snowLook = () => [snowBank, banks].flatMap(m => Object.values(m.geometry.attributes));
 const snowAside = () => ({shower: {...shower}, look: snowLook().map(a => a.array.slice()), leftAt: lying.leftAt.slice(), runAt: lying.runAt.slice(), astray: lying.astray, cuts: lying.pieces.map(o => o.cut), low: lying.pieces.map(o => o.low), high: lying.pieces.map(o => o.high?.slice()), rising: [...rising], fronts: cutters.map(c => [c.at.clone(), c.shape.clone(), c.was])});
 function snowBack(s) {
-  Object.assign(shower, s.shower); setLight();
+  Object.assign(shower, s.shower); setLight(); syncShower();
   snowLook().forEach((a, i) => { a.array.set(s.look[i]); a.needsUpdate = true; }); lying.leftAt.set(s.leftAt); lying.runAt.set(s.runAt); lying.astray = s.astray; lying.cuts.clear(); rising.clear(); for (const o of s.rising) rising.add(o);
   lying.pieces.forEach((o, i) => { o.cut = s.cuts[i]; o.low = s.low[i]; if (o.cut > 0) lying.cuts.add(o); if (o.high) s.high[i].forEach((h, k) => o.high[k] = h); }); cutters.forEach((c, i) => { c.at.copy(s.fronts[i][0]); c.shape.copy(s.fronts[i][1]); c.was = s.fronts[i][2]; });
 }
@@ -362,6 +362,11 @@ function sheltered(o) {
   for (const t of trains) for (const c of t.cars) if (Math.hypot(c.position.x - o.x, c.position.z - o.z) < CAR_LEN / 2 + .15) return true;
   return Math.hypot(truck.g.position.x - o.x, truck.g.position.z - o.z) < .5;
 }
+// the Snow shower button, there in winter: one starts at once. Like the other controls that change what the town does, it ends the first day.
+// The showers after it keep their half hours from this one. Not while one is falling, and not during the highlights tour, which has a town of its own
+const showerBtn = document.getElementById('shower'), showering = () => shower.next !== null && clock >= shower.next;
+function syncShower() { showerBtn.hidden = !winterOn || !SHOWER.every; showerBtn.disabled = showering() || touring(); }
+showerBtn.onclick = () => { if (showerBtn.disabled) return; endDay(); shower.next = clock; syncShower(); };
 function stepShower() {
   let k = 0;
   if (winterOn && SHOWER.every && !touring()) {
@@ -376,6 +381,7 @@ function stepShower() {
   }
   if (k !== shower.k) { shower.k = k; setLight(); }   // a grey sky while it snows
   drawFlakes(calm.matches ? 0 : k);   // none for a visitor who has asked for less motion; the snow still comes back
+  if (showerBtn.disabled !== (showering() || touring())) syncShower();
 }
 
 // ---------- the fireplace at the Ranger's Cabin: a thin column of smoke that widens, leans with the air and fades. It follows from the clock alone ----------

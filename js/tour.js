@@ -57,5 +57,5 @@ const TOUR_KEEPS = '#tour, #play, #more, #panels, #diagHead, #swMore';
 addEventListener('click', e => { const on = e.target.closest?.('button, canvas, #diagHead'); if (touring() && on && on !== cvs && !on.matches(TOUR_KEEPS)) endTour(); }, true);
 for (const kind of ['input', 'change']) addEventListener(kind, e => { if (!touring()) return; const {checked, value} = e.target; endTour(); e.target.checked = checked; e.target.value = value; }, true);
 for (const kind of ['pointermove', 'wheel', 'keydown']) cvs.addEventListener(kind, e => { if (touring() && (kind !== 'pointermove' || pts.size)) tour.held = true; });
-function syncTour() { tourBtn.hidden = !winterOn; tourBtn.textContent = touring() ? 'Stop' : TOUR; }
+function syncTour() { tourBtn.hidden = !winterOn; tourBtn.textContent = touring() ? 'Stop' : TOUR; syncShower(); }
 tourBtn.onclick = () => touring() ? endTour() : startTour();
