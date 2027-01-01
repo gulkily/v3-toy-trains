@@ -80,7 +80,7 @@ const guards = (x, z, r) => blocks().map((B, i) => B.pts.some(p => Math.hypot(p.
 window.trainMap = () => ({points: Object.fromEntries(Object.values(segs).map(S => [S.id, Array.from({length: Math.floor(S.len * 4) + 1}, (_, i) => { const p = S.curve.getPointAt(Math.min(1, i / 4 / S.len)); return [p.x, p.z]; })])),
   to: Object.fromEntries(Object.values(segs).filter(S => !S.loop).map(S => [S.id, [S.to, S.sTo]])), links: links.filter(l => !(l.road > 1)).map(l => [l.id, l.from, l.sFrom, (l.sw || l).id])});
 window.trainProbe = () => ({clock, posts: POSTS, tracks: TRACKS, lamps: signals.map(g => g.aspect).join(''), lampChecks, running: state.running, chance: chanceAt, plants: flowers.length, opening: !!place?.opening, az: V().az, pol: V().pol,
-  get wear() { return Object.fromEntries(JOBS.map(j => [j, jobDirt(j)])); }, job: trains.find(t => t.service).job, rough: trains.filter(t => t.rough).map(t => t.name), park: state.park, snow: {left: lying.left, main: lying.main, rails: lying.rails, waited: lying.waited, astray: lying.astray}, day: day && day.part, home: trains.every(t => t.parked), across: Object.fromEntries(switches.map(l => [l.id, l.cross])), ran: Object.fromEntries(trains.map(t => [t.name, t.T.odo])),
+  get wear() { return Object.fromEntries(JOBS.map(j => [j, jobDirt(j)])); }, job: trains.find(t => t.service).job, rough: trains.filter(t => t.rough).map(t => t.name), park: state.park, snow: {left: lying.left, main: lying.main, rails: lying.rails, waited: lying.waited, astray: lying.astray, shower: shower.next, fill: shower.fill, falling: shower.k}, day: day && day.part, home: trains.every(t => t.parked), across: Object.fromEntries(switches.map(l => [l.id, l.cross])), ran: Object.fromEntries(trains.map(t => [t.name, t.T.odo])),
   scene: upNow && {at: upNow.t, name: upNow.name, level: upNow.level, story: upNow.story?.name || null, who: (upNow.story?.who || []).map(q => q.name), mode: state.mode},
   vehicles: [...trains.map(t => ({name: t.name, status: t.status || '', vel: t.vel, at: t.cars[t.loco].position.toArray(), arm: t.panto ? t.pk : null, seg: t.T.seg, s: t.T.s, half: noseHalf(t), cars: t.cars.map(c => [c.position.x, c.position.z])})),
     {name: 'Pickup', status: truck.status || '', vel: truck.vel, at: truck.g.position.toArray(), seg: truck.railAt?.seg ?? null, s: truck.railAt?.s ?? null, half: noseHalf(railTruck.proxy), cars: railTruck.on ? [[(railTruck.at || truck.g.position).x, (railTruck.at || truck.g.position).z]] : [], onTrack: truck.onTrack, onRail: truck.onRail, kind: truck.moves[truck.mi]?.k || null,
@@ -105,7 +105,7 @@ function stepAll(dt, now) {   // not "step": the pickup has a step of its own
     for (const tr of trains) drive(tr, dt);
     afterDrive(dt);
     stepTruck(dt); stepSnow(dt);
-    stepDay(); stepDusk(dt); stepFireworks(); stepHearth();
+    stepDay(); stepDusk(dt); stepFireworks(); stepHearth(); stepShower();
     for (const o of railTruck.both) nosePast(o);
     for (const tr of trains) {
       if (tr.panto) {   // electric under the wire on the inner loop, diesel everywhere else; drive() says where the arm should be, and it moves only on a standing train

@@ -18,7 +18,7 @@ The train set's code, in 21 plain script files. `index.html` holds the page and 
 | `pickup.js` | The hi-rail pickup. | `stepTruck` |
 | `cabs.js` | Cab interiors and smoke. | `updateCab` |
 | `flowers.js` | Wildflowers that spread by themselves. | `spotsNear`, `showPart`, `dropPart`, `plantOn`, `pullUp`, `drawFlower`, `dropSeeds`, `tendFlowers` … |
-| `winter.js` | Winter: the season, the snow, and what the town puts up for New Year's. | `syncSeason`, `snowbound`, `freshSnow`, `stepSnow`, `plough`, `setDusk`, `stepFireworks` |
+| `winter.js` | Winter: the season, the snow, and what the town puts up for New Year's. | `syncSeason`, `snowbound`, `freshSnow`, `burySnow`, `stepSnow`, `plough`, `stepShower`, `setDusk`, `stepFireworks` |
 | `views.js` | The views and their camera settings, the pointer, Follow and Watch. | `tilt`, `findSolids`, `hidden`, `findBoards`, `signTrouble`, `chooseScene`, `drawLeaving`, `change` … |
 | `opening.js` | The opening. | `opening`, `toRed`, `watchPlace` |
 | `tour.js` | The highlights tour: the best moments of the winter hour in under three minutes. | `SCENES`, `setStage`, `startTour`, `endTour`, `stepTour` |

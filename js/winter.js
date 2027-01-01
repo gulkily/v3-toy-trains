@@ -146,6 +146,10 @@ const stepFireworks = (() => {
 // It lies in short pieces. The works train's plough takes those on the track and the pickup those on the roads, each as it passes. Until the main line is clear the passenger trains wait in the depot,
 // though never longer than `patience` ----------
 const DRIFT = {step: .25, reach: .5, patience: 15 * 60, wait: 'waiting for the snowplough', road: .36, shovel: .07, low: .6, deep: .35, packed: .6};   // reach, road: how near a train's nose and the pickup have to come; shovel: seconds for each piece the driver clears by hand, once parked. low: how high the snow still lies, as a share, where a passenger train has run over it; deep, packed: its share of its speed through fresh snow and through snow run over before
+// showers: after the first day it snows now and then. Seconds on the layout's clock. first: from the end of the first day to the first one; every: from one start to the next, and 0 for none;
+// in, out: how long the flakes take to come and go; top: how high they start; dim: how much of the light the grey sky takes
+const SHOWER = {first: 15 * 60, every: 30 * 60, lasts: 120, in: 10, out: 12, flakes: innerWidth < 700 ? 2200 : 5000, top: 9, dim: .3};
+const shower = {next: null, fill: 0, k: 0, ended: -1e9};   // next: when the next one starts, or when the one that is falling started; fill: how far what was cleared has filled up again, 0 to 1; k: how much of it is in the air; ended: when the last one stopped
 const lying = {pieces: [], grid: new Map(), left: 0, main: 0, rails: 0, waited: 0, astray: 0, dig: 0, on: {}, cuts: new Set()};   // left: pieces still there; rails: those of them on track; main: those outside the depot; on: the piece over each stretch of track; cuts: pieces a front is going through; waited: seconds; astray: pieces a passenger train has run over
 // what is seen of it follows the fronts themselves. `left` says for every corner of the mesh how much a plough has left there, from less than nothing along its path to all (1 and more) a little aside from it, and `run` the
 // same for a passenger train. Pieces that a front is going through (`cut` says whose) are drawn twice: as they were ahead of it, and as they will be (`after`) behind it.
@@ -212,7 +216,7 @@ const banks = new THREE.Mesh(new THREE.BufferGeometry(), bankM(1, 'banks')); ban
 // a bank gets lower over the last BANK.out pieces before snow that is still there, and grows when that is cleared
 const along = (o, e, n) => { let best = 0; if (n) for (const q of o.next[e]) if (!q.there) best = Math.max(best, 1 + along(q, q.next[0].includes(o) ? 1 : 0, n - 1)); return best; }, rising = new Set();
 function bankTo(o, dt) { let still = true; const at = banks.geometry.attributes.position, k = [0, 1].map(e => { const to = Math.min(along(o, e, BANK.out), 1 + along(o, 1 - e, BANK.out - 1)) / BANK.out, v = o.high[e] + Math.min(dt * BANK.grows, to - o.high[e]); if (v < to) still = false; return o.high[e] = v; });
-  for (let i = 0; i < 24; i++) { const j = (o.bank + i) * 3 + 1; at.array[j] = lying.ridge[j] * (i < 8 ? k[0] : i < 16 ? (k[0] + k[1]) / 2 : k[1]); } at.needsUpdate = true; return still; }
+  for (let i = 0; i < 24; i++) { const j = (o.bank + i) * 3 + 1; at.array[j] = lying.ridge[j] * (i < 8 ? k[0] : i < 16 ? (k[0] + k[1]) / 2 : k[1]) * (1 - shower.fill); } at.needsUpdate = true; return still; }
 function showBank(o) { if (!o.next) return; const cut = banks.geometry.attributes.cut, by = o.there || !lying.fell ? GONE : o.cut === CUT.works || o.cut === CUT.pickup ? o.cut : 0; cut.array.fill(by, o.bank, o.bank + 24); cut.needsUpdate = true; if (by !== GONE) rising.add(o); }
 function setCut(o, by) { const at = snowBank.geometry.attributes.cut; if (by > 0) lying.cuts.add(o); else lying.cuts.delete(o); o.cut = by; at.array.fill(by, o.v, o.v + o.n); at.needsUpdate = true; showBank(o); }
 // the piece as it is now, with nobody going through it
@@ -285,11 +289,13 @@ const snowbound = () => winterOn && lying.main > 0 && lying.waited < DRIFT.patie
 const snowed = id => { for (let b = 0, n = binCount(id); b < n; b++) if (lying.on[id + ':' + b]?.there) return true; return false; };
 const leaveToPlough = l => lying.main > 0 && trains.some(t => t.service && t.job === l.id) && snowed(l.id);   // a branch still under snow that the works train is about to plough: a passenger train would only creep along in front of it
 const waits = t => snowbound() && (t.service || snowed(t.electric ? 'inner' : 'outer'));
-function freshSnow() {   // after begin has put everything back to the start
-  if (!winterOn) return; laySnow(() => true); lying.waited = lying.astray = lying.dig = 0;
+// everything under snow: the track, the roads and the yards. there: the pieces it lies on, all of them unless told otherwise
+function burySnow(there = () => true) {
+  shower.fill = 0; laySnow(there); lying.waited = lying.astray = lying.dig = 0;
   for (const o of bins) dirt[o.k] = 1; paintWear();   // buried track is for the works train what fully worn track is, so it picks its jobs as ever
   truck.goRound();
 }
+function freshSnow() { if (winterOn) burySnow(); }   // after begin has put everything back to the start
 function stepSnow(dt) {
   if (lying.left) {
     if (!state.park && lying.main) lying.waited += dt;
@@ -306,18 +312,70 @@ function stepSnow(dt) {
   trains.filter(t => t.parked && t.parkMsg === DRIFT.wait && !waits(t)).sort((a, b) => (b.name === 'Green') - (a.name === 'Green')).forEach((t, k) => Object.assign(t, {parked: false, dwell: 1 + k * 5, status: 'stopped at Depot', parkMsg: ''}));   // one at a time, as after Park all
 }
 // kept with the layout: which pieces are still there and which of those were run over, four to a letter
-const keepSnow = () => { if (!lying.left) return lying.fell ? {ploughed: true} : undefined; const bits = f => { let t = ''; for (let i = 0; i < lying.pieces.length; i += 4) { let v = 0; for (let k = 0; k < 4; k++) if (lying.pieces[i + k]?.[f]) v |= 1 << k; t += v.toString(16); } return t; }; return {there: bits('there'), low: bits('low'), waited: lying.waited, dig: lying.dig}; };
+const keepSnow = () => { const next = shower.next ?? undefined; if (!lying.left) return lying.fell ? {ploughed: true, shower: next} : next === undefined ? undefined : {shower: next}; const bits = f => { let t = ''; for (let i = 0; i < lying.pieces.length; i += 4) { let v = 0; for (let k = 0; k < 4; k++) if (lying.pieces[i + k]?.[f]) v |= 1 << k; t += v.toString(16); } return t; }; return {there: bits('there'), low: bits('low'), waited: lying.waited, dig: lying.dig, shower: next}; };
 function bringSnow(o) {
   const on = winterOn && o && typeof o.there === 'string' && o.there.length === Math.ceil(lying.pieces.length / 4); lying.waited = on ? o.waited || 0 : 0; lying.dig = on ? o.dig || 0 : 0; lying.astray = 0;
+  Object.assign(shower, {next: winterOn && typeof o?.shower === 'number' ? o.shower : null, fill: 0, k: 0, ended: -1e9});
   const bit = t => (_, i) => on && parseInt(t?.[i >> 2] || 0, 16) >> (i & 3) & 1; laySnow(bit(o?.there), bit(o?.low), !!on || !!(winterOn && o?.ploughed));
+  const t = shower.next === null ? -1 : clock - shower.next;   // a shower that was falling: how far it has got follows from the clock, also while the layout is paused
+  if (t > 0 && t < SHOWER.lasts) { fillTo(t / SHOWER.lasts); shower.k = Math.min(1, t / SHOWER.in); }
+  setLight(); drawFlakes(calm.matches ? 0 : shower.k);
 }
 
 // the snow as it is at this moment, also where a front is in the middle of it, for the highlights tour; snowBack comes after bringSnow
 const snowLook = () => [snowBank, banks].flatMap(m => Object.values(m.geometry.attributes));
-const snowAside = () => ({look: snowLook().map(a => a.array.slice()), leftAt: lying.leftAt.slice(), runAt: lying.runAt.slice(), astray: lying.astray, cuts: lying.pieces.map(o => o.cut), low: lying.pieces.map(o => o.low), high: lying.pieces.map(o => o.high?.slice()), rising: [...rising], fronts: cutters.map(c => [c.at.clone(), c.shape.clone(), c.was])});
+const snowAside = () => ({shower: {...shower}, look: snowLook().map(a => a.array.slice()), leftAt: lying.leftAt.slice(), runAt: lying.runAt.slice(), astray: lying.astray, cuts: lying.pieces.map(o => o.cut), low: lying.pieces.map(o => o.low), high: lying.pieces.map(o => o.high?.slice()), rising: [...rising], fronts: cutters.map(c => [c.at.clone(), c.shape.clone(), c.was])});
 function snowBack(s) {
+  Object.assign(shower, s.shower); setLight();
   snowLook().forEach((a, i) => { a.array.set(s.look[i]); a.needsUpdate = true; }); lying.leftAt.set(s.leftAt); lying.runAt.set(s.runAt); lying.astray = s.astray; lying.cuts.clear(); rising.clear(); for (const o of s.rising) rising.add(o);
   lying.pieces.forEach((o, i) => { o.cut = s.cuts[i]; o.low = s.low[i]; if (o.cut > 0) lying.cuts.add(o); if (o.high) s.high[i].forEach((h, k) => o.high[k] = h); }); cutters.forEach((c, i) => { c.at.copy(s.fronts[i][0]); c.shape.copy(s.fronts[i][1]); c.was = s.fronts[i][2]; });
+}
+
+// ---------- snow showers. None in the first day, so that stays as it is; the first comes SHOWER.first after it ends, then one every SHOWER.every. While one falls, whatever has been
+// cleared fills up again, evenly, and the banks go under. When it stops, the track and the roads lie buried as after a fresh snowfall, except under whatever stands on them,
+// and the town clears them with the rules it has. Only when the next one starts is kept with the layout; the rest follows from the clock, so a shower stops with Pause ----------
+const flakeAt = new Float32Array(SHOWER.flakes * 3), flakeOwn = [];   // each flake has a column of its own over a table and falls through it again and again
+{ const area = LAYOUT.tables.map(t => t.w * t.d), all = area.reduce((a, b) => a + b, 0); let q = 12345; const pick = () => (q = (q * 1664525 + 1013904223) >>> 0) / 4294967296;   // a sequence of their own
+  for (let i = 0; i < SHOWER.flakes; i++) { let r = pick() * all, k = 0; while (r > area[k]) r -= area[k++]; const t = LAYOUT.tables[k];
+    flakeOwn.push({x: t.cx + (pick() - .5) * (t.w + 1.5), z: t.cz + (pick() - .5) * (t.d + 1.5), ph: pick(), v: .55 + pick() * .5, sway: .15 + pick() * .35, a: pick() * 6.28}); } }
+// softDot is too faint against snow, so the flakes have a dot with a firm middle. They are never smaller than about two points of the screen, or there would be none to see from the Overview
+const flakeDot = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+  g.addColorStop(0, '#fff'); g.addColorStop(.55, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })();
+const flakeM = new THREE.PointsMaterial({map: flakeDot, color: 0xffffff, size: .16, transparent: true, opacity: 0, depthWrite: false, fog: false});
+flakeM.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <logdepthbuf_vertex>', 'gl_PointSize = max(gl_PointSize, ' + (2.4 * Math.min(2, devicePixelRatio)).toFixed(2) + ');\n#include <logdepthbuf_vertex>'); };
+const flakes = new THREE.Points(new THREE.BufferGeometry(), flakeM); flakes.geometry.setAttribute('position', new THREE.BufferAttribute(flakeAt, 3)); flakes.frustumCulled = false; flakes.visible = false; winterThings.add(flakes);
+function drawFlakes(k) {
+  flakes.visible = k > 0; if (!k) return; flakeM.opacity = .95 * k;
+  flakeOwn.forEach((f, i) => { const u = (f.ph + clock * f.v / SHOWER.top) % 1, y = SHOWER.top * (1 - u);
+    flakeAt[i * 3] = f.x + Math.sin(clock * .7 + f.a) * f.sway + y * .12; flakeAt[i * 3 + 1] = y; flakeAt[i * 3 + 2] = f.z + Math.cos(clock * .5 + f.a * 1.7) * f.sway; });
+  flakes.geometry.attributes.position.needsUpdate = true;
+}
+// everything that was cleared is at least this full again. A piece that a front is going through is left to it
+function fillTo(p) {
+  shower.fill = p;
+  for (let i = 0; i < lying.leftAt.length; i++) { if (lying.leftAt[i] < p) lying.leftAt[i] = p; if (lying.runAt[i] < p) lying.runAt[i] = p; }
+  for (const o of lying.pieces) if (!lying.cuts.has(o)) settle(o);
+  snowBank.visible = true;
+}
+// no snow falls under a train or the pickup, so what stands on the line when a shower ends has clear ground under it
+function sheltered(o) {
+  for (const t of trains) for (const c of t.cars) if (Math.hypot(c.position.x - o.x, c.position.z - o.z) < CAR_LEN / 2 + .15) return true;
+  return Math.hypot(truck.g.position.x - o.x, truck.g.position.z - o.z) < .5;
+}
+function stepShower() {
+  let k = 0;
+  if (winterOn && SHOWER.every && !touring()) {
+    if (day) shower.next = null;
+    else {
+      if (shower.next === null) shower.next = clock + SHOWER.first;
+      const t = clock - shower.next, since = clock - shower.ended;
+      if (t >= SHOWER.lasts) { burySnow(o => !sheltered(o)); shower.next += SHOWER.every; shower.ended = clock; k = 1; }
+      else if (t >= 0) { k = Math.min(1, t / SHOWER.in); const p = t / SHOWER.lasts; if (p - shower.fill >= .01) fillTo(p); }
+      else if (since >= 0 && since < SHOWER.out) k = 1 - since / SHOWER.out;
+    }
+  }
+  if (k !== shower.k) { shower.k = k; setLight(); }   // a grey sky while it snows
+  drawFlakes(calm.matches ? 0 : k);   // none for a visitor who has asked for less motion; the snow still comes back
 }
 
 // ---------- the fireplace at the Ranger's Cabin: a thin column of smoke that widens, leans with the air and fades. It follows from the clock alone ----------
@@ -348,12 +406,12 @@ function syncSeason() {
   for (const [m, how] of snowy) { if (winterOn) dress(m, how); else Object.assign(m, {onBeforeCompile: plain.before, customProgramCacheKey: plain.key}); m.needsUpdate = true; }
   for (const m of summerOnly) m.visible = !winterOn;
   for (const [m, c, r] of water) { m.color.setHex(winterOn ? 0x9fc3d6 : c); m.roughness = winterOn ? .3 : r; }
-  if (!winterOn) { setDusk(0); if (lying.fell) laySnow(() => false, undefined, false); }
+  if (!winterOn) { setDusk(0); const filled = shower.fill > 0; Object.assign(shower, {next: null, fill: 0, k: 0, ended: -1e9}); drawFlakes(0); if (lying.fell || filled) laySnow(() => false, undefined, false); }   // a shower ends with the winter
   stepHearth(); setLight(); syncTour();
 }
 function setLight() {
   const L = winterOn ? LIGHT.winter : LIGHT.summer;
-  for (const [l, [c, i], [dark, low]] of [[sun, L.sun, DUSK.sun], [skyLight, L.sky, DUSK.sky]]) { l.color.setHex(c).lerp(tint.setHex(dark), dusk); l.intensity = i + (low - i) * dusk; }
+  for (const [l, [c, i], [dark, low], grey] of [[sun, L.sun, DUSK.sun, 1], [skyLight, L.sky, DUSK.sky, .5]]) { l.color.setHex(c).lerp(tint.setHex(dark), dusk); l.intensity = (i + (low - i) * dusk) * (1 - SHOWER.dim * grey * shower.k); }   // grey: how much of a shower's grey sky this light takes
   for (const b of bulbs) b.material.color.setScalar(.72 + .28 * dusk);
 }
 winterBox.onchange = () => { state.winter = winterBox.checked; syncSeason(); };
