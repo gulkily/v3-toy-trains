@@ -70,7 +70,7 @@ function want(tr, l) {
   if (state.park) return l.id === 'front' ? l : l === eastLink ? (blockBusy(tr, l) ? null : l) : l.road ? freeRoad(tr) : null;
   if (tr.service) return serviceWant(tr, l);
   if (tr.electric) return l.id === 'back' ? l : null;
-  if (tr.outer) return l.id === 'front' ? l : l.J && (tr.skips[l.id] || 0) >= 1 && !blockBusy(tr, l) ? l : null;   // each branch every other time round
+  if (tr.outer) return l.id === 'front' ? l : l.J && (tr.skips[l.id] || 0) >= 1 && !blockBusy(tr, l) && !leaveToPlough(l) ? l : null;   // each branch every other time round
   return null;
 }
 const wantsBranch = (tr, l) => state.park ? l === eastLink : tr.service && l.id === (tr.job === 'rest' ? 'east' : tr.job);
@@ -184,12 +184,12 @@ function prune(tr) { const h = tr.T.hist; while (h.length > 2 && h[1].odo < tr.T
 const AHEAD_STEP = .5;
 function trainAheadPath(tr, n) {
   const g = Object.assign(Object.create(tr), {T: {...tr.T, hist: [...tr.T.hist]}, skip: tr.dwell > 0 ? tr.atStop : tr.skip}), out = [], dt = AHEAD_STEP / 2, back = tr.loco * (CAR_LEN + GAP);
-  let v = tr.vel, hold = tr.parked ? Infinity : Math.max(0, tr.dwell); const cruise = paceOf(tr);
+  let v = tr.vel, hold = tr.parked ? Infinity : Math.max(0, tr.dwell); const pace = paceOf(tr);
   for (let i = 0; i <= n * 2; i++) {
     if (i % 2 === 0) out.push(posAt(g, g.T.odo - back, new THREE.Vector3()));
     if (hold > 0) { hold -= dt; continue; }
     const nx = state.stops || state.park || (tr.service && tr.job === 'rest') ? nextStop(g) : null;
-    v = Math.min(cruise, v + ACC * dt); if (nx) v = Math.min(v, Math.sqrt(2 * DEC * nx.d));
+    v = Math.min(tr.service ? pace : pace * snowPace(g.T.seg, g.T.s), v + ACC * dt); if (nx) v = Math.min(v, Math.sqrt(2 * DEC * nx.d));
     if (nx && nx.d < Math.max(.15, v * dt)) { hold = parksAt(tr, nx.st) && (state.park || tr.job === 'rest') ? Infinity : DWELL; g.skip = nx.st; v = 0; continue; }
     const T = g.T, seg = segs[T.seg], ds = v * dt, s = T.s + ds; T.odo += ds; let turned = false;
     for (const l of links) { if (l.from !== seg.id || l.road > 1) continue; let j = l.sFrom; if (seg.loop && j < T.s) j += seg.len;

@@ -130,8 +130,10 @@ function drive(tr, dt) {
     else if (worst(.5, Math.max(1, (tr.vel * tr.vel - slow * slow) / (2 * DEC)) + 1.5) >= WORK_AT) tr.working = true;
     tr.cruiseNow = tr.working ? slow : full;
   }
-  if (DAY.slow && !tr.service) { const w = wearOf(binOf(tr.T.seg, tr.T.s + 1)); tr.rough = !state.park && w > (tr.rough ? ROUGH.until : ROUGH.at); if (tr.rough) learn(tr.T.seg); }
-  const cruise = paceOf(tr);
+  const snow = tr.service ? 1 : snowPace(tr.T.seg, tr.T.s);
+  if (lying.rails) tr.rough = false;   // snow is what slows it
+  else if (DAY.slow && !tr.service) { const w = wearOf(binOf(tr.T.seg, tr.T.s + 1)); tr.rough = !state.park && w > (tr.rough ? ROUGH.until : ROUGH.at); if (tr.rough) learn(tr.T.seg); }
+  const cruise = paceOf(tr) * snow;
   let want = cruise, msg = '';
   if (tr.electric && tr.batt <= .02 && tr.T.seg !== 'inner') { want = Math.min(want, 6 * KMH); msg = 'battery flat, creeping on reserve'; }
   const blk = blockAhead(tr, Math.max(SAFE_GAP + 4, tr.vel * tr.vel / (2 * DEC) * 1.2 + SAFE_GAP + 3));
@@ -162,7 +164,7 @@ function drive(tr, dt) {
       tr.dwell = tr.parked ? Infinity : nx.st.depot ? DWELL * 2 : DWELL; tr.status = tr.parked ? tr.parkMsg : 'stopped at ' + nx.st.name; return;
     }
   }
-  tr.status = msg || (tr.rough ? 'slow over worn track' : '');
+  tr.status = msg || (snow < 1 ? 'slow through the snow' : tr.rough ? 'slow over worn track' : '');
   tr.vel = want > tr.vel ? Math.min(want, tr.vel + ACC * dt) : want < cruise ? want : Math.max(want, tr.vel - DEC * dt);   // ease down to a lower cruise
   advance(tr, tr.vel * dt);
 }

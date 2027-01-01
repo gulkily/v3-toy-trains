@@ -85,6 +85,7 @@ const switches = [...links.filter(l => !l.road), dsw];   // what the stands, but
 
 // ---------- track visuals ----------
 const ballast = mat(0xffffff, {roughness:1, flatShading:true, vertexColors:true}), steel = mat(0xb8bcc2, {metalness:.8, roughness:.35}), tieM = mat(0x5a3e2b);
+const wayM = [];   // what else lies between the rails: turnout parts and crossing planks. Winter keeps them as clear as the track
 const trackPts = [], beds = [], sleepers = [], TIE = {len: .72, gap: .3};
 for (const seg of drawList) {
   const N = Math.max(8, Math.round(seg.len * 12));
@@ -129,7 +130,7 @@ for (const seg of drawList) {
 
 // turnout parts: a tie bar and its machine at the toe, a frog where the two inner rails cross, and a check rail inside each
 // outer rail opposite the frog
-{ const frogM = mat(0x8a8e94, {metalness:.7, roughness:.4}), barM = mat(0x25282c), boxM = mat(0x3a3f45);
+{ const frogM = mat(0x8a8e94, {metalness:.7, roughness:.4}), barM = mat(0x25282c), boxM = mat(0x3a3f45); wayM.push(frogM, barM);
   const right = tg => new THREE.Vector3(-tg.z, 0, tg.x), yaw = tg => Math.atan2(tg.x, tg.z);
   for (const t of LAYOUT.turnouts) {
     const p0 = v3(t.at), h = t.h * Math.PI / 180, A = layPieces(p0, h, t.main || [['straight', 4]]), B = layPieces(p0, h, t.branch), LA = A.getLength(), LB = B.getLength();

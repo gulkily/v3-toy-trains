@@ -1,0 +1,232 @@
+// Winter: the season, the snow, and what the town puts up for New Year's.
+'use strict';
+
+// ---------- the season: on from December through February by the visitor's calendar, until the visitor uses the Winter switch. The choice
+// is kept, also through Start over. A test may set window.trainWinter before the page loads ----------
+state.winter = window.trainWinter ?? null;   // null: nobody has chosen
+const calendarWinter = () => [11, 0, 1].includes(new Date().getMonth());
+let winterOn = false;   // looked up when the page opens, at Start over and at the switch, so it never changes in the middle of a visit by itself
+const winterBox = document.getElementById('winter');
+
+// ---------- the look: anything standing on the tables takes snow on whatever of it faces up. Each material is changed only while it is
+// winter, so summer is drawn exactly as before ----------
+const winterThings = new THREE.Group(); scene.add(winterThings);   // what is there only in winter. Watch and the plants' places leave it out (findSolids, findBoards)
+const SNOW = {color: [.80, .85, .92], from: .25, to: .6, most: .95};   // from, to: how far a face must turn up (1 is flat) for the first snow and for a full cover
+const LIGHT = {summer: {sun: [0xfff1d6, 1.05], sky: [0xdfe8ff, .55]}, winter: {sun: [0xfff0dc, .8], sky: [0xdbe6ff, .46]}};   // white ground gives back far more light than grass
+const seen = m => m && m.isMeshStandardMaterial;
+const snowy = new Map();   // material: {from, to, most}
+{ const bare = new Set([...wayM, ballast, steel, tieM, birch, legM, crownM, lineM, floor.material, ...Object.values(roadM)]);   // the way is cleared (or lies under snow of its own), the tables' frames and the room stay as they are
+  for (const g of [...trains.flatMap(t => t.cars), truck.g, underThings, winterThings, stepFox.g, ...ducks, ...puffs]) g.traverse(o => { if (o.material) bare.add(o.material); });   // nor does anything that moves
+  scene.traverse(o => { const m = o.material; if (seen(m) && !bare.has(m) && !snowy.has(m)) snowy.set(m, SNOW); });
+  for (const m of leaf) snowy.set(m, {...SNOW, from: .05, to: .6, most: .7});   // the trees are steep, and still hold it
+  for (const m of [pond.material, lakeWater.material]) snowy.set(m, {...SNOW, most: .3});   // ice, with a dusting
+}
+const dress = (m, {color, from, to, most}) => { const n = x => x.toFixed(3);
+  m.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vFacesUp;')
+      .replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\nvFacesUp = normalize(inverseTransformDirection(transformedNormal, viewMatrix)).y;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFacesUp;')
+      .replace('#include <color_fragment>', `#include <color_fragment>\nfloat snow = smoothstep(${n(from)}, ${n(to)}, vFacesUp) * ${n(most)};\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(${color.map(n)}), snow);`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 1., snow);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= 1. - snow;');
+  };
+  m.customProgramCacheKey = () => 'snow' + [from, to, most]; };
+const plain = {before: THREE.Material.prototype.onBeforeCompile, key: THREE.Material.prototype.customProgramCacheKey};
+// what grows, and the seed in the air, is out of sight under the snow. It goes on growing there, so nothing else on the layout notices
+const summerOnly = [...Object.values(PLANTS).map(p => p.m), ...Object.values(PARTS).map(p => p.im.material), seedMesh.material, tuftMesh.material];
+const water = [pond.material, lakeWater.material].map(m => [m, m.color.getHex(), m.roughness]);
+{ // the ducks keep a patch of the lake open
+  const d = ducks.map(q => q.userData.duck), x = d.reduce((t, q) => t + q.x, 0) / d.length, z = d.reduce((t, q) => t + q.z, 0) / d.length;
+  const open = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshStandardMaterial({color: 0x2a5f85, roughness: .12, metalness: .25})); open.rotation.x = -Math.PI / 2; open.scale.set(1.25, .75, 1); open.position.set(x, .032, z); open.receiveShadow = true; winterThings.add(open);
+}
+
+// ---------- for New Year's: a tree on the lawn by the East End Store, and a string of lights under each station's roof ----------
+const PARTY = [0xff5a4a, 0xffc44d, 0x58c7ff, 0x6fe08a, 0xff8fd0], glowGeo = new THREE.SphereGeometry(1, 8, 6);
+const bulbs = [];   // {im, base}: strings of small lights, brighter in the dark (dim)
+function bulbString(at, size) {   // at: [x, y, z] each
+  const im = new THREE.InstancedMesh(glowGeo, new THREE.MeshBasicMaterial({color: 0xffffff}), at.length), o = new THREE.Object3D(), c = new THREE.Color();
+  at.forEach(([x, y, z], i) => { o.position.set(x, y, z); o.scale.setScalar(size); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, c.setHex(PARTY[i % PARTY.length])); });
+  im.frustumCulled = false; bulbs.push(im); return im;
+}
+const FIR = [42.7, -.85];   // clear of the plaques, the sign and the picnic tables
+{ const g = new THREE.Group(), green = mat(0x24552f, {flatShading: true}); g.position.set(FIR[0], 0, FIR[1]); winterThings.add(g);
+  const stem = cyl(.09, .5, trunk, 8); stem.position.y = .25; g.add(stem);
+  const tiers = [[.82, 1.0, .85], [.64, .9, 1.4], [.44, .8, 1.95]], at = [];
+  tiers.forEach(([r, h, y], k) => { const c = new THREE.Mesh(new THREE.ConeGeometry(r, h, 11), green); c.position.y = y; c.rotation.y = k; c.castShadow = c.receiveShadow = true; g.add(c);
+    const n = 13 - k * 3; for (let i = 0; i < n; i++) { const a = (i + k * .4) / n * Math.PI * 2, f = .12 + .42 * ((i * 2) % n) / n; at.push([Math.cos(a) * r * (1 - f) * 1.04, y - h / 2 + h * f, Math.sin(a) * r * (1 - f) * 1.04]); } });
+  snowy.set(green, {...SNOW, from: .1, to: .8, most: .6}); g.add(bulbString(at, .042));
+  const top = new THREE.Mesh(new THREE.IcosahedronGeometry(.1, 0), new THREE.MeshBasicMaterial({color: 0xffe9a8})); top.position.y = 2.42; g.add(top);
+}
+for (const s of stationViews) { const L = LAYOUT.stations.find(q => q.name === s.name); if (!L) continue;
+  const g = new THREE.Group(); g.position.set(s.x, 0, s.z); g.rotation.y = Math.atan2(s.nx, s.nz); winterThings.add(g);
+  const at = [], half = L.len * .4, n = Math.round(L.len * 4); for (let i = 1; i < n; i++) { const u = i / n * 2 - 1; at.push([u * half, 1.17 - .16 * (1 - (u * 2 % 1 + 1) % 1) * ((u * 2 % 1 + 1) % 1) * 4, -.25]); }   // from lamp to lamp, held up in the middle and halfway
+  g.add(bulbString(at, .032)); }
+
+// ---------- the evening of the first day: it gets dark once everyone is called home, and light again as the trains set out. The windows and
+// the lamps glow by themselves; no light is added, so a dark picture takes no longer to draw than a bright one ----------
+const DUSK = {sun: [0x9db8ff, .2], sky: [0x9db2ea, .38], fall: 60, rise: 25};   // fall, rise: seconds from day to dark, and back
+let dusk = 0;   // 0 by day, 1 when it is dark
+const softDot = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+const nightly = new THREE.Group(); winterThings.add(nightly); nightly.visible = false;   // what is there only in the dark
+const windows = [], shine = [];   // windows: [material, its own emissive, how strong, the glow, how strong]; shine: [material, opacity in the dark]
+scene.traverse(o => { const m = o.material; if (!seen(m) || windows.some(w => w[0] === m)) return; const c = m.color.getHex(), was = [m, m.emissive.getHex(), m.emissiveIntensity];
+  if (c === 0x24425e) windows.push([...was, 0xffb650, .95]); else if (c === 0xf4e7c4) windows.push([...was, 0xffc566, .8]); else if (Math.abs(m.emissiveIntensity - .18) < 1e-6) windows.push([...was, was[1], .85]); });
+{ const glow = (o = {}) => { const m = new THREE.MeshBasicMaterial({map: softDot, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, ...o}); return m; };
+  // the station halls have no windows by day. At night there are lit ones, on both sides
+  const lit = new THREE.MeshBasicMaterial({color: 0xffc56a, transparent: true, opacity: 0}), panes = [], o = new THREE.Object3D(); shine.push([lit, 1]);
+  const lamps = [], w = new THREE.Vector3();
+  for (const s of stationViews) { const L = LAYOUT.stations.find(q => q.name === s.name); if (!L) continue; const a = Math.atan2(s.nx, s.nz), n = Math.max(3, Math.round(L.len * .52 / .42));
+    for (const [z, turn] of [[.142, Math.PI], [1.058, 0]]) for (let i = 0; i < n; i++) { o.position.set(((i + .5) / n - .5) * L.len * .5, .84, z).applyAxisAngle(up, a).add(w.set(s.x, 0, s.z)); o.rotation.set(0, a + turn, 0); o.updateMatrix(); panes.push(o.matrix.clone()); } }
+  const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(.19, .3), lit, panes.length); panes.forEach((m, i) => im.setMatrixAt(i, m)); im.frustumCulled = false; nightly.add(im);
+  scene.updateMatrixWorld(); scene.traverse(q => { if (q.isMesh && q.material.isMeshBasicMaterial && q.material.color.getHex() === 0xffd27a) lamps.push(q.getWorldPosition(new THREE.Vector3())); });
+  // and lamps under the depot's roof, for the trains coming home
+  const S = D.shed, hung = [-.25, .25].flatMap(a => [-.33, 0, .33].map(b => new THREE.Vector3(S.x + a * S.w, 1.62, S.z + b * S.d))), bulb = new THREE.InstancedMesh(glowGeo, new THREE.MeshBasicMaterial({color: 0xffd27a}), hung.length);
+  hung.forEach((p, i) => { o.position.copy(p); o.rotation.set(0, 0, 0); o.scale.setScalar(.07); o.updateMatrix(); bulb.setMatrixAt(i, o.matrix); }); bulb.frustumCulled = false; nightly.add(bulb);
+  // a glow round each lamp, and light on the snow below it
+  const halo = new THREE.PointsMaterial({map: softDot, color: 0xffc46b, size: .9, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false}); shine.push([halo, .8]);
+  const pts3 = new THREE.Points(new THREE.BufferGeometry().setFromPoints([...lamps, ...hung, w.set(FIR[0], 1.2, FIR[1]).clone(), w.set(FIR[0], 2.42, FIR[1]).clone()]), halo); pts3.frustumCulled = false; nightly.add(pts3);
+  const pool = glow({color: 0xffa84a}); shine.push([pool, .42]);
+  const at = [...lamps.map(p => [p.x, .262, p.z, 1.5]), ...hung.map(p => [p.x, .17, p.z, 3]), [FIR[0], .03, FIR[1], 2.6]], pim = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), pool, at.length);
+  at.forEach(([x, y, z, q], i) => { o.position.set(x, y, z); o.rotation.set(0, 0, 0); o.scale.setScalar(q); o.updateMatrix(); pim.setMatrixAt(i, o.matrix); }); pim.frustumCulled = false; nightly.add(pim);
+}
+// the Apartments: each window comes on at its own moment as it gets dark, about half are lit at a time, and now and then one goes on or off. All of it
+// follows from the clock, so there is nothing to keep with the layout
+const stepFlats = (() => { const luck = (i, n) => { const v = Math.sin(i * 127.1 + n * 311.7) * 43758.5453; return v - Math.floor(v); }, o = new THREE.Object3D(), N = flats.win.length, was = new Array(N).fill(false);
+  const im = new THREE.InstancedMesh(new THREE.BoxGeometry(.21, .25, .06), new THREE.MeshBasicMaterial({color: 0xffffff}), N), c = new THREE.Color(), LAMP = [0xffc56a, 0xffc56a, 0xffc56a, 0xffd896, 0xffd896, 0xf0a04e, 0xc9853f, 0x7396c4];   // the last: a television
+  flats.day = flats.panes.material; flats.night = flats.day.clone();   // the same glass, but it doesn't glow with the other windows
+  im.frustumCulled = false; const g = new THREE.Group(); g.position.copy(flats.g.position); g.rotation.copy(flats.g.rotation); g.add(im); nightly.add(g);
+  const set = (i, on, k) => { const [x, y, z, ry = 0] = flats.win[i]; was[i] = on; o.position.set(x, y, z); o.rotation.set(0, ry, 0); o.scale.setScalar(on ? 1 : 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.instanceMatrix.needsUpdate = true;
+    if (on) { im.setColorAt(i, c.setHex(LAMP[Math.floor(luck(i, k + 50) * LAMP.length)])); im.instanceColor.needsUpdate = true; } };
+  for (let i = 0; i < N; i++) { im.setColorAt(i, c.setHex(LAMP[0])); set(i, false, 0); }
+  return () => { for (let i = 0; i < N; i++) { const k = Math.floor(clock / (45 + 110 * luck(i, 1)) + luck(i, 2)), on = dusk > .15 + .7 * luck(i, 3) && luck(i, k + 10) < .5; if (on !== was[i]) set(i, on, k); } }; })();
+function setDusk(k) {
+  if (k === dusk) return; dusk = k; nightly.visible = k > 0; flats.panes.material = k > 0 ? flats.night : flats.day;
+  for (const [m, c, i, glow, most] of windows) { m.emissive.setHex(c).lerp(tint.setHex(glow), k); m.emissiveIntensity = i + (most - i) * k; }
+  for (const [m, o] of shine) m.opacity = o * k;
+  setLight();
+}
+const stepDusk = dt => { const to = winterOn && evening() ? 1 : 0; if (dusk !== to) setDusk(to ? Math.min(1, dusk + dt / DUSK.fall) : Math.max(0, dusk - dt / DUSK.rise)); if (dusk) stepFlats(); };
+
+// ---------- fireworks: over the town for most of the minute it stands still. What is in the sky follows from the layout's clock alone, so they
+// stop with Pause, and they take no choices from the trains. None for a visitor who has asked for less motion ----------
+const SHOW = {from: 1.5, to: 51, sparks: 110, life: 3.2, climb: .9, wide: 5.6, live: 8};   // from, to: seconds after everyone is in; climb: from the first light to the burst; live: the most in the air at once
+const stepFireworks = (() => {
+  let q = 7; const pick = () => (q = q * 16807 % 2147483647) / 2147483647, dot = new THREE.Color(), {sparks: N} = SHOW;   // a sequence of their own
+  const plan = []; let at = SHOW.from, last = -1;
+  while (at < SHOW.to) { let i; do i = Math.floor(pick() * PARTY.length); while (i === last); last = i;
+    plan.push({at, x: -4 + pick() * 42, y: 11 + pick() * 5, z: -26 + pick() * 20, wide: SHOW.wide * (.75 + .4 * pick()), color: PARTY[i], turn: pick() * 6});
+    at += at < 40 ? 1.1 + pick() * .9 : .55 + pick() * .35; }   // a few more at the end; never three within a second
+  const pos = new Float32Array(SHOW.live * N * 3), col = new Float32Array(pos.length), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const sky = new THREE.Points(geo, new THREE.PointsMaterial({map: softDot, size: 2.3, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false})); sky.frustumCulled = false; sky.visible = false; winterThings.add(sky);
+  const ball = Array.from({length: N}, (_, i) => { const y = 1 - 2 * (i + .5) / N, a = i * 2.39996, r = Math.sqrt(1 - y * y); return [Math.cos(a) * r, y, Math.sin(a) * r, .82 + .18 * ((i * 7) % 5) / 4]; });
+  return () => {
+    const t = winterOn && day && day.part === 'still' && !calm.matches ? clock - day.at : -1, up = plan.filter(b => t > b.at - SHOW.climb && t < b.at + SHOW.life); sky.visible = up.length > 0; if (!up.length) return;
+    col.fill(0);
+    up.slice(0, SHOW.live).forEach((b, k) => { const s = t - b.at;
+      ball.forEach(([x, y, z, far], i) => { const j = (k * N + i) * 3; let X = b.x, Y = b.y, Z = b.z, glow = 0;
+        if (s < 0) { const u = 1 + s / SHOW.climb - i * .012; if (i < 14 && u > 0) { Y = b.y * (1 - (1 - u) ** 2); glow = .8 * (1 - i / 14) * Math.min(1, u * 5); } dot.setHex(0xffd9a0); }   // climbing, with a short tail
+        else { const out = b.wide * far * (1 - Math.exp(-2 * s)), a = b.turn; X += (x * Math.cos(a) + z * Math.sin(a)) * out; Z += (z * Math.cos(a) - x * Math.sin(a)) * out; Y += y * out - .42 * s * s;
+          glow = 1.7 * Math.min(1, s * 9) * (1 - s / SHOW.life) ** 1.3 * (s > 1.3 ? .7 + .3 * Math.sin(i * 5 + s * 14) : 1); dot.setHex(b.color).lerp(tint.setHex(0xffffff), .5 * Math.max(0, 1 - s * 2.5)); }
+        pos[j] = X; pos[j + 1] = Y; pos[j + 2] = Z; col[j] = dot.r * glow; col[j + 1] = dot.g * glow; col[j + 2] = dot.b * glow; }); });
+    geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = true; };
+})();
+
+// ---------- snow on the line and the roads: a first visit and Start over in winter begin with everything buried, but for the depot's own roads.
+// It lies in short pieces. The works train's plough takes those on the track and the pickup those on the roads, each as it passes. Until the main line is clear the passenger trains wait in the depot,
+// though never longer than `patience` ----------
+const DRIFT = {step: .25, reach: .5, patience: 15 * 60, wait: 'waiting for the snowplough', road: .36, shovel: .07, low: .6, deep: .35, packed: .6};   // reach, road: how near a train's nose and the pickup have to come; shovel: seconds for each piece the driver clears by hand, once parked. low: how high the snow still lies, as a share, where a passenger train has run over it; deep, packed: its share of its speed through fresh snow and through snow run over before
+const lying = {pieces: [], grid: new Map(), left: 0, main: 0, rails: 0, waited: 0, astray: 0, dig: 0, on: {}};   // left: pieces still there; rails: those of them on track; main: those outside the depot; on: the piece over each stretch of track; waited: seconds; astray: pieces a passenger train has run over
+const bankM = off => new THREE.MeshStandardMaterial({color: new THREE.Color(...SNOW.color), roughness: 1, flatShading: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -off, polygonOffsetUnits: -4 * off});
+const snowBank = new THREE.Mesh(new THREE.BufferGeometry(), [bankM(1), bankM(5)]);   // on track, and on roads, which are themselves drawn a little forward (layerMat): without this they show through from far off. On track that much would hide the rails where the snow is run over
+snowBank.receiveShadow = true; snowBank.frustumCulled = false; winterThings.add(snowBank);
+{ const pos = [], idx = [], bump = (x, z) => .014 * Math.sin(x * 3.1 + z * 1.7) + .01 * Math.sin(z * 4.3 - x * 2.3), key = (x, z) => Math.floor(x) + ',' + Math.floor(z);
+  // a strip along a curve: each piece has a flat top and a slope to either side
+  const strip = (curve, len, half, foot, top, kind, keep = () => true) => { const n = Math.ceil(len / DRIFT.step), w = new THREE.Vector3(), row = i => { const p = curve.getPointAt(i / n), t = curve.getTangentAt(i / n), q = Math.hypot(t.x, t.z), sx = -t.z / q, sz = t.x / q;
+      return [[-foot, .004], [-half, top], [half, top], [foot, .004]].map(([o, y]) => { const x = p.x + sx * o, z = p.z + sz * o; return [x, y > .01 ? y + bump(x, z) * top / .195 : y, z]; }); };
+    let last = null; for (let i = 0, a = row(0); i < n; i++) { const b = row(i + 1), v = pos.length / 3; w.copy(curve.getPointAt((i + .5) / n)); const from = a; a = b; if (!keep(w)) { last = null; continue; }
+      for (const q of [...from, ...b]) pos.push(...q); for (let k = 0; k < 3; k++) idx.push(v + k, v + k + 4, v + k + 1, v + k + 1, v + k + 4, v + k + 5);
+      const o = add(w.x, w.z, v, 8, kind); if (last) { last.next = o; o.prev = last; } last = o; } };
+  const add = (x, z, v, n, kind) => { const o = {x, z, v, n, kind, there: false}, k = key(x, z); lying.pieces.push(o); if (!lying.grid.has(k)) lying.grid.set(k, []); lying.grid.get(k).push(o); return o; };
+  const roof = p => Math.abs(p.x - D.shed.x) < D.shed.w / 2 && Math.abs(p.z - D.shed.z) < D.shed.d / 2;
+  drawList.forEach((seg, i) => strip(seg.curve, seg.len, .42, .62, .195, i < drawList.length - D.roads - 2 ? 'line' : 'depot', p => !roof(p)));   // the depot's lead, its roads and the way out come last in the list; no snow falls under the shed's roof
+  for (const b of bins) { let best = null, bd = .5; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const o of lying.grid.get(key(b.x + i, b.z + j)) || []) { const d = Math.hypot(o.x - b.x, o.z - b.z); if (d < bd) { bd = d; best = o; } } lying.on[b.k] = best; }
+  const onTrack = idx.length;
+  for (const r of Object.values(ROADS)) strip(r.curve, r.L, .34, .46, .05, 'road', p => trackDist(p.x, p.z) > .5);
+  // open ground, where the pickup parks or turns: small squares, let into the snow around them
+  const corners = new Map(), field = (at, w, d, to) => { for (let i = 0; i < Math.round(w / .2); i++) for (let j = 0; j < Math.round(d / .2); j++) { const m = to(i * .2 + .1, j * .2 + .1); if (trackDist(m.x, m.z) < .6) continue;
+      const v = pos.length / 3, four = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b]) => { const p = to((i + a) * .2, (j + b) * .2), k = at + (i + a) + ',' + (j + b), c = corners.get(k) || {y: .05 + bump(p.x, p.z) * .05 / .195, round: []}; corners.set(k, c); pos.push(p.x, .004, p.z); return c; });
+      idx.push(v, v + 1, v + 2, v + 1, v + 3, v + 2); const o = add(m.x, m.z, v, 4, 'yard'); o.at = at; o.four = four; four.forEach(c => c.round.push(o)); } }, plot = (x, z) => (a, b) => new THREE.Vector3(x + a, 0, z + b);
+  for (const at of ['hall', 'store', 'pods']) field(at, 2.2, 1.8, (a, b) => PADS[at].w(a - .1, b - .9));
+  field('hill', 2, 1.6, plot(-7.1, 2.1)); field('homes', 3.2, 2, plot(31.4, 5.8)); field('cabin', 1.8, 1.6, plot(-13.95, -26.95));
+  const geo = snowBank.geometry; geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.addGroup(0, onTrack, 0); geo.addGroup(onTrack, idx.length - onTrack, 1); lying.full = Float32Array.from(pos); lying.near = (x, z) => { const out = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) out.push(...(lying.grid.get(key(x + i, z + j)) || [])); return out; };
+}
+// a piece slopes down to the one before or after it where that is lower, or gone
+const snowTall = o => !o?.there ? 0 : o.low ? DRIFT.low : 1;
+function trimSnow(o) {
+  const a = snowBank.geometry.attributes.position.array; if (o.four) { o.four.forEach((c, k) => a[(o.v + k) * 3 + 1] = c.round.length === 4 && c.round.every(q => q.there) ? c.y : .004); return; }
+  const own = snowTall(o); [o.prev, o.next].forEach((q, e) => { const h = q ? Math.min(own, snowTall(q)) : own; for (let k = e * 4; k < e * 4 + 4; k++) { const i = (o.v + k) * 3 + 1; a[i] = Math.max(.004, lying.full[i] * h); } });
+}
+// put down the pieces for which `there` says so, and take up the rest
+function laySnow(there, low = () => false) {
+  const at = snowBank.geometry.attributes.position; at.array.fill(0); lying.left = lying.main = lying.rails = 0;
+  lying.pieces.forEach((o, i) => { o.there = !!there(o, i); o.low = o.there && !!low(o, i); if (!o.there) return; at.array.set(lying.full.subarray(o.v * 3, (o.v + o.n) * 3), o.v * 3); lying.left++; if (o.kind === 'line') lying.main++; if (o.kind === 'line' || o.kind === 'depot') lying.rails++; });
+  for (const o of lying.pieces) if (o.there) trimSnow(o);
+  at.needsUpdate = true; snowBank.visible = lying.left > 0;
+}
+function plough(x, z, reach, who) { for (const o of lying.near(x, z)) if (o.there && Math.hypot(o.x - x, o.z - z) < reach) who && !who.service ? pressPiece(o) : clearPiece(o); }
+function pressPiece(o) {   // a passenger train has no plough: it pushes the top off, down to the rails, and leaves the rest to the works train
+  if (o.low) return; o.low = true; lying.astray++; for (const q of [o, o.prev, o.next]) if (q?.there) trimSnow(q); snowBank.geometry.attributes.position.needsUpdate = true;
+}
+// how fast a passenger train may go at this place on its track, as a share of its speed: what lies under its nose, and a little way ahead
+const snowPace = (seg, s) => { if (!lying.rails) return 1; let w = 1; for (const a of [0, 1]) { const o = lying.on[binOf(seg, s + a)]; if (o?.there) w = Math.min(w, o.low ? DRIFT.packed : DRIFT.deep); } return w; };
+function clearPiece(o) {
+  o.there = false; lying.left--; if (o.kind === 'line') lying.main--; if (o.kind === 'line' || o.kind === 'depot') lying.rails--;
+  const at = snowBank.geometry.attributes.position; at.array.fill(0, o.v * 3, (o.v + o.n) * 3); for (const q of o.four ? o.four.flatMap(c => c.round) : [o.prev, o.next]) if (q?.there) trimSnow(q); at.needsUpdate = true;
+  snowBank.visible = lying.left > 0;
+}
+const snowbound = () => winterOn && lying.main > 0 && lying.waited < DRIFT.patience;
+// Red and Green stay in while their own loop is snowed in, and the works train goes first. Once that loop is clear they set out, slowly where there is still snow: over their depot road, and on the branches
+const snowed = id => { for (let b = 0, n = binCount(id); b < n; b++) if (lying.on[id + ':' + b]?.there) return true; return false; };
+const leaveToPlough = l => lying.main > 0 && trains.some(t => t.service && t.job === l.id) && snowed(l.id);   // a branch still under snow that the works train is about to plough: a passenger train would only creep along in front of it
+const waits = t => snowbound() && (t.service || snowed(t.electric ? 'inner' : 'outer'));
+function freshSnow() {   // after begin has put everything back to the start
+  if (!winterOn) return; laySnow(() => true); lying.waited = lying.astray = lying.dig = 0;
+  for (const o of bins) dirt[o.k] = 1; paintWear();   // buried track is for the works train what fully worn track is, so it picks its jobs as ever
+  truck.goRound();
+}
+function stepSnow(dt) {
+  if (lying.left) {
+    if (!state.park && lying.main) lying.waited += dt;
+    for (const t of trains) { if (t.parked || !t.vel) continue; const a = t.cars[0].position, b = t.cars[1].position, d = Math.hypot(a.x - b.x, a.z - b.z) || 1; plough(a.x + (a.x - b.x) / d * CAR_LEN / 2, a.z + (a.z - b.z) / d * CAR_LEN / 2, DRIFT.reach, t); }
+    { const p = truck.g.position, h = -truck.g.rotation.y, m = truck.moves[truck.mi]; for (const d of [-.42, 0, .42]) plough(p.x + Math.cos(h) * d, p.z + Math.sin(h) * d, DRIFT.road);
+      if (m?.k === 'park' && (lying.dig += dt) > DRIFT.shovel) { lying.dig = 0; let best = null, bd = 9; for (const o of lying.pieces) if (o.there && o.at === m.at) { const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < bd) { bd = d; best = o; } } if (best) clearPiece(best); } }
+  }
+  if (state.park) return;
+  for (const t of trains) { if (t.parked || !(t.dwell > 0) || !t.atStop?.depot || !waits(t)) continue;
+    if (t.service) t.dwell = Math.min(t.dwell, 1); else Object.assign(t, {parked: true, dwell: Infinity, parkMsg: DRIFT.wait}); }   // the works train goes out first
+  trains.filter(t => t.parked && t.parkMsg === DRIFT.wait && !waits(t)).sort((a, b) => (b.name === 'Green') - (a.name === 'Green')).forEach((t, k) => Object.assign(t, {parked: false, dwell: 1 + k * 5, status: 'stopped at Depot', parkMsg: ''}));   // one at a time, as after Park all
+}
+// kept with the layout: which pieces are still there and which of those were run over, four to a letter
+const keepSnow = () => { if (!lying.left) return undefined; const bits = f => { let t = ''; for (let i = 0; i < lying.pieces.length; i += 4) { let v = 0; for (let k = 0; k < 4; k++) if (lying.pieces[i + k]?.[f]) v |= 1 << k; t += v.toString(16); } return t; }; return {there: bits('there'), low: bits('low'), waited: lying.waited, dig: lying.dig}; };
+function bringSnow(o) {
+  const on = winterOn && o && typeof o.there === 'string' && o.there.length === Math.ceil(lying.pieces.length / 4); lying.waited = on ? o.waited || 0 : 0; lying.dig = on ? o.dig || 0 : 0; lying.astray = 0;
+  const bit = t => (_, i) => on && parseInt(t?.[i >> 2] || 0, 16) >> (i & 3) & 1; laySnow(bit(o?.there), bit(o?.low));
+}
+
+// ---------- putting it on and taking it off ----------
+const tint = new THREE.Color();
+function syncSeason() {
+  winterOn = state.winter ?? calendarWinter(); winterBox.checked = winterOn; winterThings.visible = winterOn;
+  for (const [m, how] of snowy) { if (winterOn) dress(m, how); else Object.assign(m, {onBeforeCompile: plain.before, customProgramCacheKey: plain.key}); m.needsUpdate = true; }
+  for (const m of summerOnly) m.visible = !winterOn;
+  for (const [m, c, r] of water) { m.color.setHex(winterOn ? 0x9fc3d6 : c); m.roughness = winterOn ? .3 : r; }
+  if (!winterOn) { setDusk(0); if (lying.left) laySnow(() => false); }
+  setLight();
+}
+function setLight() {
+  const L = winterOn ? LIGHT.winter : LIGHT.summer;
+  for (const [l, [c, i], [dark, low]] of [[sun, L.sun, DUSK.sun], [skyLight, L.sky, DUSK.sky]]) { l.color.setHex(c).lerp(tint.setHex(dark), dusk); l.intensity = i + (low - i) * dusk; }
+  for (const b of bulbs) b.material.color.setScalar(.72 + .28 * dusk);
+}
+winterBox.onchange = () => { state.winter = winterBox.checked; syncSeason(); };

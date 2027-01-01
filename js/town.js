@@ -154,7 +154,7 @@ function trackDist(x, z) {
 // road covers (so at a turnout they follow both ways), timber with plank seams on dirt and gravel, dark rubber on pavement;
 // a crossbuck stands on the right of each approach
 const crossRuns = [];
-{ const plankM = mat(0x6b5034, {roughness: .9, side: THREE.DoubleSide}), rubberM = mat(0x2b2d30, {roughness: .95, side: THREE.DoubleSide});
+{ const plankM = mat(0x6b5034, {roughness: .9, side: THREE.DoubleSide}), rubberM = mat(0x2b2d30, {roughness: .95, side: THREE.DoubleSide}), seamM = mat(0x3e2e1e); wayM.push(plankM, rubberM, seamM);
   const postM = mat(0xd9d2c3), xM = mat(0xf3efe4), redM = mat(0xb5302a);
   const roadPts = []; for (const r of Object.values(ROADS)) for (let d = 0; d <= r.L; d += .08) roadPts.push([r.curve.getPointAt(d / r.L), r]);
   const roadAt = p => { let best = null, bd = RW / 2 + .12; for (const [q, r] of roadPts) { if (Math.abs(q.x - p.x) > bd || Math.abs(q.z - p.z) > bd) continue; const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd) { bd = d; best = r; } } return best; };
@@ -184,7 +184,7 @@ const crossRuns = [];
       i = j;
     }
   });
-  if (seams.length) { const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, .052, .012), mat(0x3e2e1e), seams.length), dm = new THREE.Object3D();
+  if (seams.length) { const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, .052, .012), seamM, seams.length), dm = new THREE.Object3D();
     seams.forEach(([p, w, a], i) => { dm.position.copy(p); dm.rotation.set(0, a, 0); dm.scale.set(w, 1, 1); dm.updateMatrix(); im.setMatrixAt(i, dm.matrix); }); scene.add(im); }
   // crossbucks: along each road, every stretch that comes within reach of a train gets one on the right of each approach
   const inPad = q => lots.some(P => { const d = q.clone().sub(P.E), u = d.dot(P.f), v = d.dot(P.l); return u > -.2 && u < PAD_L + .2 && Math.abs(v) < PAD_W / 2 + .2; });
@@ -245,11 +245,12 @@ const STONE_TEXT = ['Found at second 1798231623, beside the bend the inner line 
   scene.add(g); keepOut.push([x, z, 1.6]);
 }
 // the lake on the lake table: a pale shore, deep water, reeds round the edge, a jetty with a rowboat, and a pair of ducks
+let lakeWater = null;
 { const {x, z, rx, rz} = LAYOUT.lake;
   const shore = new THREE.Mesh(new THREE.CircleGeometry(1, 56), mat(0xc9b78a, {roughness:1}));
   shore.rotation.x = -Math.PI/2; shore.scale.set(rx + .5, rz + .5, 1); shore.position.set(x, .01, z); shore.receiveShadow = true; scene.add(shore);
   const water = new THREE.Mesh(new THREE.CircleGeometry(1, 56), new THREE.MeshStandardMaterial({color:0x2f6f9a, roughness:.12, metalness:.25}));
-  water.rotation.x = -Math.PI/2; water.scale.set(rx, rz, 1); water.position.set(x, .025, z); water.receiveShadow = true; scene.add(water);
+  water.rotation.x = -Math.PI/2; water.scale.set(rx, rz, 1); water.position.set(x, .025, z); water.receiveShadow = true; scene.add(water); lakeWater = water;
   const reedM = mat(0x5f7a34);
   for (let i = 0; i < 80; i++) {
     const a = rnd() * Math.PI * 2; if (a > 1.2 && a < 1.9) continue;   // keep the jetty's side clear

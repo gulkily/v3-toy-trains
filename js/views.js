@@ -47,7 +47,7 @@ let shot = null, free = {x0: -1, x1: 1, y0: -1, y1: 1}, solids = null;   // free
 const probe = new THREE.PerspectiveCamera(), sight = new THREE.Raycaster(), sp1 = new THREE.Vector3(), sp2 = new THREE.Vector3();
 // everything big enough to hide a vehicle: trees, buildings, the hill. Not rails, wires, or anything that moves
 function findSolids() {
-  const moving = new Set([...trains.flatMap(t => t.cars), truck.g, underThings, ...puffs]), list = []; scene.updateMatrixWorld();
+  const moving = new Set([...trains.flatMap(t => t.cars), truck.g, underThings, winterThings, ...puffs]), list = []; scene.updateMatrixWorld();
   const walk = o => { if (moving.has(o)) return; if (o.isMesh && !o.isInstancedMesh && o.visible && o.material.visible !== false && !(o.material.opacity < .5) && o.geometry.type !== 'TubeGeometry') {
       const b = new THREE.Box3().setFromObject(o), d = b.getSize(sp1), by = [d.x, d.y, d.z].sort((a, c) => a - c); if (b.max.y > .4 && by[1] > .3 && by[0] > .02) list.push({o, b}); }
     o.children.forEach(walk); };
@@ -61,7 +61,7 @@ function hidden(from, p) {
 // edge. A name turned away, too small to read, or not to be seen at all is no trouble
 let boards = null;
 function findBoards() {
-  const skip = new Set([...trains.flatMap(t => t.cars), truck.g, underThings, ...puffs]), all = [], wires = [], v = new THREE.Vector3(); scene.updateMatrixWorld();
+  const skip = new Set([...trains.flatMap(t => t.cars), truck.g, underThings, winterThings, ...puffs]), all = [], wires = [], v = new THREE.Vector3(); scene.updateMatrixWorld();
   const walk = o => { if (skip.has(o)) return;
     if (o.isMesh && !o.isInstancedMesh && o.visible && o.material.visible !== false && !(o.material.opacity < .5)) { const b = new THREE.Box3().setFromObject(o);
       if (b.max.y > .5 && o.geometry.type === 'TubeGeometry') { const P = o.geometry.attributes.position, n = o.geometry.parameters.radialSegments + 1; for (let k = 0; k < P.count; k += n) wires.push(v.fromBufferAttribute(P, k).applyMatrix4(o.matrixWorld).clone()); }

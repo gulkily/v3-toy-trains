@@ -1,6 +1,6 @@
 # Where the code is
 
-The train set's code, in 19 plain script files. `index.html` holds the page and the styles, and loads these files in the order below. Each line in the middle column is the first line of its file; change them together.
+The train set's code, in 20 plain script files. `index.html` holds the page and the styles, and loads these files in the order below. Each line in the middle column is the first line of its file; change them together.
 
 | File | Holds | Some names to search for |
 | --- | --- | --- |
@@ -18,6 +18,7 @@ The train set's code, in 19 plain script files. `index.html` holds the page and 
 | `pickup.js` | The hi-rail pickup. | `stepTruck` |
 | `cabs.js` | Cab interiors and smoke. | `updateCab` |
 | `flowers.js` | Wildflowers that spread by themselves. | `spotsNear`, `showPart`, `dropPart`, `plantOn`, `pullUp`, `drawFlower`, `dropSeeds`, `tendFlowers` … |
+| `winter.js` | Winter: the season, the snow, and what the town puts up for New Year's. | `syncSeason`, `snowbound`, `freshSnow`, `stepSnow`, `plough`, `setDusk`, `stepFireworks` |
 | `views.js` | The views and their camera settings, the pointer, Follow and Watch. | `tilt`, `findSolids`, `hidden`, `findBoards`, `signTrouble`, `chooseScene`, `drawLeaving`, `change` … |
 | `opening.js` | The opening. | `opening`, `toRed`, `watchPlace` |
 | `camera.js` | Placing the camera, changing the view, and the pointer: Watch's quiet controls, plaques, panning, pinching, flicks and the wheel. | `tickWatch`, `placeCamera`, `setMode`, `enterMode`, `frame`, `readPlaque`, `rideOn`, `panBy` |
