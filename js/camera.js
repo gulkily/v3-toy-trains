@@ -131,7 +131,8 @@ cvs.addEventListener('pointermove', e => {
 const FLICK_MS = 50, FLICK_MIN = .3, FLICK_MOST = .04;   // moved within the last 50 ms; faster than .3 pixels a millisecond; at most .04 radians in the first frame (about half a radian in all)
 const release = e => {
   const p = pts.get(e.pointerId);
-  if (p && e.type === 'pointerup' && pts.size === 1 && !p.pan && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 6) { spin = 0; const h = pick(e); if (h?.link) flip(h.link); else if (h?.plaque) readPlaque(h.plaque); else if (h?.train) rideOn(h.train); }
+  if (p && e.type === 'pointerup' && pts.size === 1 && !p.pan && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 6) { spin = 0; const h = !touring() && pick(e);   // what the tour shows is not the visitor's to change
+     if (h?.link) flip(h.link); else if (h?.plaque) readPlaque(h.plaque); else if (h?.train) rideOn(h.train); }
   else if (p && e.type === 'pointerup' && pts.size === 1 && !p.pan && state.mode !== 'cab' && e.timeStamp - p.t < FLICK_MS && Math.abs(p.vx) > FLICK_MIN) spin = Math.max(-FLICK_MOST, Math.min(FLICK_MOST, -p.vx * 1000 / 60 * .006));
   pts.delete(e.pointerId); if (!pts.size) cvs.classList.remove('drag'); if (pts.size < 2) { pinch0 = 0; cen = null; }
 };

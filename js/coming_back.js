@@ -44,7 +44,7 @@ function restore(o) {
 const copied = o => o && {...o};
 function setAside() {
   return {kept: JSON.stringify(snapshot(true)), chanceAt, day: copied(day), sown: trains.map(t => t.sownLast), told: {...told}, dusk, stay: truck.stay, flowers: flowers.map(p => [p.i, p.kind, p.born, p.done, p.next]), air: seeds.map(n => n.age < 99 && {...n}), seeds: [seedDue, seedNext, tended],
-    snow: {leftAt: lying.leftAt.slice(), runAt: lying.runAt.slice(), fell: lying.fell, astray: lying.astray, was: cutters.map(c => c.was)},
+    snow: snowAside(),
     watch: {place: copied(place), shot: copied(shot), ball: copied(ball), upNow: copied(upNow), shown: {...shown}, blend: copied(blend), glide: copied(glide), at: camera.position.clone(), look: curLook.clone(), paths, wasAt: new Map([...wasAt].map(([o, p]) => [o, p.clone()])),
       plain: [rest, lastHigh, lastUp, turn, sinceFlight, quietFor, askedAt, answer]}};
 }
@@ -52,7 +52,7 @@ function bringBack(own) {
   const o = JSON.parse(own.kept), {bare} = state, w = own.watch; while (puffs.length) { const p = puffs.pop(); scene.remove(p); p.material.dispose(); p.geometry.dispose(); }
   for (const k in visited) delete visited[k]; restore({...o, flowers: null, evening: false}); state.bare = bare; syncPanels();
   for (const [i, kind, born, done, next] of own.flowers) { const p = plantOn(i, kind, born, done); drawFlower(p); p.next = next; } keptList = null; own.air.forEach((n, i) => { if (n) Object.assign(seeds[i], n, {still: false}); }); [seedDue, seedNext, tended] = own.seeds;
-  lying.leftAt.set(own.snow.leftAt); lying.runAt.set(own.snow.runAt); lying.pieces.forEach(settle); lying.astray = own.snow.astray; cutters.forEach((c, i) => c.was = own.snow.was[i]);
+  snowBack(own.snow);
   trains.forEach((t, i) => t.sownLast = own.sown[i]); day = own.day; for (const k in told) delete told[k]; Object.assign(told, own.told); truck.stay = own.stay; setDusk(own.dusk);
   for (const k in shown) delete shown[k]; Object.assign(shown, w.shown); ({place, shot, ball, upNow, blend, glide, paths} = w); [rest, lastHigh, lastUp, turn, sinceFlight, quietFor, askedAt, answer] = w.plain; wasAt.clear(); for (const [q, p] of w.wasAt) wasAt.set(q, p);
   Object.assign(state, {mode: o.state.mode, ride: o.state.ride, spot: o.state.spot}); if (glide) glide.v = V(); for (const k in views) Object.assign(views[k], o.views[k]); camera.position.copy(w.at); curLook.copy(w.look); syncRide(); frame(); chanceAt = own.chanceAt;

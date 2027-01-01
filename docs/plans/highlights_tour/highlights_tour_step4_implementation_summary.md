@@ -32,4 +32,25 @@ Runs use the page script inside `tools/hour.py`, driven from Node's Playwright, 
   - What a visit keeps was not enough to come back exactly. Besides the evening and Watch, the order in which flowers are tended, seeds in the air, the last verge sown and the shape of the cut snow also had to be set aside.
   - Starting the tour while paused plays it, and the town is paused again afterwards.
 
+## Stage 2 - Every way out is safe
+
+**Original estimate: 0.10**
+
+**Retrospective stage work: 0.10**
+
+- Changes:
+  - `js/tour.js`: one listener for every control. Pressing one ends the tour first, then the control acts on the visitor's own town. Highlights, Pause and the buttons that show or hide panels are left out. A view moved by hand stays until the next scene. A scene that fails to start gives the visitor's hour back.
+  - `js/camera.js`: taps on the picture do nothing during the tour, so a switch or a train shown by the tour can't be changed.
+  - `js/winter.js`: `snowAside` and `snowBack` keep the cut snow as it lies, also where a plough is in the middle of it.
+  - `tools/tour.py`, new: leaves the tour in every way there is and compares with a page that never saw it. It finds the controls on the page by itself.
+- Verification:
+  - Passed: 22 cases at two moments each: Stop, playing to the end, a reload, and all 19 controls. The state is the same at once and after 60 s (first moment) or 20 s (second moment).
+  - Passed: stop, end, reload, Park all, Run and the map, from 10:00.
+  - Passed in real frames: the dissolve starts and clears, 322 taps over the picture change nothing, and a drag keeps the tour going. A scene made to fail ends the tour. Eight tours in a row leave no extra geometry behind.
+  - Passed: winter, summer and picture fingerprints unchanged.
+  - Not checked: `python3 tools/tour.py` itself. Its page script was run from Node, as for `tools/hour.py`.
+- Notes:
+  - The first run of the check found the snow: pieces half cut at the start of the tour came back settled, and were then cut a little differently. That is why the snow has its own pair of functions now.
+  - Setting aside takes 5 ms and bringing back 26 ms here.
+
 *— Claude · 2027-01-01 UTC · Model: claude-opus-5-6*
