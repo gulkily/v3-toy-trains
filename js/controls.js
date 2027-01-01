@@ -4,7 +4,7 @@
 // ---------- views: one button steps through every way of looking: the overview, Watch, follow (and cab, when CABS is on) for each vehicle in turn,
 // a portrait of each station, and a few scenic places. Each change flies the camera up and over between the two, so you
 // can see where you came from and where you arrive ----------
-const viewLabel = () => watching() ? WATCH : state.mode === 'overview' ? (state.spot || 'Overview') : (state.mode === 'follow' ? 'Follow · ' : 'Cab · ') + rider().name;
+const viewLabel = () => touring() ? TOUR : watching() ? WATCH : state.mode === 'overview' ? (state.spot || 'Overview') : (state.mode === 'follow' ? 'Follow · ' : 'Cab · ') + rider().name;
 const vName = document.getElementById('vName');
 syncRide = () => { vName.textContent = viewLabel(); vName.setAttribute('aria-label', 'View: ' + viewLabel() + '. Tap for the next view'); };
 const WATCHED = ['Overview', 'The Lake', 'The Fox', 'The Church'];   // the places Watch shows, besides the stations
