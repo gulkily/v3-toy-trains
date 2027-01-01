@@ -137,91 +137,137 @@ const stepFireworks = (() => {
 // though never longer than `patience` ----------
 const DRIFT = {step: .25, reach: .5, patience: 15 * 60, wait: 'waiting for the snowplough', road: .36, shovel: .07, low: .6, deep: .35, packed: .6};   // reach, road: how near a train's nose and the pickup have to come; shovel: seconds for each piece the driver clears by hand, once parked. low: how high the snow still lies, as a share, where a passenger train has run over it; deep, packed: its share of its speed through fresh snow and through snow run over before
 const lying = {pieces: [], grid: new Map(), left: 0, main: 0, rails: 0, waited: 0, astray: 0, dig: 0, on: {}, cuts: new Set()};   // left: pieces still there; rails: those of them on track; main: those outside the depot; on: the piece over each stretch of track; cuts: pieces a front is going through; waited: seconds; astray: pieces a passenger train has run over
-// whoever clears or runs over the snow cuts it where its front is, and no sooner. A piece counts as cleared a little ahead of that (the rules go by pieces), and stays to be
-// seen until the front has passed it: `cut` says whose front. at: middle of the vehicle and the way it points; shape: its tip, how fast the edge falls back to the sides, how high the snow stays behind it, and 1 for a blade set at a slant (back on the right, forward on the left)
-const CUT = {works: 1, pickup: 2, red: 3, green: 4}, cutters = [[.71, 1.117, 0, 0], [.62, .2, 0, 1], [.6, 0, DRIFT.low, 0], [.6, 0, DRIFT.low, 0]].map(q => ({at: new THREE.Vector4(0, 0, 1, 0), shape: new THREE.Vector4(...q)}));
-const cutSnow = s => { s.uniforms.cutAt = {value: cutters.map(c => c.at)}; s.uniforms.cutShape = {value: cutters.map(c => c.shape)};
-  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float cut; uniform vec4 cutAt[4]; uniform vec4 cutShape[4]; varying vec3 vEdge;')
+// what is seen of it follows the fronts themselves. `left` says for every corner of the mesh how much a plough has left there, from less than nothing along its path to all (1 and more) a little aside from it, and `run` the
+// same for a passenger train. Pieces that a front is going through (`cut` says whose) are drawn twice: as they were ahead of it, and as they will be (`after`) behind it.
+// at: middle of the vehicle and the way it points; shape: its tip, how fast the edge falls back to the sides, and 1 for a blade set at a slant (back on the right, forward on the left); aside: how far from its path all is gone, and from where all is left
+const CUT = {works: 1, pickup: 2, red: 3, green: 4}, GONE = -1, cutters = [[.71, 1.117, 0], [.62, .2, 1], [.5, 0, 0], [.5, 0, 0]].map((q, i) => ({at: new THREE.Vector4(0, 0, 1, 0), shape: new THREE.Vector3(...q), aside: i === 1 ? [.38, .6] : [.46, .7], was: null}));
+const cutSnow = kind => s => { const behind = kind !== 'ahead'; s.uniforms.cutAt = {value: cutters.map(c => c.at)}; s.uniforms.cutShape = {value: cutters.map(c => c.shape)};
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float cut, after, left, leftAfter; varying float vLeft; uniform vec4 cutAt[4]; uniform vec3 cutShape[4]; varying vec4 vEdge;')
     .replace('#include <begin_vertex>', `#include <begin_vertex>
-vEdge = vec3(1., 0., 0.); if (cut > .5) { int c = int(cut + .5) - 1; vec2 d = transformed.xz - cutAt[c].xy, h = cutAt[c].zw; float u = dot(d, h) - cutShape[c].x;
-if (cutShape[c].z > 0.) transformed.y *= mix(cutShape[c].z, 1., smoothstep(-.05, .2, u)); else vEdge = vec3(u, (d.y * h.x - d.x * h.y) * cutShape[c].y, cutShape[c].w); }`);
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vEdge;').replace('void main() {', 'void main() {\nif (vEdge.x + (vEdge.z > .5 ? vEdge.y : abs(vEdge.y)) < 0.) discard;'); };
-const bankM = off => Object.assign(new THREE.MeshStandardMaterial({color: new THREE.Color(...SNOW.color), roughness: 1, flatShading: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -off, polygonOffsetUnits: -4 * off}), {onBeforeCompile: cutSnow, customProgramCacheKey: () => 'snow bank'});
+vLeft = ${{ahead: 'left', under: 'leftAfter', banks: '1.'}[kind]}; vEdge = vec4(1., 0., 0., 0.); if (cut > .5) { int c = int(cut + .5) - 1; vec2 d = transformed.xz - cutAt[c].xy, h = cutAt[c].zw;
+vEdge = vec4(dot(d, h) - cutShape[c].x, d.y * h.x - d.x * h.y, cutShape[c].y, cutShape[c].z); ${{ahead: '} else if (cut < -.5) transformed *= 0.;', under: 'transformed.y = after; } else transformed *= 0.;', banks: '} else if (cut < -.5) transformed *= 0.; else vEdge.x = -1.;'}[kind]}`);
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vEdge; varying float vLeft;')
+    .replace('void main() {', `void main() {\nif (vLeft < 0. || vEdge.x + clamp(vEdge.w > .5 ? vEdge.y : abs(vEdge.y), -.8, .8) * vEdge.z ${behind ? '>' : '<'} 0.) discard;`); };
+const bankM = (off, kind = 'ahead') => Object.assign(new THREE.MeshStandardMaterial({color: new THREE.Color(...SNOW.color), roughness: 1, flatShading: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -off, polygonOffsetUnits: -4 * off}), {onBeforeCompile: cutSnow(kind), customProgramCacheKey: () => 'snow ' + kind});
 const snowBank = new THREE.Mesh(new THREE.BufferGeometry(), [bankM(1), bankM(5)]);   // on track, and on roads, which are themselves drawn a little forward (layerMat): without this they show through from far off. On track that much would hide the rails where the snow is run over
 snowBank.receiveShadow = true; snowBank.frustumCulled = false; winterThings.add(snowBank);
+const snowUnder = new THREE.Mesh(snowBank.geometry, bankM(1, 'under')); snowUnder.receiveShadow = true; snowUnder.frustumCulled = false; snowUnder.visible = false; winterThings.add(snowUnder);   // what a passenger train leaves of the pieces it is going over, behind its front
 { const pos = [], idx = [], bump = (x, z) => .014 * Math.sin(x * 3.1 + z * 1.7) + .01 * Math.sin(z * 4.3 - x * 2.3), key = (x, z) => Math.floor(x) + ',' + Math.floor(z);
-  // a strip along a curve: each piece has a flat top and a slope to either side
-  const strip = (curve, len, half, foot, top, kind, keep = () => true) => { const n = Math.ceil(len / DRIFT.step), w = new THREE.Vector3(), row = i => { const p = curve.getPointAt(i / n), t = curve.getTangentAt(i / n), q = Math.hypot(t.x, t.z), sx = -t.z / q, sz = t.x / q;
-      return [[-foot, .004], [-half, top], [half, top], [foot, .004]].map(([o, y]) => { const x = p.x + sx * o, z = p.z + sz * o; return [x, y > .01 ? y + bump(x, z) * top / .195 : y, z]; }); };
-    let last = null; for (let i = 0, a = row(0); i < n; i++) { const b = row(i + 1), v = pos.length / 3; w.copy(curve.getPointAt((i + .5) / n)); const from = a; a = b; if (!keep(w)) { last = null; continue; }
-      for (const q of [...from, ...b]) pos.push(...q); for (let k = 0; k < 3; k++) idx.push(v + k, v + k + 4, v + k + 1, v + k + 1, v + k + 4, v + k + 5);
-      const o = add(w.x, w.z, v, 8, kind); if (last) { last.next = o; o.prev = last; } last = o; } };
+  // a strip along a curve: each piece has a flat top and a slope to either side. aside: its corners from left to right
+  const strip = (curve, len, aside, top, kind, keep = () => true) => { const n = Math.ceil(len / DRIFT.step), m = aside.length, mid = i => curve.getPointAt((i + .5) / n), kept = Array.from({length: n}, (_, i) => keep(mid(i)));
+    const row = (i, flat) => { const p = curve.getPointAt(i / n), t = curve.getTangentAt(i / n), q = Math.hypot(t.x, t.z); return aside.map((o, k) => { const x = p.x - t.z / q * o, z = p.z + t.x / q * o; return [x, flat || !k || k === m - 1 ? .004 : top + bump(x, z) * top / .195, z]; }); };
+    for (let i = 0; i < n; i++) { if (!kept[i]) continue; const v = pos.length / 3, w = mid(i), t = curve.getTangentAt((i + .5) / n), q = Math.hypot(t.x, t.z);
+      for (const c of [...row(i, kind === 'depot' && i && !kept[i - 1]), ...row(i + .5), ...row(i + 1, kind === 'depot' && i < n - 1 && !kept[i + 1])]) pos.push(...c);   // at the shed's roof it slopes down to the ground
+      for (const b of [v, v + m]) for (let k = 0; k < m - 1; k++) { const q = b + k; idx.push(q, q + m, q + 1, q + 1, q + m, q + m + 1); }
+      const o = Object.assign(add(w.x, w.z, v, 3 * m, kind), {tx: t.x / q, tz: t.z / q, aside, top}), ends = [i, i + 1].map(j => curve.getPointAt(j / n)); o.ends = ends.map(p => [p.x, p.z]);
+      o.rows = [0, .5, 1].map(f => { const p = curve.getPointAt((i + f) / n), t = curve.getTangentAt((i + f) / n), q = Math.hypot(t.x, t.z); return [p.x, p.z, t.x / q, t.z / q]; }); } };
   const add = (x, z, v, n, kind) => { const o = {x, z, v, n, kind, there: false}, k = key(x, z); lying.pieces.push(o); if (!lying.grid.has(k)) lying.grid.set(k, []); lying.grid.get(k).push(o); return o; };
   const roof = p => Math.abs(p.x - D.shed.x) < D.shed.w / 2 && Math.abs(p.z - D.shed.z) < D.shed.d / 2;
-  drawList.forEach((seg, i) => strip(seg.curve, seg.len, .42, .62, .195, i < drawList.length - D.roads - 2 ? 'line' : 'depot', p => !roof(p)));   // the depot's lead, its roads and the way out come last in the list; no snow falls under the shed's roof
+  drawList.forEach((seg, i) => strip(seg.curve, seg.len, [-.62, -.42, -.21, 0, .21, .42, .62], .195, i < drawList.length - D.roads - 2 ? 'line' : 'depot', p => !roof(p)));   // the depot's lead, its roads and the way out come last in the list; no snow falls under the shed's roof
   for (const b of bins) { let best = null, bd = .5; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const o of lying.grid.get(key(b.x + i, b.z + j)) || []) { const d = Math.hypot(o.x - b.x, o.z - b.z); if (d < bd) { bd = d; best = o; } } lying.on[b.k] = best; }
   const onTrack = idx.length;
-  for (const r of Object.values(ROADS)) strip(r.curve, r.L, .34, .46, .05, 'road', p => trackDist(p.x, p.z) > .5);
+  for (const r of Object.values(ROADS)) strip(r.curve, r.L, [-.46, -.34, -.11, .11, .34, .46], .05, 'road', p => trackDist(p.x, p.z) > .5);
   // open ground, where the pickup parks or turns: small squares, let into the snow around them
   const corners = new Map(), field = (at, w, d, to) => { for (let i = 0; i < Math.round(w / .2); i++) for (let j = 0; j < Math.round(d / .2); j++) { const m = to(i * .2 + .1, j * .2 + .1); if (trackDist(m.x, m.z) < .6) continue;
       const v = pos.length / 3, four = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b]) => { const p = to((i + a) * .2, (j + b) * .2), k = at + (i + a) + ',' + (j + b), c = corners.get(k) || {y: .05 + bump(p.x, p.z) * .05 / .195, round: []}; corners.set(k, c); pos.push(p.x, .004, p.z); return c; });
-      idx.push(v, v + 1, v + 2, v + 1, v + 3, v + 2); const o = add(m.x, m.z, v, 4, 'yard'); o.at = at; o.four = four; four.forEach(c => c.round.push(o)); } }, plot = (x, z) => (a, b) => new THREE.Vector3(x + a, 0, z + b);
+      idx.push(v, v + 1, v + 2, v + 1, v + 3, v + 2); const o = add(m.x, m.z, v, 4, 'yard'); o.at = at; o.four = four; o.top = .05; four.forEach(c => c.round.push(o)); } }, plot = (x, z) => (a, b) => new THREE.Vector3(x + a, 0, z + b);
   for (const at of ['hall', 'store', 'pods']) field(at, 2.2, 1.8, (a, b) => PADS[at].w(a - .1, b - .9));
   field('hill', 2, 1.6, plot(-7.1, 2.1)); field('homes', 3.2, 2, plot(31.4, 5.8)); field('cabin', 1.8, 1.6, plot(-13.95, -26.95));
-  const geo = snowBank.geometry; geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('cut', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3), 1)); geo.setIndex(idx); geo.addGroup(0, onTrack, 0); geo.addGroup(onTrack, idx.length - onTrack, 1); lying.full = Float32Array.from(pos); lying.near = (x, z) => { const out = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) out.push(...(lying.grid.get(key(x + i, z + j)) || [])); return out; };
+  for (const o of lying.pieces) o.four?.forEach((c, k) => { if (c.round.length === 4) pos[(o.v + k) * 3 + 1] = c.y; });   // down to the ground round the outside
+  const geo = snowBank.geometry; geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); for (const k of ['cut', 'after', 'left', 'leftAfter']) geo.setAttribute(k, new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3), 1)); geo.setIndex(idx); geo.addGroup(0, onTrack, 0); geo.addGroup(onTrack, idx.length - onTrack, 1); lying.full = Float32Array.from(pos); lying.leftAt = new Float32Array(pos.length / 3); lying.runAt = new Float32Array(pos.length / 3);
+  lying.near = (x, z, far = 1) => { const out = []; for (let i = -far; i <= far; i++) for (let j = -far; j <= far; j++) out.push(...(lying.grid.get(key(x + i, z + j)) || [])); return out; };
 }
-// a piece slopes down to the one before or after it where that is lower, or gone
-const snowTall = o => !o ? 0 : o.cut ? o.tall : !o.there ? 0 : o.low ? DRIFT.low : 1;
-function trimSnow(o) {
-  const a = snowBank.geometry.attributes.position.array; if (o.four) { o.four.forEach((c, k) => a[(o.v + k) * 3 + 1] = c.round.length === 4 && c.round.every(snowTall) ? c.y : .004); return; }
-  const own = snowTall(o); [o.prev, o.next].forEach((q, e) => { const h = q ? Math.min(own, snowTall(q)) : own; for (let k = e * 4; k < e * 4 + 4; k++) { const i = (o.v + k) * 3 + 1; a[i] = Math.max(.004, lying.full[i] * h); } });
+const NONE = -2, ALL = 4, ramp = ([a, b], d) => Math.max(NONE, Math.min(ALL, (d - a) / (b - a)));   // it goes on past nothing and past all, so that the edge that is seen (where it is 0) runs straight across the mesh
+const fromLine = (x, z, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, q = dx * dx + dz * dz, k = q ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / q)) : 0; return Math.hypot(x - ax - dx * k, z - az - dz * k); };
+const snowHigh = i => lying.full[i * 3 + 1] * Math.max(0, Math.min(1, lying.leftAt[i], DRIFT.low + (1 - DRIFT.low) * Math.max(0, lying.runAt[i])));
+// something goes along this line: lower the snow beside it. Gives back whether anything changed
+function lowerSnow(o, run, aside, ax, az, bx, bz) { const to = run ? lying.runAt : lying.leftAt; let some = false;
+  for (let i = o.v; i < o.v + o.n; i++) { if (lying.leftAt[i] === NONE) continue; const k = ramp(aside, fromLine(lying.full[i * 3], lying.full[i * 3 + 2], ax, az, bx, bz)); if (k < to[i]) { to[i] = k; some = true; } } return some; }
+// what the ploughs have put aside: a low, uneven ridge along each side of what they have cleared. It is there only to be seen
+const BANK = {line: [[.47, 0], [.6, .15], [.73, .17], [1, 0]], road: [[.37, 0], [.45, .07], [.53, .08], [.7, 0]], out: 4, grows: 3};   // from the inside out: how far from the middle, how high. grows: how much of its height in a second
+const banks = new THREE.Mesh(new THREE.BufferGeometry(), bankM(1, 'banks')); banks.receiveShadow = true; banks.frustumCulled = false; winterThings.add(banks); banks.visible = false;
+{ const pos = [], idx = [], joins = new Map(), spot = ([x, z]) => Math.round(x * 20) + ',' + Math.round(z * 20), clear = (d, a, b) => Math.max(0, Math.min(1, (d - a) / (b - a)));
+  const noise = (x, z) => .5 + .5 * Math.sin(x * 5.3 + 2 * Math.sin(z * 2.9)) * Math.sin(z * 4.7 + 2 * Math.sin(x * 3.7)), roadAt = new Map();
+  for (const o of lying.pieces) if (o.ends) o.ends.forEach(e => { const k = spot(e); if (!joins.has(k)) joins.set(k, []); joins.get(k).push(o); });
+  const cell = (x, z) => Math.floor(x) + ',' + Math.floor(z); for (const p of [...roadPts, ...laterRoadPts]) { const k = cell(p.x, p.z); if (!roadAt.has(k)) roadAt.set(k, []); roadAt.get(k).push(p); }
+  const roadDist = (x, z) => { let d = 1; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const p of roadAt.get(cell(x + i, z + j)) || []) d = Math.min(d, Math.hypot(p.x - x, p.z - z)); return d; };
+  const room = (x, z, road) => { if (!onTable(x, z, .1)) return 0; let k = clear(trackDist(x, z), .44, road ? .8 : .58);
+    for (const o of k ? lying.near(x, z) : []) if (o.kind === 'yard') k = Math.min(k, clear(Math.hypot(o.x - x, o.z - z), .2, .8));
+    return k && Math.min(k, road ? clear(roadDist(x, z), .36, .44) : clear(roadDist(x, z), .46, .75)); };
+  for (const o of lying.pieces) { if (!o.rows) continue; const road = o.kind === 'road', shape = BANK[road ? 'road' : 'line']; o.bank = pos.length / 3; o.high = [0, 0]; o.next = o.ends.map(e => joins.get(spot(e)).filter(q => q !== o));
+    for (const [x, z, tx, tz] of o.rows) for (const side of [-1, 1]) { const at = w => [x - tz * w * side, z + tx * w * side], tall = shape.map(([w, h]) => h && room(...at(w), road) * h), some = tall.some(h => h) && onTable(...at(shape[3][0]), .02);
+      shape.forEach(([w, h], k) => { const q = noise(...at(w)), [X, Z] = at(some ? w + (k === 3 ? (q - .5) * .12 : 0) : shape[0][0]); pos.push(X, some ? tall[k] * (.65 + .55 * q) : 0, Z); }); }
+    for (let r = 0; r < 2; r++) for (let s = 0; s < 2; s++) for (let k = 0; k < 3; k++) { const v = o.bank + r * 8 + s * 4 + k; idx.push(v, v + 8, v + 1, v + 1, v + 8, v + 9); } }
+  const g = banks.geometry; g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('cut', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3).fill(GONE), 1)); g.setIndex(idx); lying.ridge = Float32Array.from(pos); }
+// a bank gets lower over the last BANK.out pieces before snow that is still there, and grows when that is cleared
+const along = (o, e, n) => { let best = 0; if (n) for (const q of o.next[e]) if (!q.there) best = Math.max(best, 1 + along(q, q.next[0].includes(o) ? 1 : 0, n - 1)); return best; }, rising = new Set();
+function bankTo(o, dt) { let still = true; const at = banks.geometry.attributes.position, k = [0, 1].map(e => { const to = Math.min(along(o, e, BANK.out), 1 + along(o, 1 - e, BANK.out - 1)) / BANK.out, v = o.high[e] + Math.min(dt * BANK.grows, to - o.high[e]); if (v < to) still = false; return o.high[e] = v; });
+  for (let i = 0; i < 24; i++) { const j = (o.bank + i) * 3 + 1; at.array[j] = lying.ridge[j] * (i < 8 ? k[0] : i < 16 ? (k[0] + k[1]) / 2 : k[1]); } at.needsUpdate = true; return still; }
+function showBank(o) { if (!o.next) return; const cut = banks.geometry.attributes.cut, by = o.there || !lying.fell ? GONE : o.cut === CUT.works || o.cut === CUT.pickup ? o.cut : 0; cut.array.fill(by, o.bank, o.bank + 24); cut.needsUpdate = true; if (by !== GONE) rising.add(o); }
+function setCut(o, by) { const at = snowBank.geometry.attributes.cut; if (by > 0) lying.cuts.add(o); else lying.cuts.delete(o); o.cut = by; at.array.fill(by, o.v, o.v + o.n); at.needsUpdate = true; showBank(o); }
+// the piece as it is now, with nobody going through it
+function settle(o) { const at = snowBank.geometry.attributes.position; let most = 0; for (let i = o.v; i < o.v + o.n; i++) most = Math.max(most, at.array[i * 3 + 1] = snowHigh(i)); at.needsUpdate = true; const was = snowBank.geometry.attributes.left; was.array.set(lying.leftAt.subarray(o.v, o.v + o.n), o.v); was.needsUpdate = true; setCut(o, most > .005 ? 0 : GONE); }
+// put down the pieces for which `there` says so, and take up the rest. Only the pieces are kept with a layout, so how it lies beside what is gone is worked out from those
+function laySnow(there, low = () => false, fell = true) {
+  lying.fell = banks.visible = fell;
+  lying.left = lying.main = lying.rails = 0; for (const c of cutters) c.was = null;
+  lying.pieces.forEach((o, i) => { o.there = !!there(o, i); o.low = o.there && !!low(o, i); if (!o.there) return; lying.left++; if (o.kind === 'line') lying.main++; if (o.kind === 'line' || o.kind === 'depot') lying.rails++; });
+  lying.leftAt.fill(lying.left ? ALL : NONE); lying.runAt.fill(ALL);
+  if (lying.left) for (const o of lying.pieces) { if (o.there && !o.low) continue; if (o.four) { takeTile(o); continue; } const h = DRIFT.step / 2, [dx, dz] = [o.tx * h, o.tz * h];
+    for (const q of lying.near(o.x, o.z, 2)) lowerSnow(q, o.low, cutters[o.kind === 'road' ? 1 : 0].aside, o.x - dx, o.z - dz, o.x + dx, o.z + dz); }
+  rising.clear(); for (const o of lying.pieces) if (o.next) o.high.fill(0); lying.pieces.forEach(settle); for (const o of rising) bankTo(o, 9); rising.clear(); snowBank.visible = lying.left > 0;
 }
-// put down the pieces for which `there` says so, and take up the rest
-function laySnow(there, low = () => false) {
-  const at = snowBank.geometry.attributes.position; at.array.fill(0); lying.cuts.clear(); snowBank.geometry.attributes.cut.array.fill(0); snowBank.geometry.attributes.cut.needsUpdate = true; lying.left = lying.main = lying.rails = 0;
-  lying.pieces.forEach((o, i) => { o.cut = 0; o.there = !!there(o, i); o.low = o.there && !!low(o, i); if (!o.there) return; at.array.set(lying.full.subarray(o.v * 3, (o.v + o.n) * 3), o.v * 3); lying.left++; if (o.kind === 'line') lying.main++; if (o.kind === 'line' || o.kind === 'depot') lying.rails++; });
-  for (const o of lying.pieces) if (o.there) trimSnow(o);
-  at.needsUpdate = true; snowBank.visible = lying.left > 0;
-}
-function plough(x, z, reach, who) { for (const o of lying.near(x, z)) if (o.there && Math.hypot(o.x - x, o.z - z) < reach) who && !who.service ? pressPiece(o, who.name === 'Green' ? CUT.green : CUT.red) : clearPiece(o, who ? CUT.works : CUT.pickup); }
-function pressPiece(o, by) {   // a passenger train has no plough: it pushes the top off, down to the rails, and leaves the rest to the works train
-  if (o.low) return; setCut(o, by); o.low = true; lying.astray++;
-}
-function setCut(o, by) { const at = snowBank.geometry.attributes.cut; if (by) { o.tall = snowTall(o); lying.cuts.add(o); } else lying.cuts.delete(o); o.cut = by; at.array.fill(by, o.v, o.v + o.n); at.needsUpdate = true; }
-// the piece as it is once the front has gone past: away, or low
-function wipeSnow(o) {
-  if (o.cut) setCut(o, 0); const at = snowBank.geometry.attributes.position; if (o.there) trimSnow(o); else at.array.fill(0, o.v * 3, (o.v + o.n) * 3);
-  for (const q of o.four ? o.four.flatMap(c => c.round) : [o.prev, o.next]) if (q?.there && !q.cut) trimSnow(q); at.needsUpdate = true;
-}
+function takeTile(o) { const near = new Set(); for (const c of o.four) for (const q of c.round) { lying.leftAt[q.v + q.four.indexOf(c)] = NONE; near.add(q); } return near; }   // a square in a yard, and with it the corners of those beside it
+function plough(x, z, reach, who) { for (const o of lying.near(x, z)) if (o.there && Math.hypot(o.x - x, o.z - z) < reach) who && !who.service ? pressPiece(o) : clearPiece(o); }
+function pressPiece(o) { if (!o.low) { o.low = true; lying.astray++; } }   // a passenger train has no plough: it pushes the top off, down to the rails, and leaves the rest to the works train
 // how fast a passenger train may go at this place on its track, as a share of its speed: what lies under its nose, and a little way ahead
 const snowPace = (seg, s) => { if (!lying.rails) return 1; let w = 1; for (const a of [0, 1]) { const o = lying.on[binOf(seg, s + a)]; if (o?.there) w = Math.min(w, o.low ? DRIFT.packed : DRIFT.deep); } return w; };
-function clearPiece(o, by) {
-  if (by) setCut(o, by); o.there = false; lying.left--; if (o.kind === 'line') lying.main--; if (o.kind === 'line' || o.kind === 'depot') lying.rails--; if (!by) wipeSnow(o);
-}
-// the snow in front of a blade, heaped up along it and cut off behind: the edge that shows where the plough goes through. runs: [how fast the edge falls back, its points:
-// [how far to the right, how high the heap, how high the snow lies there]]
-const heapM = new THREE.MeshStandardMaterial({color: new THREE.Color(...SNOW.color), roughness: 1, flatShading: true, side: THREE.DoubleSide});
-function heapOn(tip, thick, runs) { const pos = [], idx = [];
-  for (const [back, along] of runs) along.forEach(([w, h, lies], i) => { const v = pos.length / 3, n = Math.hypot(1, back), t = thick * Math.min(1, h / .1), mid = runs.length > 1 && !w;
-    for (const [out, y] of [[0, .005], [.06, h * .7], [.2, h], [.5, h * .9], [1, lies]]) pos.push(tip - w * back + out * t / n, y, w + (mid ? 0 : back / n * out * t));
-    if (i) for (let k = 0; k < 4; k++) idx.push(v - 5 + k, v + k, v - 4 + k, v - 4 + k, v + k, v + k + 1); });
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); const m = new THREE.Mesh(g, heapM); m.receiveShadow = true; m.visible = false; m.scale.y = 0; winterThings.add(m); return m; }
-const trackHeap = [[0, .27, .19], [.14, .29, .19], [.28, .28, .19], [.42, .25, .19], [.52, .14, .1], [.62, .01, .004]], [TIP, BACK] = cutters[0].shape.toArray();
-const heaps = [heapOn(TIP, .24, [[BACK, trackHeap], [-BACK, trackHeap.map(([w, ...q]) => [-w, ...q])]]), heapOn(cutters[1].shape.x, .16, [[cutters[1].shape.y, [[-.46, .01, .004], [-.36, .07, .05], [-.1, .1, .05], [.15, .12, .05], [.36, .13, .05], [.46, .09, .01], [.54, .01, .004]]]])];
+function clearPiece(o) { o.there = false; lying.left--; if (o.kind === 'line') lying.main--; if (o.kind === 'line' || o.kind === 'depot') lying.rails--;
+  if (o.cut) showBank(o); if (o.next) { let ring = [o]; for (let i = 0; i < BANK.out; i++) for (const q of ring = ring.flatMap(q => q.next.flat())) if (!q.there) rising.add(q); } }
+// how high the snow lies at a place ahead of whoever goes through it; on track, or on the roads
+function snowAt(x, z, road) { const a = snowBank.geometry.attributes.position.array; let best = 0;
+  for (const o of lying.near(x, z)) { if (o.cut === GONE || (o.kind === 'road' || o.kind === 'yard') !== road) continue; const dx = x - o.x, dz = z - o.z, y = k => a[(o.v + k) * 3 + 1];
+    if (o.four) { if (Math.hypot(dx, dz) < .14) best = Math.max(best, (y(0) + y(1) + y(2) + y(3)) / 4); continue; }
+    const on = dx * o.tx + dz * o.tz, off = dz * o.tx - dx * o.tz, m = o.aside.length; if (Math.abs(on) > DRIFT.step / 2 + .01 || Math.abs(off) >= o.aside[m - 1]) continue;
+    const k = Math.max(0, Math.min(1, on / DRIFT.step + .5)), i = o.aside.findIndex(q => q > off) - 1, f = (off - o.aside[i]) / (o.aside[i + 1] - o.aside[i]);
+    best = Math.max(best, (y(i) * (1 - f) + y(i + 1) * f) * (1 - k) + (y(2 * m + i) * (1 - f) + y(2 * m + i + 1) * f) * k); }
+  return best; }
+// the snow in front of a blade or a train: the face where it is cut, and the heap that is pushed along. The heap begins with nothing and grows with the snow it meets, point by point,
+// so none is there before the front is in the snow. runs: [how fast the edge falls back, its points: [how far to the right, how high the heap gets]]
+const heapM = new THREE.MeshStandardMaterial({color: new THREE.Color(...SNOW.color), roughness: 1, flatShading: true, side: THREE.DoubleSide}), HEAP = {grows: 1.5, drops: .4};   // how far it goes until the heap is full, and until it has dropped off where there is no more snow
+function heapOn(tip, thick, runs, road = false) { const spots = [], idx = [];
+  for (const [back, along] of runs) along.forEach(([w, h], i) => { const n = Math.hypot(1, back), mid = runs.length > 1 && !w; spots.push({x: tip - w * back, w, h, nx: 1 / n, nw: mid ? 0 : back / n, full: 0});
+    if (i) for (let v = (spots.length - 1) * 5, k = 0; k < 4; k++) idx.push(v - 5 + k, v + k, v - 4 + k, v - 4 + k, v + k, v + k + 1); });
+  const pos = new Float32Array(spots.length * 15), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx); const m = new THREE.Mesh(g, heapM); m.receiveShadow = true; m.frustumCulled = false; m.visible = false; winterThings.add(m);
+  let px = 0, pz = 0;
+  m.userData.step = (on, busy) => { const P = on.position, c = Math.cos(on.rotation.y), s = -Math.sin(on.rotation.y), went = Math.hypot(P.x - px, P.z - pz); px = P.x; pz = P.z; if (went > 1) spots.forEach(q => q.full = 0);
+    if (!busy && !m.visible) return; let any = false; m.position.copy(P); m.rotation.copy(on.rotation);
+    spots.forEach((q, i) => { const ax = q.x + .03 * q.nx, aw = q.w * .97 + .03 * q.nw, low = busy ? snowAt(P.x + c * ax - s * aw, P.z + s * ax + c * aw, road) : 0;
+      q.full = Math.max(0, Math.min(1, q.full + (low > .01 ? went / HEAP.grows : -went / HEAP.drops))); const y = Math.max(low, low + (q.h - low) * q.full), t = .012 + thick * Math.min(1, q.h / .1) * q.full; if (y > .006) any = true;
+      [[0, .003], [.06, y * .7], [.2, y], [.5, low + (y - low) * .8], [1, low]].forEach(([out, h], k) => { const j = (i * 5 + k) * 3; pos[j] = q.x + out * t * q.nx; pos[j + 1] = h; pos[j + 2] = q.w + out * t * q.nw; }); });
+    m.visible = any; g.attributes.position.needsUpdate = true; };
+  return m; }
+const trackHeap = [[0, .27], [.14, .29], [.28, .28], [.42, .25], [.52, .14], [.62, .01]], [TIP, BACK] = cutters[0].shape.toArray();
+const heaps = [heapOn(TIP, .24, [[BACK, trackHeap], [-BACK, trackHeap.map(([w, ...q]) => [-w, ...q])]]), heapOn(cutters[1].shape.x, .16, [[cutters[1].shape.y, [[-.46, .01], [-.36, .07], [-.1, .1], [.15, .12], [.36, .13], [.46, .09], [.54, .01]]]], true)];
 // the pickup's own plough for the winter: one slanted blade across the front, let down where there is snow and carried higher and close to the bumper, where there isn't
 const blade = (() => { const g = new THREE.Group(), turn = new THREE.Group(), steelM = mat(0x8d949c, {metalness: .5, roughness: .45}), orangeM = mat(0xe8762a), put = (into, m, x, y, z, rz = 0) => { m.position.set(x, y, z); m.rotation.z = rz; into.add(m); };
   turn.position.x = .585; turn.rotation.y = -Math.atan(cutters[1].shape.y); g.add(turn); put(turn, box(.025, .1, .62, orangeM), .004, .07, 0, .22); put(turn, box(.025, .07, .62, orangeM), .004, .145, 0, -.3); put(turn, box(.03, .03, .62, steelM), .018, .018, 0);
   [-.22, 0, .22].forEach(z => put(turn, box(.03, .13, .025, steelM), -.02, .09, z)); [-.12, .12].forEach(z => put(g, box(.2, .03, .03, steelM), .49, .1, z));
   g.userData = {up: 1, carry: () => { const k = g.userData.up; g.position.y = .1 * k; turn.position.x = .585 - .05 * k; turn.rotation.y = -.2 - .05 * k; }}; g.userData.carry(); g.visible = false; truck.g.add(g); return g; })();
-const cutting = [false, false];
+heaps.push(...[2, 3].map(i => heapOn(cutters[i].shape.x, .11, [[0, [[-.62, .01], [-.5, .15], [-.38, .21], [-.12, .23], [.14, .22], [.4, .21], [.5, .14], [.62, .01]]]])));   // no plough: just what the front pushes along
+const cutting = [false, false, false, false], fronts = [trains.find(t => t.service).cars[0], truck.g, ...['Red', 'Green'].map(n => trains.find(t => t.name === n).cars[0])];
 function stepCuts(dt) {   // what is seen of the clearing; nothing on the layout goes by it
   for (const t of trains) { const c = cutters[t.service ? 0 : t.name === 'Green' ? 3 : 2].at, g = t.cars[0]; c.set(g.position.x, g.position.z, Math.cos(g.rotation.y), -Math.sin(g.rotation.y)); }
   const c = cutters[1], g = truck.g, hx = Math.cos(g.rotation.y), hz = -Math.sin(g.rotation.y), on = (g.position.x - c.at.x) * hx + (g.position.z - c.at.y) * hz, way = Math.abs(on) < 1e-5 ? Math.sign(c.at.z * hx + c.at.w * hz) || 1 : Math.sign(on);
-  c.at.set(g.position.x, g.position.z, hx * way, hz * way); if (way > 0) c.shape.set(.62, .2, 0, 1); else c.shape.set(.44, 0, 0, 0);   // it backs out of places, and then clears with its tail
-  cutting[0] = cutting[1] = false;
-  for (const o of lying.cuts) { const {at, shape} = cutters[o.cut - 1], u = (o.x - at.x) * at.z + (o.z - at.y) * at.w - shape.x; if (o.cut < 3 && u > -.15 && u < .35) cutting[o.cut - 1] = true; if (u < -.7 * shape.y - .2) wipeSnow(o); }
+  c.at.set(g.position.x, g.position.z, hx * way, hz * way); if (way > 0) c.shape.set(.62, .2, 1); else c.shape.set(.44, 0, 0);   // it backs out of places, and then clears with its tail
+  cutting.fill(false);
+  cutters.forEach((c, i) => { const x = c.at.x + c.at.z * c.shape.x, z = c.at.y + c.at.w * c.shape.x, w = c.was; c.was = [x, z]; if (!w || Math.hypot(x - w[0], z - w[1]) > 1 || x === w[0] && z === w[1]) return;
+    for (const o of lying.near(x, z, 2)) if (o.cut !== GONE && Math.hypot(o.x - x, o.z - z) < 1.6 && lowerSnow(o, i > 1, c.aside, ...w, x, z)) { if (o.cut !== i + 1) setCut(o, i + 1); const {after, leftAfter} = snowBank.geometry.attributes; for (let k = o.v; k < o.v + o.n; k++) { after.array[k] = snowHigh(k); leftAfter.array[k] = lying.leftAt[k]; } after.needsUpdate = leftAfter.needsUpdate = true; } });
+  for (const o of lying.cuts) { const {at, shape} = cutters[o.cut - 1], u = (o.x - at.x) * at.z + (o.z - at.y) * at.w - shape.x; if (u > -.9 && u < .6) cutting[o.cut - 1] = true; if (u < -.8 * shape.y - .7) settle(o); }
   if (way < 0) cutting[1] = false; const ease = (v, to, by) => v + Math.max(-dt * by, Math.min(dt * by, to - v));
-  heaps.forEach((h, i) => { const on = i ? g : trains.find(t => t.service).cars[0]; h.scale.y = ease(h.scale.y, cutting[i] ? 1 : 0, 5); h.visible = h.scale.y > .02; h.position.copy(on.position); h.rotation.copy(on.rotation); });
+  heaps.forEach((h, i) => h.userData.step(fronts[i], cutting[i]));
+  snowUnder.visible = lying.cuts.size > 0;
+  for (const o of rising) if (banks.geometry.attributes.cut.array[o.bank] !== GONE && bankTo(o, dt)) rising.delete(o);
   blade.userData.up = ease(blade.userData.up, cutting[1] ? 0 : 1, 3); blade.userData.carry();
 }
 const snowbound = () => winterOn && lying.main > 0 && lying.waited < DRIFT.patience;
@@ -235,12 +281,13 @@ function freshSnow() {   // after begin has put everything back to the start
   truck.goRound();
 }
 function stepSnow(dt) {
-  snowBank.visible = lying.left + lying.cuts.size > 0;
   if (lying.left) {
     if (!state.park && lying.main) lying.waited += dt;
     for (const t of trains) { if (t.parked || !t.vel) continue; const a = t.cars[0].position, b = t.cars[1].position, d = Math.hypot(a.x - b.x, a.z - b.z) || 1; plough(a.x + (a.x - b.x) / d * CAR_LEN / 2, a.z + (a.z - b.z) / d * CAR_LEN / 2, DRIFT.reach, t); }
     { const p = truck.g.position, h = -truck.g.rotation.y, m = truck.moves[truck.mi]; for (const d of [-.42, 0, .42]) plough(p.x + Math.cos(h) * d, p.z + Math.sin(h) * d, DRIFT.road);
-      if (m?.k === 'park' && (lying.dig += dt) > DRIFT.shovel) { lying.dig = 0; let best = null, bd = 9; for (const o of lying.cuts) if (o.cut === CUT.pickup) { wipeSnow(o); break; } for (const o of lying.pieces) if (o.there && o.at === m.at) { const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < bd) { bd = d; best = o; } } if (best) clearPiece(best); } }
+      if (m?.k === 'park' && (lying.dig += dt) > DRIFT.shovel) { lying.dig = 0; let best = null, bd = 9, rest = null, rd = 9;   // rest: a square that counts as cleared, with some snow still to be seen on it
+        for (const o of lying.pieces) if (o.at === m.at && (o.there || o.cut !== GONE)) { const d = Math.hypot(o.x - p.x, o.z - p.z); if (o.there) { if (d < bd) { bd = d; best = o; } } else if (d < rd) { rd = d; rest = o; } }
+        if (best) clearPiece(best); for (const o of [best, rest]) if (o) takeTile(o).forEach(settle); } }
   }
   if (winterOn) stepCuts(dt);
   if (state.park) return;
@@ -249,10 +296,10 @@ function stepSnow(dt) {
   trains.filter(t => t.parked && t.parkMsg === DRIFT.wait && !waits(t)).sort((a, b) => (b.name === 'Green') - (a.name === 'Green')).forEach((t, k) => Object.assign(t, {parked: false, dwell: 1 + k * 5, status: 'stopped at Depot', parkMsg: ''}));   // one at a time, as after Park all
 }
 // kept with the layout: which pieces are still there and which of those were run over, four to a letter
-const keepSnow = () => { if (!lying.left) return undefined; const bits = f => { let t = ''; for (let i = 0; i < lying.pieces.length; i += 4) { let v = 0; for (let k = 0; k < 4; k++) if (lying.pieces[i + k]?.[f]) v |= 1 << k; t += v.toString(16); } return t; }; return {there: bits('there'), low: bits('low'), waited: lying.waited, dig: lying.dig}; };
+const keepSnow = () => { if (!lying.left) return lying.fell ? {ploughed: true} : undefined; const bits = f => { let t = ''; for (let i = 0; i < lying.pieces.length; i += 4) { let v = 0; for (let k = 0; k < 4; k++) if (lying.pieces[i + k]?.[f]) v |= 1 << k; t += v.toString(16); } return t; }; return {there: bits('there'), low: bits('low'), waited: lying.waited, dig: lying.dig}; };
 function bringSnow(o) {
   const on = winterOn && o && typeof o.there === 'string' && o.there.length === Math.ceil(lying.pieces.length / 4); lying.waited = on ? o.waited || 0 : 0; lying.dig = on ? o.dig || 0 : 0; lying.astray = 0;
-  const bit = t => (_, i) => on && parseInt(t?.[i >> 2] || 0, 16) >> (i & 3) & 1; laySnow(bit(o?.there), bit(o?.low));
+  const bit = t => (_, i) => on && parseInt(t?.[i >> 2] || 0, 16) >> (i & 3) & 1; laySnow(bit(o?.there), bit(o?.low), !!on || !!(winterOn && o?.ploughed));
 }
 
 // ---------- putting it on and taking it off ----------
@@ -262,7 +309,7 @@ function syncSeason() {
   for (const [m, how] of snowy) { if (winterOn) dress(m, how); else Object.assign(m, {onBeforeCompile: plain.before, customProgramCacheKey: plain.key}); m.needsUpdate = true; }
   for (const m of summerOnly) m.visible = !winterOn;
   for (const [m, c, r] of water) { m.color.setHex(winterOn ? 0x9fc3d6 : c); m.roughness = winterOn ? .3 : r; }
-  if (!winterOn) { setDusk(0); if (lying.left) laySnow(() => false); }
+  if (!winterOn) { setDusk(0); if (lying.fell) laySnow(() => false, undefined, false); }
   setLight();
 }
 function setLight() {
