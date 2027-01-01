@@ -4,7 +4,9 @@ Debug mode: disabled
 
 **Cycle estimate: 0.06**
 
-Status: planned 2027-01-01
+**Cycle retrospective: An estimate of 0.06 was about right. The launch spot and the climb took one pass; the view took three, measured by how far the sparks reach to the edges of the picture.**
+
+Status: built and checked 2027-01-01; awaiting merge
 
 ## Original request
 
@@ -31,5 +33,17 @@ Concepts touched: Seasons (changed). Storage changes: none.
 - Pictures through the show at 1000x625, 375x667 and 667x375, in Watch's evening and in the tour.
 - Measure that launch and bursts are inside the picture for the whole show at those sizes.
 - 64 winter minutes: trains as before. Summer unchanged.
+
+## Outcome and verification
+
+Planning commit: `cb19ae1`.
+
+All rockets rise from one spot on the open ground east of the lake and burst 11 to 16.5 units above it, up to 6.5 to the side. Watch's winter evening and the tour's last scene share one view (`seeShow`).
+
+- The launch spot and every spark stay inside the picture for the whole show: in the tour at 1000x625 and 375x667, in Watch's evening at 667x375 and 320x568.
+- 64 winter minutes and 64 summer minutes: trains and Watch's choices exactly as before.
+- Watch's evening keeps the whole layout in summer and with reduced motion.
+- The tour gives the town back after Stop and after its end, also when taken during a snow shower. One difference shows at once and is older than this change: Watch's box and the vehicle buttons are out of date while Watch follows a vehicle, and the tour's end puts them right.
+- Not checked: a real screen.
 
 *— Claude · 2027-01-01 UTC · Model: claude-opus-5-6*

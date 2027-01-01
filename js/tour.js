@@ -35,7 +35,7 @@ const SCENES = [
   {name: 'Deep snow', secs: 20, set() { setStage(); putTrain('Red', 'outer', 12); showSpot(1.4, -7.9, .8, .6, 8, 1.08, .3); }, along: 'Red'},
   {name: 'The cabin', secs: 15, set() { setStage(); showSpot(-11, -26.8, .72, .69, 8.8, 1.17, .8); }, drift: .985},
   {name: 'Nightfall', secs: 20, set() { setEvening('home'); showSpot(41, 1, .85, .53, portrait ? 36 : 25, 1.05, .6); }, drift: .99, dusk: 4},
-  {name: 'The fireworks', secs: 30, set() { setEvening('still'); setDusk(1); if (portrait) showSpot(20, -8, .94, .35, 78, 1.2, 4); else showSpot(18, -8, .15, .99, 50, 1.24, 4); }, drift: .995, show: true}];
+  {name: 'The fireworks', secs: 30, set() { setEvening('still'); setDusk(1); showTown(); seeShow(); }, drift: .995, show: true}];
 const scenes = () => SCENES.filter(s => !(s.show && calm.matches));
 const safely = act => { try { act(); } catch (e) { console.error(e); if (tour) endTour(); } };   // a scene that can't be played gives the visitor's hour back
 function playScene(i) { change('dissolve', () => { const s = scenes()[i]; Object.assign(tour, {scene: s, at: i, t: 0, next: 0, held: false, was: null}); s.set(); state.spot = TOUR; syncRide(); placeCamera(); }); }

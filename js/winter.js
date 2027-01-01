@@ -118,14 +118,16 @@ function setDusk(k) {
 }
 const stepDusk = dt => { const to = winterOn && evening() ? 1 : 0; if (dusk !== to) setDusk(to ? Math.min(1, dusk + dt / DUSK.fall) : Math.max(0, dusk - dt / DUSK.rise)); if (dusk) stepFlats(); };
 
-// ---------- fireworks: over the town for most of the minute it stands still. What is in the sky follows from the layout's clock alone, so they
+// ---------- fireworks: from one spot by the lake, for most of the minute the town stands still. What is in the sky follows from the layout's clock alone, so they
 // stop with Pause, and they take no choices from the trains. None for a visitor who has asked for less motion ----------
-const SHOW = {from: 1.5, to: 51, sparks: 110, life: 3.2, climb: .9, wide: 5.6, live: 8};   // from, to: seconds after everyone is in; climb: from the first light to the burst; live: the most in the air at once
+const SHOW = {at: [19, -32.3], high: [11, 16.5], aside: 6.5, from: 1.5, to: 51, sparks: 110, life: 3.2, climb: .9, wide: 5.6, live: 8};   // at: where they all go up, on open ground east of the lake; high: how high they burst; aside: how far from straight up; from, to: seconds after everyone is in; climb: from the first light to the burst; live: the most in the air at once
+// where to look from: over the dark town to the lake, with room above it. Further off in an upright window
+const seeShow = () => spotView('', ...(portrait ? [20, -20, .25, .97, 70, 1.27, 8] : [15, -18, .15, .99, 46, 1.27, 8])).set();
 const stepFireworks = (() => {
   let q = 7; const pick = () => (q = q * 16807 % 2147483647) / 2147483647, dot = new THREE.Color(), {sparks: N} = SHOW;   // a sequence of their own
   const plan = []; let at = SHOW.from, last = -1;
   while (at < SHOW.to) { let i; do i = Math.floor(pick() * PARTY.length); while (i === last); last = i;
-    plan.push({at, x: -4 + pick() * 42, y: 11 + pick() * 5, z: -26 + pick() * 20, wide: SHOW.wide * (.75 + .4 * pick()), color: PARTY[i], turn: pick() * 6});
+    plan.push({at, x: SHOW.at[0] + (pick() * 2 - 1) * SHOW.aside, y: SHOW.high[0] + pick() * (SHOW.high[1] - SHOW.high[0]), z: SHOW.at[1] + (pick() * 2 - 1) * SHOW.aside * .6, wide: SHOW.wide * (.75 + .4 * pick()), color: PARTY[i], turn: pick() * 6});
     at += at < 40 ? 1.1 + pick() * .9 : .55 + pick() * .35; }   // a few more at the end; never three within a second
   const pos = new Float32Array(SHOW.live * N * 3), col = new Float32Array(pos.length), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const sky = new THREE.Points(geo, new THREE.PointsMaterial({map: softDot, size: 2.3, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false})); sky.frustumCulled = false; sky.visible = false; winterThings.add(sky);
@@ -135,7 +137,7 @@ const stepFireworks = (() => {
     col.fill(0);
     up.slice(0, SHOW.live).forEach((b, k) => { const s = t - b.at;
       ball.forEach(([x, y, z, far], i) => { const j = (k * N + i) * 3; let X = b.x, Y = b.y, Z = b.z, glow = 0;
-        if (s < 0) { const u = 1 + s / SHOW.climb - i * .012; if (i < 14 && u > 0) { Y = b.y * (1 - (1 - u) ** 2); glow = .8 * (1 - i / 14) * Math.min(1, u * 5); } dot.setHex(0xffd9a0); }   // climbing, with a short tail
+        if (s < 0) { const u = 1 + s / SHOW.climb - i * .012; if (i < 14 && u > 0) { Y = b.y * (1 - (1 - u) ** 2); X = SHOW.at[0] + (b.x - SHOW.at[0]) * u; Z = SHOW.at[1] + (b.z - SHOW.at[1]) * u; glow = .8 * (1 - i / 14) * Math.min(1, u * 5); } dot.setHex(0xffd9a0); }   // climbing, with a short tail
         else { const out = b.wide * far * (1 - Math.exp(-2 * s)), a = b.turn; X += (x * Math.cos(a) + z * Math.sin(a)) * out; Z += (z * Math.cos(a) - x * Math.sin(a)) * out; Y += y * out - .42 * s * s;
           glow = 1.7 * Math.min(1, s * 9) * (1 - s / SHOW.life) ** 1.3 * (s > 1.3 ? .7 + .3 * Math.sin(i * 5 + s * 14) : 1); dot.setHex(b.color).lerp(tint.setHex(0xffffff), .5 * Math.max(0, 1 - s * 2.5)); }
         pos[j] = X; pos[j + 1] = Y; pos[j + 2] = Z; col[j] = dot.r * glow; col[j + 1] = dot.g * glow; col[j + 2] = dot.b * glow; }); });
