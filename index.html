@@ -101,7 +101,9 @@ output{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;min
 .sw-panel .sw b{margin-left:auto;color:#9fe3b0;font:12px ui-monospace,SFMono-Regular,Menlo,monospace}
 .icon{display:none}
 /* windows of a common laptop size: the whole bar in one row */
-@media(min-width:601px) and (max-width:1560px) and (min-height:501px){.bar{gap:10px;padding:10px 12px;right:16px;max-width:calc(100% - max(4vw,16px) - 16px)}.bar .group{gap:6px}.bar button{padding:0 11px}#rides button{padding:0 9px}.bar label{gap:7px}#speed{width:100px}.bar:has(#shower:not([hidden])) #speed{width:56px}}
+@media(min-width:601px) and (max-width:1600px) and (min-height:501px){.bar{gap:10px;padding:10px 12px;right:16px;max-width:calc(100% - max(4vw,16px) - 16px)}.bar .group{gap:6px}.bar button{padding:0 11px}#rides button{padding:0 9px}.bar label{gap:7px}#speed{width:100px}.bar:has(#shower:not([hidden])) #speed{width:56px}}
+/* the narrowest of them in winter, when the bar has two more buttons: a little less room inside and between the controls */
+@media(min-width:601px) and (max-width:1340px) and (min-height:501px){.bar:has(#shower:not([hidden])) .group{gap:5px}.bar:has(#shower:not([hidden])) button{padding:0 8px}.bar:has(#shower:not([hidden])) #rides button{padding:0 7px}}
 /* phones, either way up: two slim strips. "more" opens the rest of the bar, "bare" hides both strips and leaves the one button.
    The site's own back button sits over the top left corner, so that stays free */
 @media(max-width:600px),(max-height:500px){
@@ -142,7 +144,7 @@ output{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;min
     <label class="auto" for="wobble"><input id="wobble" type="checkbox" checked> Wobble</label>
     <label class="auto" for="winter"><input id="winter" type="checkbox"> Winter</label>
     <div class="seg" id="rides" role="group" aria-label="Follow"></div>
-    <label class="auto" for="watch"><input id="watch" type="checkbox"> Watch</label>
+    <label class="auto" for="watch"><input id="watch" type="checkbox"> Auto camera</label>
     <button id="more" class="ghost" type="button" aria-label="More controls" aria-expanded="false"><svg class="icon" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M1 7h4v4H1zM7 7h4v4H7zM13 7h4v4h-4z"/></svg></button>
     <button id="reset" class="ghost" type="button">Reset view</button>
     <button id="tour" class="ghost" type="button" hidden>Highlights</button>
