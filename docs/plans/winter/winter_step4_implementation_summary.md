@@ -173,6 +173,16 @@ Ilya looked at the pull request and asked for a better answer than depot tracks 
 - Notes:
   - Stage 7's figures on waiting, and "no passenger train met a piece of snow", describe the earlier rule.
 
+## After review: the Apartments' windows
+
+Ilya: "the apartment building looks strange with every single window lit, can we please add some variation, and make them occasionally change". Not part of the estimates.
+
+- Changes: each window comes on at its own moment as it gets dark. About half are lit at a time, in different shades, a few with the blue of a television. Every few seconds one of the 55 goes on or off.
+- Verification:
+  - Passed: pictures of the front and the back at several moments of the evening.
+  - Passed: 64 winter minutes give the same fingerprint as before this change. Ten minutes of summer and all 20 summer views are the same as `main`.
+- Notes: the other buildings still light all their windows.
+
 ## Study closeout
 
 - Cycle retrospective scope: **1.10**, against 1.15 at Step 3. The long runs found nothing to fix, and the pickup's round was quicker than expected. One rater, Claude, who had seen the earlier scores.

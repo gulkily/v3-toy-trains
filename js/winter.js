@@ -90,13 +90,23 @@ scene.traverse(o => { const m = o.material; if (!seen(m) || windows.some(w => w[
   const at = [...lamps.map(p => [p.x, .262, p.z, 1.5]), ...hung.map(p => [p.x, .17, p.z, 3]), [FIR[0], .03, FIR[1], 2.6]], pim = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), pool, at.length);
   at.forEach(([x, y, z, q], i) => { o.position.set(x, y, z); o.rotation.set(0, 0, 0); o.scale.setScalar(q); o.updateMatrix(); pim.setMatrixAt(i, o.matrix); }); pim.frustumCulled = false; nightly.add(pim);
 }
+// the Apartments: each window comes on at its own moment as it gets dark, about half are lit at a time, and now and then one goes on or off. All of it
+// follows from the clock, so there is nothing to keep with the layout
+const stepFlats = (() => { const luck = (i, n) => { const v = Math.sin(i * 127.1 + n * 311.7) * 43758.5453; return v - Math.floor(v); }, o = new THREE.Object3D(), N = flats.win.length, was = new Array(N).fill(false);
+  const im = new THREE.InstancedMesh(new THREE.BoxGeometry(.21, .25, .06), new THREE.MeshBasicMaterial({color: 0xffffff}), N), c = new THREE.Color(), LAMP = [0xffc56a, 0xffc56a, 0xffc56a, 0xffd896, 0xffd896, 0xf0a04e, 0xc9853f, 0x7396c4];   // the last: a television
+  flats.day = flats.panes.material; flats.night = flats.day.clone();   // the same glass, but it doesn't glow with the other windows
+  im.frustumCulled = false; const g = new THREE.Group(); g.position.copy(flats.g.position); g.rotation.copy(flats.g.rotation); g.add(im); nightly.add(g);
+  const set = (i, on, k) => { const [x, y, z, ry = 0] = flats.win[i]; was[i] = on; o.position.set(x, y, z); o.rotation.set(0, ry, 0); o.scale.setScalar(on ? 1 : 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.instanceMatrix.needsUpdate = true;
+    if (on) { im.setColorAt(i, c.setHex(LAMP[Math.floor(luck(i, k + 50) * LAMP.length)])); im.instanceColor.needsUpdate = true; } };
+  for (let i = 0; i < N; i++) { im.setColorAt(i, c.setHex(LAMP[0])); set(i, false, 0); }
+  return () => { for (let i = 0; i < N; i++) { const k = Math.floor(clock / (45 + 110 * luck(i, 1)) + luck(i, 2)), on = dusk > .15 + .7 * luck(i, 3) && luck(i, k + 10) < .5; if (on !== was[i]) set(i, on, k); } }; })();
 function setDusk(k) {
-  if (k === dusk) return; dusk = k; nightly.visible = k > 0;
+  if (k === dusk) return; dusk = k; nightly.visible = k > 0; flats.panes.material = k > 0 ? flats.night : flats.day;
   for (const [m, c, i, glow, most] of windows) { m.emissive.setHex(c).lerp(tint.setHex(glow), k); m.emissiveIntensity = i + (most - i) * k; }
   for (const [m, o] of shine) m.opacity = o * k;
   setLight();
 }
-const stepDusk = dt => { const to = winterOn && evening() ? 1 : 0; if (dusk !== to) setDusk(to ? Math.min(1, dusk + dt / DUSK.fall) : Math.max(0, dusk - dt / DUSK.rise)); };
+const stepDusk = dt => { const to = winterOn && evening() ? 1 : 0; if (dusk !== to) setDusk(to ? Math.min(1, dusk + dt / DUSK.fall) : Math.max(0, dusk - dt / DUSK.rise)); if (dusk) stepFlats(); };
 
 // ---------- fireworks: over the town for most of the minute it stands still. What is in the sky follows from the layout's clock alone, so they
 // stop with Pause, and they take no choices from the trains. None for a visitor who has asked for less motion ----------

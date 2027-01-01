@@ -7,6 +7,7 @@ const many = (g, geo, m, at, shadow) => { const im = new THREE.InstancedMesh(geo
   at.forEach(([x, y, z, ry = 0], i) => { o.position.set(x, y, z); o.rotation.y = ry; o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.castShadow = !!shadow; im.receiveShadow = true; g.add(im); return im; };
 const slab = (w, h, d) => new THREE.BoxGeometry(w, h, d), glassM = mat(0x24425e, {roughness: .2, metalness: .3}), trimM = mat(0xf3efe4), roofM = mat(0x4a4f55), ironM = mat(0x2a2e33);
 const bench = (g, x, z, ry = 0) => { const b = new THREE.Group(); put(g, b, x, 0, z, 0, ry); put(b, box(.46, .025, .13, woodM), 0, .13, 0); put(b, box(.46, .09, .02, woodM), 0, .22, -.07, -.15); [-.17, .17].forEach(dx => put(b, box(.025, .13, .12, ironM), dx, .065, 0)); };
+const flats = {g: null, win: null, panes: null};   // the Apartments' windows, lit one by one on a winter evening (winter.js)
 { // the Apartments: four floors of brick, balconies on the front, the washing out on the roof
   const W = 2.8, D = 1.7, F = .5, top = F * 4, g = homeAt(29.75, 5.45), brickM = mat(0xb06a4c), paveM = mat(0xb9b4a6, {roughness: 1});
   put(g, box(W, top, D, brickM), 0, top / 2, 0); put(g, box(W + .04, .12, D + .04, stoneM), 0, .06, 0);
@@ -17,7 +18,7 @@ const bench = (g, x, z, ry = 0) => { const b = new THREE.Group(); put(g, b, x, 0
   for (let f = 0; f < 4; f++) { const y = f * F + .28;
     for (const x of cols) { if (f || x) win.push([x, y, front]); win.push([x, y, -front, Math.PI]); if (f && (x === -.55 || x === .55)) { const by = f * F + .03; bal.push([x, by, front + .14]); rail.push([x, by + .19, front + .27]); for (let k = -3; k <= 3; k++) post.push([x + k * .07, by + .1, front + .27]); [-1, 1].forEach(sg => post.push([x + sg * .21, by + .1, front + .14])); } }
     [-.4, .4].forEach(z => [-1, 1].forEach(k => win.push([k * W / 2, y, z, k * Math.PI / 2]))); }
-  many(g, slab(.27, .31, .03), trimM, win); many(g, slab(.21, .25, .045), glassM, win);
+  many(g, slab(.27, .31, .03), trimM, win); Object.assign(flats, {g, win, panes: many(g, slab(.21, .25, .045), glassM, win)});
   many(g, slab(.46, .03, .28), stoneM, bal, true); many(g, slab(.46, .02, .02), ironM, rail); many(g, slab(.012, .19, .012), ironM, post);
   put(g, box(.3, .38, .05, mat(0x2f5a4a)), 0, .2, front + .01); put(g, box(.5, .03, .24, roofM), 0, .45, front + .12);
   // on the roof: the stair head, two vents, and a line of washing
