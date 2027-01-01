@@ -5,13 +5,13 @@
 const QUIET = 3000; let idleFrom = null, wasWatching = false, lock = null, mx, my;
 const wake = () => { idleFrom = null; document.body.classList.remove('quiet'); };
 const inUse = () => !state.running || pts.size > 0 || (matchMedia('(hover:hover)').matches && !!document.querySelector('.diag:hover,.bar:hover')) || !!document.querySelector('.diag :focus-visible,.bar :focus-visible');
-const awakeScreen = async () => { const want = watching() && !document.hidden; if (!want) { lock?.release().catch(() => {}); lock = null; return; }
-  try { lock = await navigator.wakeLock?.request('screen') || null; if (!watching()) awakeScreen(); } catch (e) { lock = null; } };   // not every browser or frame allows it
+const awakeScreen = async () => { const want = filming() && !document.hidden; if (!want) { lock?.release().catch(() => {}); lock = null; return; }
+  try { lock = await navigator.wakeLock?.request('screen') || null; if (!filming()) awakeScreen(); } catch (e) { lock = null; } };   // not every browser or frame allows it
 addEventListener('pointermove', e => { if (e.screenX === mx && e.screenY === my) return; mx = e.screenX; my = e.screenY; wake(); });   // browsers also send this when only the page has changed
 for (const k of ['pointerdown', 'wheel', 'keydown']) addEventListener(k, wake, {passive: true});
-document.addEventListener('visibilitychange', () => { if (watching()) awakeScreen(); });
+document.addEventListener('visibilitychange', () => { if (filming()) awakeScreen(); });
 function tickWatch(now) {
-  if (watching() !== wasWatching) { wasWatching = watching(); wake(); frame(); awakeScreen(); }
+  if (filming() !== wasWatching) { wasWatching = filming(); wake(); frame(); awakeScreen(); }
   if (!wasWatching || document.body.classList.contains('quiet')) return;
   if (idleFrom === null || inUse()) idleFrom = now; else if (now - idleFrom > QUIET) document.body.classList.add('quiet');
 }
@@ -76,7 +76,7 @@ function frame() {
   const W = stage.clientWidth, H = stage.clientHeight, a = W / H;
   renderer.setSize(W, H, false);
   camera.aspect = a;
-  const all = watching(), barEl = document.querySelector('.bar'), top = document.getElementById('diag'), slim = document.getElementById('more').offsetWidth > 0;
+  const all = filming(), barEl = document.querySelector('.bar'), top = document.getElementById('diag'), slim = document.getElementById('more').offsetWidth > 0;
   const tB = !all && slim && !top.classList.contains('open') ? top.getBoundingClientRect().bottom : 0, bT = !all && barEl.offsetHeight ? barEl.getBoundingClientRect().top : H;   // no bar while the panels are hidden; in Watch the picture fills the window, and the controls lie over it
   const shift = Math.round((H - bT - tB) / 2);   // positive when there is more below the scene than above it
   const side = !all && document.body.classList.contains('diag-open') && W > 600 ? Math.round((document.getElementById('diag').getBoundingClientRect().width + 18) / 2) : 0;   // make room for the open signal box

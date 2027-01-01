@@ -341,7 +341,7 @@ function syncSeason() {
   for (const m of summerOnly) m.visible = !winterOn;
   for (const [m, c, r] of water) { m.color.setHex(winterOn ? 0x9fc3d6 : c); m.roughness = winterOn ? .3 : r; }
   if (!winterOn) { setDusk(0); if (lying.fell) laySnow(() => false, undefined, false); }
-  stepHearth(); setLight();
+  stepHearth(); setLight(); syncTour();
 }
 function setLight() {
   const L = winterOn ? LIGHT.winter : LIGHT.summer;

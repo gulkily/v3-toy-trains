@@ -1,4 +1,4 @@
-> **Feature plan:** Step 1 · Step 2 · Step 3 · Step 4
+> **Feature plan:** Step 1 · Step 2 · Step 3 · [Step 4](./highlights_tour_step4_implementation_summary.md)
 
 Debug mode: disabled
 Effort study: railspike-effort / v3-toy-trains/highlights_tour; [ledger](../effort_ledger/highlights_tour.md)
