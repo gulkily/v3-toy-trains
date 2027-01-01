@@ -204,6 +204,16 @@ Ilya: "also, please give the truck a snow plow". Not part of the estimates.
   - Passed: pictures of driving, parking and backing out. At every stop the blade is clear of the buildings; on the way it brushes a bush and a post for a moment.
   - Passed: the runs under "where the plough cuts" were made with this in place.
 
+## After merge: snow under Red and Green
+
+Ilya: "the red train looks like there's snow clearing ahead of it, and it kind of looks like it's melting, but i think it's not hot enough to melt it that far ahead." Not part of the estimates.
+
+- Cause: the snow sloped down over up to half a unit in front of the nose.
+- Changes: it stays at full height up to the front of the engine and is cut there. Behind, it lies at the top of the rails as before.
+- Verification:
+  - Passed: close-up pictures of both trains, leaving the depot and on the line.
+  - Passed: 64 winter minutes and ten summer minutes give the same fingerprints as before, and all 20 summer views are identical.
+
 ## Study closeout
 
 - Cycle retrospective scope: **1.10**, against 1.15 at Step 3. The long runs found nothing to fix, and the pickup's round was quicker than expected. One rater, Claude, who had seen the earlier scores.

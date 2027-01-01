@@ -139,16 +139,17 @@ const DRIFT = {step: .25, reach: .5, patience: 15 * 60, wait: 'waiting for the s
 const lying = {pieces: [], grid: new Map(), left: 0, main: 0, rails: 0, waited: 0, astray: 0, dig: 0, on: {}, cuts: new Set()};   // left: pieces still there; rails: those of them on track; main: those outside the depot; on: the piece over each stretch of track; cuts: pieces a front is going through; waited: seconds; astray: pieces a passenger train has run over
 // whoever clears or runs over the snow cuts it where its front is, and no sooner. A piece counts as cleared a little ahead of that (the rules go by pieces), and stays to be
 // seen until the front has passed it: `cut` says whose front. at: middle of the vehicle and the way it points; shape: its tip, how fast the edge falls back to the sides, how high the snow stays behind it, and 1 for a blade set at a slant (back on the right, forward on the left)
-const CUT = {works: 1, pickup: 2, red: 3, green: 4}, cutters = [[.71, 1.117, 0, 0], [.62, .2, 0, 1], [.6, 0, DRIFT.low, 0], [.6, 0, DRIFT.low, 0]].map(q => ({at: new THREE.Vector4(0, 0, 1, 0), shape: new THREE.Vector4(...q)}));
-const cutSnow = s => { s.uniforms.cutAt = {value: cutters.map(c => c.at)}; s.uniforms.cutShape = {value: cutters.map(c => c.shape)};
+const CUT = {works: 1, pickup: 2, red: 3, green: 4}, cutters = [[.71, 1.117, 0, 0], [.62, .2, 0, 1], [.5, 0, DRIFT.low, 0], [.5, 0, DRIFT.low, 0]].map(q => ({at: new THREE.Vector4(0, 0, 1, 0), shape: new THREE.Vector4(...q)}));
+const cutSnow = under => s => { s.uniforms.cutAt = {value: cutters.map(c => c.at)}; s.uniforms.cutShape = {value: cutters.map(c => c.shape)};
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float cut; uniform vec4 cutAt[4]; uniform vec4 cutShape[4]; varying vec3 vEdge;')
     .replace('#include <begin_vertex>', `#include <begin_vertex>
 vEdge = vec3(1., 0., 0.); if (cut > .5) { int c = int(cut + .5) - 1; vec2 d = transformed.xz - cutAt[c].xy, h = cutAt[c].zw; float u = dot(d, h) - cutShape[c].x;
-if (cutShape[c].z > 0.) transformed.y *= mix(cutShape[c].z, 1., smoothstep(-.05, .2, u)); else vEdge = vec3(u, (d.y * h.x - d.x * h.y) * cutShape[c].y, cutShape[c].w); }`);
+${under ? 'transformed.y *= cutShape[c].z; vEdge = vec3(cutShape[c].z > 0. ? -u : -1., 0., 0.); } else { transformed *= 0.; }' : 'vEdge = vec3(u, (d.y * h.x - d.x * h.y) * cutShape[c].y, cutShape[c].w); }'}`);
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vEdge;').replace('void main() {', 'void main() {\nif (vEdge.x + (vEdge.z > .5 ? vEdge.y : abs(vEdge.y)) < 0.) discard;'); };
-const bankM = off => Object.assign(new THREE.MeshStandardMaterial({color: new THREE.Color(...SNOW.color), roughness: 1, flatShading: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -off, polygonOffsetUnits: -4 * off}), {onBeforeCompile: cutSnow, customProgramCacheKey: () => 'snow bank'});
+const bankM = (off, under) => Object.assign(new THREE.MeshStandardMaterial({color: new THREE.Color(...SNOW.color), roughness: 1, flatShading: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -off, polygonOffsetUnits: -4 * off}), {onBeforeCompile: cutSnow(under), customProgramCacheKey: () => under ? 'snow run over' : 'snow bank'});
 const snowBank = new THREE.Mesh(new THREE.BufferGeometry(), [bankM(1), bankM(5)]);   // on track, and on roads, which are themselves drawn a little forward (layerMat): without this they show through from far off. On track that much would hide the rails where the snow is run over
 snowBank.receiveShadow = true; snowBank.frustumCulled = false; winterThings.add(snowBank);
+const snowUnder = new THREE.Mesh(snowBank.geometry, bankM(1, true)); snowUnder.receiveShadow = true; snowUnder.frustumCulled = false; snowUnder.visible = false; winterThings.add(snowUnder);   // what a passenger train leaves of the pieces it is going over, behind its front
 { const pos = [], idx = [], bump = (x, z) => .014 * Math.sin(x * 3.1 + z * 1.7) + .01 * Math.sin(z * 4.3 - x * 2.3), key = (x, z) => Math.floor(x) + ',' + Math.floor(z);
   // a strip along a curve: each piece has a flat top and a slope to either side
   const strip = (curve, len, half, foot, top, kind, keep = () => true) => { const n = Math.ceil(len / DRIFT.step), w = new THREE.Vector3(), row = i => { const p = curve.getPointAt(i / n), t = curve.getTangentAt(i / n), q = Math.hypot(t.x, t.z), sx = -t.z / q, sz = t.x / q;
@@ -213,15 +214,17 @@ const blade = (() => { const g = new THREE.Group(), turn = new THREE.Group(), st
   turn.position.x = .585; turn.rotation.y = -Math.atan(cutters[1].shape.y); g.add(turn); put(turn, box(.025, .1, .62, orangeM), .004, .07, 0, .22); put(turn, box(.025, .07, .62, orangeM), .004, .145, 0, -.3); put(turn, box(.03, .03, .62, steelM), .018, .018, 0);
   [-.22, 0, .22].forEach(z => put(turn, box(.03, .13, .025, steelM), -.02, .09, z)); [-.12, .12].forEach(z => put(g, box(.2, .03, .03, steelM), .49, .1, z));
   g.userData = {up: 1, carry: () => { const k = g.userData.up; g.position.y = .1 * k; turn.position.x = .585 - .05 * k; turn.rotation.y = -.2 - .05 * k; }}; g.userData.carry(); g.visible = false; truck.g.add(g); return g; })();
-const cutting = [false, false];
+heaps.push(...[2, 3].map(i => heapOn(cutters[i].shape.x, .11, [[0, [[-.62, .01, .004], [-.5, .15, .12], [-.38, .21, .19], [-.12, .23, .19], [.14, .22, .19], [.4, .21, .19], [.5, .14, .12], [.62, .01, .004]]]])));   // no plough: just what the front pushes along
+const cutting = [false, false, false, false], fronts = [trains.find(t => t.service).cars[0], truck.g, ...['Red', 'Green'].map(n => trains.find(t => t.name === n).cars[0])];
 function stepCuts(dt) {   // what is seen of the clearing; nothing on the layout goes by it
   for (const t of trains) { const c = cutters[t.service ? 0 : t.name === 'Green' ? 3 : 2].at, g = t.cars[0]; c.set(g.position.x, g.position.z, Math.cos(g.rotation.y), -Math.sin(g.rotation.y)); }
   const c = cutters[1], g = truck.g, hx = Math.cos(g.rotation.y), hz = -Math.sin(g.rotation.y), on = (g.position.x - c.at.x) * hx + (g.position.z - c.at.y) * hz, way = Math.abs(on) < 1e-5 ? Math.sign(c.at.z * hx + c.at.w * hz) || 1 : Math.sign(on);
   c.at.set(g.position.x, g.position.z, hx * way, hz * way); if (way > 0) c.shape.set(.62, .2, 0, 1); else c.shape.set(.44, 0, 0, 0);   // it backs out of places, and then clears with its tail
-  cutting[0] = cutting[1] = false;
-  for (const o of lying.cuts) { const {at, shape} = cutters[o.cut - 1], u = (o.x - at.x) * at.z + (o.z - at.y) * at.w - shape.x; if (o.cut < 3 && u > -.15 && u < .35) cutting[o.cut - 1] = true; if (u < -.7 * shape.y - .2) wipeSnow(o); }
+  cutting.fill(false);
+  for (const o of lying.cuts) { const {at, shape} = cutters[o.cut - 1], u = (o.x - at.x) * at.z + (o.z - at.y) * at.w - shape.x; if (u > -.15 && u < .35) cutting[o.cut - 1] = true; if (u < -.7 * shape.y - .2) wipeSnow(o); }
   if (way < 0) cutting[1] = false; const ease = (v, to, by) => v + Math.max(-dt * by, Math.min(dt * by, to - v));
-  heaps.forEach((h, i) => { const on = i ? g : trains.find(t => t.service).cars[0]; h.scale.y = ease(h.scale.y, cutting[i] ? 1 : 0, 5); h.visible = h.scale.y > .02; h.position.copy(on.position); h.rotation.copy(on.rotation); });
+  heaps.forEach((h, i) => { const on = fronts[i]; h.scale.y = ease(h.scale.y, cutting[i] ? 1 : 0, 5); h.visible = h.scale.y > .02; h.position.copy(on.position); h.rotation.copy(on.rotation); });
+  snowUnder.visible = [...lying.cuts].some(o => o.cut > 2);
   blade.userData.up = ease(blade.userData.up, cutting[1] ? 0 : 1, 3); blade.userData.carry();
 }
 const snowbound = () => winterOn && lying.main > 0 && lying.waited < DRIFT.patience;
