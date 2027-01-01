@@ -6,7 +6,9 @@ Effort study: `railspike-effort`, reference R1. The ledger file is added with th
 
 **Cycle estimate: 0.05**
 
-Status: plan written 2027-01-01; being built on `feat/shower_button`.
+**Cycle retrospective: 0.06**
+
+Status: built and checked 2027-01-01; awaiting merge
 
 ## Original request
 
@@ -55,6 +57,25 @@ Concepts touched: Seasons (changed: the button). Storage changes: none.
 
 - Intake and execution entry, 2027-01-01: **0.05**, scope v1. Prior exposure: the button was tried in the working tree while the cause was looked for, before this record was written. Nothing was committed before this plan. Single exposed Claude rater.
 - Starting revision: `9842836`. Branch: `feat/shower_button`.
-- Planning commit: pending.
+- Planning commit: `295eaae`.
+- Closeout, 2027-01-01: retrospective scope **0.06**. Keeping the bar on one row took most of it. Comfortable fit: yes. Maintainer judgment pending.
+
+## Outcome and verification
+
+Delivered as planned.
+
+![The control bar with the Snow button, one minute into a shower](./shower_button_bar.jpg)
+
+- Passed: pressed 4 minutes into the first day at 1280, 1400 and 390 pixels wide. A shower starts, the day ends, the button is off until the shower is over, and the next shower is set 30 minutes after this one began.
+- Passed: off during the Highlights tour and on again after it; not there in summer; on a phone it shows when More is open.
+- Passed: the bar is one row at every 20 pixels from 1280 to 1660 wide and at 1920, in both seasons. The tightest is 1280 in winter, with 13 pixels to spare.
+- Passed: 10 summer minutes and the first 12 winter minutes give the same fingerprints as before.
+- Changed to make it fit: while the button shows, the speed slider is 56 pixels wide in windows up to 1560 pixels (100 otherwise). The tighter spacing of control_bar_fit now applies up to 1560 pixels, not 1400, in summer too.
+- Not checked: a real screen or phone, and fonts other than this headless browser's, so 13 pixels may not be enough everywhere.
+- The word on the button is Snow, not Snow shower, because the longer one put the bar on two rows at 1280.
+
+Final review: the diff is one button and two style rules in `index.html`, the button's code in `js/winter.js`, one call in `js/tour.js`, the README, the Seasons concept and this cycle's records.
+
+Commit, merge and publication: built on `feat/shower_button`; pull request open; not merged.
 
 *— Claude · 2027-01-01 UTC · Model: claude-fable-5-2*

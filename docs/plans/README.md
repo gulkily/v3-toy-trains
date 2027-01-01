@@ -2,7 +2,7 @@
 
 Railspike cycles for the Ringhallow train set, newest first.
 
-- [shower_button](./shower_button/shower_button_one_shot.md): a Snow button that starts a shower at once. One-shot, 2027-01-01; being built.
+- [shower_button](./shower_button/shower_button_one_shot.md): a Snow button that starts a shower at once. One-shot, 2027-01-01; awaiting merge.
 - [snow_shower](./snow_shower/snow_shower_one_shot.md): in winter it snows now and then, and the cleared track and roads are buried again. One-shot with approval, 2027-01-01 (approved the same day). Merged in PR #53.
 - [snow_shower](./snow_shower/snow_shower_one_shot.md): in winter it snows now and then, and the cleared track and roads are buried again. One-shot with approval, 2027-01-01 (approved the same day); being built.
 - [control_bar_fit](./control_bar_fit/control_bar_fit_one_shot.md): the control bar in one row at 1280 pixels, and vehicle names that fit on narrow phones. One-shot, 2027-01-01; awaiting merge.
