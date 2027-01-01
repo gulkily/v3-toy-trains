@@ -2,6 +2,7 @@
 
 Railspike cycles for the Ringhallow train set, newest first.
 
+- [highlights_tour](./highlights_tour/highlights_tour_step1_solution_assessment.md): the best moments of the winter hour in under three minutes. Step 1 approved 2027-01-01 (Option B, staged moments).
 - [lamps_one_by_one](./lamps_one_by_one/lamps_one_by_one_one_shot.md): the lamps come on one after the other at dusk. One-shot, 2027-01-01; awaiting merge.
 - [snowman](./snowman/snowman_one_shot.md): a snowman in front of the cabin in winter. One-shot, 2027-01-01; awaiting merge.
 - [cabin_smoke](./cabin_smoke/cabin_smoke_one_shot.md): smoke from the chimney of the cabin in winter. One-shot, 2027-01-01; awaiting merge.
