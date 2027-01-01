@@ -157,6 +157,22 @@ Runs use the page script inside `tools/hour.py`, driven from Node's Playwright, 
 - Passed, after that fix: all 20 summer views are the same as `main`, pixel for pixel, and 10 minutes of summer give its fingerprint. Ten minutes of winter give the same fingerprint as Stage 7's long run, so the long runs still stand.
 - Success criteria of Step 2: all seven met in simulated runs (Stage 7).
 
+## After review: trains in the snow
+
+Ilya looked at the pull request and asked for a better answer than depot tracks that start clear, and then for this: "let's make the trains be able to run over snowed-in tracks, just slowly, and only partially clearing the snow from them, please". Not part of the estimates.
+
+- Changes:
+  - The depot's roads start under snow too, except under the shed's roof.
+  - A passenger train goes at 35% of its speed through fresh snow, and at 60% where a train has been before. It pushes the snow down to the top of the rails. The works train clears the rest.
+  - Red and Green each wait for their own loop, no longer for the whole line. This was a choice: with the old wait, only their depot roads were ever crossed in snow.
+- Verification:
+  - Passed: 64 winter minutes at 43, 45, 70 and 97 km/h. No jam, no red light passed, no other fault. Start over repeats the hour exactly.
+  - Passed: at 45 km/h Red sets out at 2:05 and Green at 3:26, and the last snow is gone in about 10 minutes. Everyone is called home at 57:00 and is in at 58:57.
+  - Passed: Park all in the snow, the 15-minute limit, and a layout kept half cleared.
+  - Passed: 64 minutes of summer still give `main`'s fingerprint.
+- Notes:
+  - Stage 7's figures on waiting, and "no passenger train met a piece of snow", describe the earlier rule.
+
 ## Study closeout
 
 - Cycle retrospective scope: **1.10**, against 1.15 at Step 3. The long runs found nothing to fix, and the pickup's round was quicker than expected. One rater, Claude, who had seen the earlier scores.
