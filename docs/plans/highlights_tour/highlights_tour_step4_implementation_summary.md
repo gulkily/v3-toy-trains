@@ -53,4 +53,21 @@ Runs use the page script inside `tools/hour.py`, driven from Node's Playwright, 
   - The first run of the check found the snow: pieces half cut at the start of the tour came back settled, and were then cut a little differently. That is why the snow has its own pair of functions now.
   - Setting aside takes 5 ms and bringing back 26 ms here.
 
+## Stage 3 - The pickup, deep snow and the cabin
+
+**Original estimate: 0.10**
+
+**Retrospective stage work: 0.10**
+
+- Changes, all in `js/tour.js`:
+  - The pickup, 20 s: it is already on its way from the Hill House, clears the road over the crossings, and after 11 s is seen from a second place.
+  - Deep snow, 20 s: Red is out on the outer loop with its own track behind it, and the picture goes along with the engine.
+  - The cabin, 15 s: smoke from the chimney and the snowman, with the picture coming slowly nearer.
+- Verification:
+  - Passed: pictures every 3 s at 1000x625 and every 3 to 6 s at 375x667. Each subject is in the picture from the first second.
+  - Passed: left during each of the three scenes, by Stop, another view, Park all, the speed and a reload, and played to the end. The visitor's state is the same at once and 60 s later.
+- Notes:
+  - Red could not be taken from the depot: it needs 6 to 9 s to set out. It is placed on the loop instead.
+  - A camera that stood still lost Red's engine after 13 s, so this scene moves with it.
+
 *— Claude · 2027-01-01 UTC · Model: claude-opus-5-6*
