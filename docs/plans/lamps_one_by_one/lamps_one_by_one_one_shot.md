@@ -4,7 +4,9 @@ Debug mode: disabled
 
 **Cycle estimate: 0.05**
 
-Status: planned 2027-01-01
+**Cycle retrospective: 0.05**
+
+Status: built and checked 2027-01-01; awaiting merge
 
 ## Original request
 
@@ -31,5 +33,15 @@ Concepts touched: Seasons (changed). Storage changes: none.
 
 - Pictures at several moments of the dusk, from far off and at one station; full night the same as before.
 - Winter and summer fingerprints; summer views.
+
+## Outcome and verification
+
+Planning commit: `1a5fc78`.
+
+Delivered as planned.
+
+- Passed: pictures at six moments of the dusk. The depot's lamps are on first and the furthest stations' last. With full night the picture is the same, pixel for pixel, as before.
+- Passed: 64 winter minutes, with the evening in them, and 10 summer minutes give the same fingerprints as before. All 20 summer views are identical.
+- Not checked: a real screen.
 
 *— Claude · 2027-01-01 UTC · Model: claude-opus-5-6*
