@@ -4,7 +4,9 @@ Debug mode: disabled
 
 **Cycle estimate: 0.12**
 
-Status: planned 2027-01-01
+**Cycle retrospective: 0.15**
+
+Status: built and checked 2027-01-01; awaiting merge
 
 ## Original request
 
@@ -39,5 +41,21 @@ Concepts touched: Seasons (changed). Storage changes: none.
 - Pictures of turnouts, a road junction, a crossing, two lines side by side and a yard, halfway and when all is clear.
 - A reload halfway. Start over. Winter off and on.
 - Winter and summer fingerprints; summer views; frame time.
+
+## History
+
+- Planning commit: `7537f4c`.
+- The first version followed the mesh, so a cut at a shallow angle looked like saw teeth. Now the nearness itself is drawn across the mesh, and the snow's shader leaves out what is nearer than the blade reaches. The mesh is also twice as fine along the track.
+
+## Outcome and verification
+
+Delivered as planned, with one difference: full height is reached about a quarter of a unit from the cut, not a third.
+
+- Passed: pictures of four turnouts, the level crossings, the plough in the yard's throat and lines side by side, from above, at 9 seconds, 2 minutes and 3 minutes 20.
+- Passed: a reload after 2 minutes. At a turnout the other branch then starts up to a unit further back than before the reload, because only whole pieces are kept.
+- Passed: parking all trains, Start over, and winter off and on behave exactly as before this change.
+- Passed: 12 winter minutes and 10 summer minutes give the same fingerprints as before. All 20 summer views are identical.
+- The time to work out a frame is unchanged (0.3 to 0.4 ms). The snow has 55,000 triangles; it had 15,000.
+- Not checked: a real screen or phone, and the time its graphics chip needs.
 
 *— Claude · 2027-01-01 UTC · Model: claude-opus-5-6*
