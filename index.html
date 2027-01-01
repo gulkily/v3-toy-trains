@@ -119,8 +119,8 @@ output{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;min
 .bar .group{display:contents}
 #play,#more{display:grid;place-items:center;width:48px;padding:0}
 #rides{flex:1 1 180px;min-width:180px}#rides button{flex:1;min-width:0;padding:0 4px}
-.bar label,#reset,#startOver{display:none}
-.more .bar label{display:flex;order:1}.more #reset,.more #startOver{display:block;order:1}
+.bar label,#reset,#startOver,#tour{display:none}
+.more .bar label{display:flex;order:1}.more #reset,.more #startOver,.more #tour:not([hidden]){display:block;order:1}
 .bare .diag,.bare .bar{display:none}
 }
 @media(max-width:350px){.diag-head::after,.diag:not(.open) .hw-seg button::before{display:none}.diag:not(.open) .hw-seg button{padding:0 9px}.diag:not(.open) .hw-seg button[aria-pressed=true]{color:var(--accent)}}
@@ -143,6 +143,7 @@ output{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;min
     <label class="auto" for="watch"><input id="watch" type="checkbox"> Watch</label>
     <button id="more" class="ghost" type="button" aria-label="More controls" aria-expanded="false"><svg class="icon" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M1 7h4v4H1zM7 7h4v4H7zM13 7h4v4h-4z"/></svg></button>
     <button id="reset" class="ghost" type="button">Reset view</button>
+    <button id="tour" class="ghost" type="button" hidden>Highlights</button>
     <button id="startOver" class="ghost" type="button">Start over</button>
   </div>
 </div>
@@ -170,6 +171,7 @@ function partMissing() { window.trainMissing = true; const m = document.getEleme
 <script src="js/winter.js" onerror="partMissing()"></script>
 <script src="js/views.js" onerror="partMissing()"></script>
 <script src="js/opening.js" onerror="partMissing()"></script>
+<script src="js/tour.js" onerror="partMissing()"></script>
 <script src="js/camera.js" onerror="partMissing()"></script>
 <script src="js/controls.js" onerror="partMissing()"></script>
 <script src="js/coming_back.js" onerror="partMissing()"></script>

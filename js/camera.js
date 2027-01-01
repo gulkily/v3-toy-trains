@@ -5,13 +5,13 @@
 const QUIET = 3000; let idleFrom = null, wasWatching = false, lock = null, mx, my;
 const wake = () => { idleFrom = null; document.body.classList.remove('quiet'); };
 const inUse = () => !state.running || pts.size > 0 || (matchMedia('(hover:hover)').matches && !!document.querySelector('.diag:hover,.bar:hover')) || !!document.querySelector('.diag :focus-visible,.bar :focus-visible');
-const awakeScreen = async () => { const want = watching() && !document.hidden; if (!want) { lock?.release().catch(() => {}); lock = null; return; }
-  try { lock = await navigator.wakeLock?.request('screen') || null; if (!watching()) awakeScreen(); } catch (e) { lock = null; } };   // not every browser or frame allows it
+const awakeScreen = async () => { const want = filming() && !document.hidden; if (!want) { lock?.release().catch(() => {}); lock = null; return; }
+  try { lock = await navigator.wakeLock?.request('screen') || null; if (!filming()) awakeScreen(); } catch (e) { lock = null; } };   // not every browser or frame allows it
 addEventListener('pointermove', e => { if (e.screenX === mx && e.screenY === my) return; mx = e.screenX; my = e.screenY; wake(); });   // browsers also send this when only the page has changed
 for (const k of ['pointerdown', 'wheel', 'keydown']) addEventListener(k, wake, {passive: true});
-document.addEventListener('visibilitychange', () => { if (watching()) awakeScreen(); });
+document.addEventListener('visibilitychange', () => { if (filming()) awakeScreen(); });
 function tickWatch(now) {
-  if (watching() !== wasWatching) { wasWatching = watching(); wake(); frame(); awakeScreen(); }
+  if (filming() !== wasWatching) { wasWatching = filming(); wake(); frame(); awakeScreen(); }
   if (!wasWatching || document.body.classList.contains('quiet')) return;
   if (idleFrom === null || inUse()) idleFrom = now; else if (now - idleFrom > QUIET) document.body.classList.add('quiet');
 }
@@ -76,7 +76,7 @@ function frame() {
   const W = stage.clientWidth, H = stage.clientHeight, a = W / H;
   renderer.setSize(W, H, false);
   camera.aspect = a;
-  const all = watching(), barEl = document.querySelector('.bar'), top = document.getElementById('diag'), slim = document.getElementById('more').offsetWidth > 0;
+  const all = filming(), barEl = document.querySelector('.bar'), top = document.getElementById('diag'), slim = document.getElementById('more').offsetWidth > 0;
   const tB = !all && slim && !top.classList.contains('open') ? top.getBoundingClientRect().bottom : 0, bT = !all && barEl.offsetHeight ? barEl.getBoundingClientRect().top : H;   // no bar while the panels are hidden; in Watch the picture fills the window, and the controls lie over it
   const shift = Math.round((H - bT - tB) / 2);   // positive when there is more below the scene than above it
   const side = !all && document.body.classList.contains('diag-open') && W > 600 ? Math.round((document.getElementById('diag').getBoundingClientRect().width + 18) / 2) : 0;   // make room for the open signal box
@@ -131,7 +131,8 @@ cvs.addEventListener('pointermove', e => {
 const FLICK_MS = 50, FLICK_MIN = .3, FLICK_MOST = .04;   // moved within the last 50 ms; faster than .3 pixels a millisecond; at most .04 radians in the first frame (about half a radian in all)
 const release = e => {
   const p = pts.get(e.pointerId);
-  if (p && e.type === 'pointerup' && pts.size === 1 && !p.pan && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 6) { spin = 0; const h = pick(e); if (h?.link) flip(h.link); else if (h?.plaque) readPlaque(h.plaque); else if (h?.train) rideOn(h.train); }
+  if (p && e.type === 'pointerup' && pts.size === 1 && !p.pan && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 6) { spin = 0; const h = !touring() && pick(e);   // what the tour shows is not the visitor's to change
+     if (h?.link) flip(h.link); else if (h?.plaque) readPlaque(h.plaque); else if (h?.train) rideOn(h.train); }
   else if (p && e.type === 'pointerup' && pts.size === 1 && !p.pan && state.mode !== 'cab' && e.timeStamp - p.t < FLICK_MS && Math.abs(p.vx) > FLICK_MIN) spin = Math.max(-FLICK_MOST, Math.min(FLICK_MOST, -p.vx * 1000 / 60 * .006));
   pts.delete(e.pointerId); if (!pts.size) cvs.classList.remove('drag'); if (pts.size < 2) { pinch0 = 0; cen = null; }
 };

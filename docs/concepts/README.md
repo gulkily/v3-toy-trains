@@ -32,7 +32,7 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 - The pickup's plough: a slanted blade on the front all winter (`blade`). It is down where there is snow ahead, and carried higher and close to the bumper otherwise.
 - Trains in the snow: a passenger train goes at 35% of its speed through fresh snow and at 60% where a train has been before it (`snowPace`, `DRIFT.deep`, `DRIFT.packed`). Snow, not wear, is the reason it gives for going slowly until all the track is clear.
 - Waiting: Red and Green each stand in the depot until their own loop is clear, or for 15 minutes at most (`waits`, `snowbound`, `DRIFT.patience`). Then they set out, through whatever snow is left on their depot road and the branches. Red leaves out a branch that the works train is about to plough (`leaveToPlough`), because it would creep along in front of it and hold everyone up. Buried track counts as fully worn, so the works train picks its jobs as ever. At 45 km/h Red sets out at about 2 minutes and Green at 3 and a half; the last snow is gone in about 10.
-- New Year's Eve: the evening of the first day gets dark (`dusk`), and windows and lamps glow by themselves; no light is added to the scene. Fireworks fill the minute when the town stands still (`stepFireworks`). They follow the layout's clock and a sequence of their own, so the trains never notice them. There are none with reduced motion.
+- New Year's Eve: the evening of the first day gets dark (`dusk`), and windows and lamps glow by themselves; no light is added to the scene. Fireworks fill the minute when the town stands still (`stepFireworks`). They follow the layout's clock and a sequence of their own, so the trains never notice them. There are none with reduced motion. The highlights tour shows them without the wait.
 - Lamps at dusk: they come on one after the other, from the depot to the furthest station, and go off the other way round (`lightLamps`, `LAMPS`). Which are on follows from how dark it is.
 - The cabin's fireplace: smoke rises from the Ranger's Cabin's chimney all winter (`stepHearth`, `cabinFlue`), from the clock alone. There is none in summer.
 - The snowman stands by the cabin all winter. It is only to look at.
@@ -40,6 +40,16 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 - The snow that is left is part of the kept layout. Once it is all cleared, only the fact that it was ploughed is kept, for the banks. One kept without either opens with everything clear and no banks.
 - Checking it: `tools/hour.py` and `tools/stills.py` play summer whatever the date, and winter with `--winter`. After any change here, summer's fingerprint must stay the same.
 - Source: `js/winter.js`; `window.trainWinter` for tests; `lying` counts are under `snow` in `trainProbe`.
+
+## The highlights tour
+
+- Purpose: the best of the winter hour in 2 minutes 20 seconds, for someone who won't wait 57 minutes for the fireworks. The Highlights button starts it, in winter only. It never starts by itself.
+- The scenes (`SCENES`): fresh snow with the works train setting out, the pickup clearing a road, Red in deep snow, the cabin, nightfall, the fireworks. Each is set up from the layout every visit starts with (`setStage`), so the tour is the same every time.
+- The visitor's own hour stands still meanwhile. `setAside` takes everything that decides what happens next: what a visit keeps, and also the evening, the seeded choices, the order the flowers are tended in, seeds in the air, the snow as it is cut and what Watch is doing. `bringBack` puts it in place again, number for number. New state that decides what happens next belongs there too, if `snapshot` doesn't keep it.
+- Leaving: pressing any control ends the tour first, and then does to the visitor's town what it always does. Only Highlights (it says Stop), Pause and the buttons that show or hide panels are left out (`TOUR_KEEPS`). Taps on the picture do nothing, and a view turned by hand stays until the next scene. Meanwhile nothing new is kept, so a reload opens the visitor's town. A scene that fails gives it back too.
+- With reduced motion there are only plain cuts, and the tour ends with the lamps.
+- Checking it: `python3 tools/tour.py` leaves the tour by every control it finds on the page, by Stop, the end and a reload, and compares with a page that never took it. Use `--secs` to leave during a later scene.
+- Source: `js/tour.js`; `setAside`, `bringBack` in `js/coming_back.js`; `snowAside`, `snowBack` in `js/winter.js`.
 
 ## Works train jobs
 

@@ -9,7 +9,8 @@ const rideBtns = document.getElementById('rides'), watchBox = document.getElemen
 const riding = r => !watching() && state.mode !== 'overview' && rider() === r;
 FOLLOWED.forEach(r => { const b = document.createElement('button'); b.type = 'button'; b.textContent = r.name; b.setAttribute('aria-label', 'Follow ' + (r.isTruck ? 'the pickup' : 'the ' + r.name + ' train'));
   b.onclick = () => { if (riding(r)) { VIEWS[0].go(); syncRide(); } else rideOn(r); }; rideBtns.append(b); });
-syncRide = () => { FOLLOWED.forEach((r, i) => rideBtns.children[i].setAttribute('aria-pressed', riding(r))); watchBox.checked = watching(); };
+// during the highlights tour they stay as they are in the visitor's own town: pressing one goes back there first
+syncRide = () => { if (touring()) return; FOLLOWED.forEach((r, i) => rideBtns.children[i].setAttribute('aria-pressed', riding(r))); watchBox.checked = watching(); };
 const WATCHED = ['Overview', 'The Lake', 'The Fox', 'The Church'];   // the places Watch shows, besides the stations
 const spotView = (name, x, z, dx, dz, r, pol, py) => ({label: name, at: [x, z], inWatch: WATCHED.includes(name), set: () => Object.assign(views.overview, {az: Math.atan2(dx, dz), pol, zoom: r / baseR, px: x - target.x, pz: z - target.z, py}), go() { state.spot = name; this.set(); setMode('overview'); }});
 const VIEWS = [{label: 'Overview', inWatch: true, set: () => Object.assign(views.overview, HOMES.overview), go() { state.spot = null; this.set(); setMode('overview'); }},
