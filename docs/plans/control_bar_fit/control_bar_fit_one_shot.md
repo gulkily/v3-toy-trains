@@ -4,7 +4,9 @@ Debug mode: disabled
 
 **Cycle estimate: 0.04**
 
-Status: planned 2027-01-01
+**Cycle retrospective: 0.04**
+
+Status: built and checked 2027-01-01; awaiting merge
 
 ## Original request
 
@@ -29,5 +31,16 @@ Concepts touched: none. Storage changes: none.
 
 - Measure the bar's rows and whether any name is wider than its button, at 320, 350, 375, 600, 1024, 1280, 1400 and 1920 pixels, in winter and summer.
 - Pictures at 320, 375 and 1280.
+
+## Outcome and verification
+
+Planning commit: `59373b5`.
+
+Delivered as planned. The bar may also reach a little further to the right in windows up to 1400 pixels, so that other systems' letters fit too.
+
+- Passed: one row at 1240, 1280, 1400, 1440 and 1920 pixels, with Highlights, with Stop and in summer without the button. At 1024 pixels it is two rows.
+- Passed: at 320, 350, 375, 600 and 667 pixels no name is wider than its button. Every button is at least 44 pixels high at every size.
+- Passed: pictures at 320, 375 and 1280. Stop, Watch and a vehicle button still leave the highlights tour cleanly.
+- Not checked: a real screen or phone, whose letters may be a little wider.
 
 *— Claude · 2027-01-01 UTC · Model: claude-opus-5-6*

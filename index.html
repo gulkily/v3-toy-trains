@@ -100,6 +100,8 @@ output{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;min
 .sw-panel .sw .long{display:none}.sw-panel .sw .short{display:inline}
 .sw-panel .sw b{margin-left:auto;color:#9fe3b0;font:12px ui-monospace,SFMono-Regular,Menlo,monospace}
 .icon{display:none}
+/* windows of a common laptop size: the whole bar in one row */
+@media(min-width:601px) and (max-width:1400px) and (min-height:501px){.bar{gap:10px;padding:10px 12px;right:16px;max-width:calc(100% - max(4vw,16px) - 16px)}.bar .group{gap:6px}.bar button{padding:0 11px}#rides button{padding:0 9px}.bar label{gap:7px}#speed{width:100px}}
 /* phones, either way up: two slim strips. "more" opens the rest of the bar, "bare" hides both strips and leaves the one button.
    The site's own back button sits over the top left corner, so that stays free */
 @media(max-width:600px),(max-height:500px){
@@ -118,12 +120,12 @@ output{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;min
 .bar{bottom:calc(env(safe-area-inset-bottom,0px) + 8px);width:auto;max-width:none;padding:6px;gap:6px;justify-content:space-between}
 .bar .group{display:contents}
 #play,#more{display:grid;place-items:center;width:48px;padding:0}
-#rides{flex:1 1 180px;min-width:180px}#rides button{flex:1;min-width:0;padding:0 4px}
+#rides{flex:1 1 180px;min-width:180px}#rides button{flex:1 1 auto;min-width:0;padding:0 4px}
 .bar label,#reset,#startOver,#tour{display:none}
 .more .bar label{display:flex;order:1}.more #reset,.more #startOver,.more #tour:not([hidden]){display:block;order:1}
 .bare .diag,.bare .bar{display:none}
 }
-@media(max-width:350px){.diag-head::after,.diag:not(.open) .hw-seg button::before{display:none}.diag:not(.open) .hw-seg button{padding:0 9px}.diag:not(.open) .hw-seg button[aria-pressed=true]{color:var(--accent)}}
+@media(max-width:350px){#rides button{font-size:13px;padding:0 2px}.diag-head::after,.diag:not(.open) .hw-seg button::before{display:none}.diag:not(.open) .hw-seg button{padding:0 9px}.diag:not(.open) .hw-seg button[aria-pressed=true]{color:var(--accent)}}
 @media(min-width:601px) and (max-height:500px){.diag.open{left:auto;width:clamp(330px,50vw,440px)}}
 </style>
 
