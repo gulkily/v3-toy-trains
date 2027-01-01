@@ -188,6 +188,7 @@ function clearPiece(o) {
 const snowbound = () => winterOn && lying.main > 0 && lying.waited < DRIFT.patience;
 // Red and Green stay in while their own loop is snowed in, and the works train goes first. Once that loop is clear they set out, slowly where there is still snow: over their depot road, and on the branches
 const snowed = id => { for (let b = 0, n = binCount(id); b < n; b++) if (lying.on[id + ':' + b]?.there) return true; return false; };
+const leaveToPlough = l => lying.main > 0 && trains.some(t => t.service && t.job === l.id) && snowed(l.id);   // a branch still under snow that the works train is about to plough: a passenger train would only creep along in front of it
 const waits = t => snowbound() && (t.service || snowed(t.electric ? 'inner' : 'outer'));
 function freshSnow() {   // after begin has put everything back to the start
   if (!winterOn) return; laySnow(() => true); lying.waited = lying.astray = lying.dig = 0;

@@ -165,11 +165,12 @@ Ilya looked at the pull request and asked for a better answer than depot tracks 
   - The depot's roads start under snow too, except under the shed's roof.
   - A passenger train goes at 35% of its speed through fresh snow, and at 60% where a train has been before. It pushes the snow down to the top of the rails. The works train clears the rest.
   - Red and Green each wait for their own loop, no longer for the whole line. This was a choice: with the old wait, only their depot roads were ever crossed in snow.
+  - Red leaves out a branch that the works train is about to plough. Without this it crept round the lake line while the works train and Green waited nearly two minutes.
 - Verification:
   - Passed: 64 winter minutes at 43, 45, 70 and 97 km/h. No jam, no red light passed, no other fault. Start over repeats the hour exactly.
-  - Passed: at 45 km/h Red sets out at 2:05 and Green at 3:26, and the last snow is gone in about 10 minutes. Everyone is called home at 57:00 and is in at 58:57.
+  - Passed: at 45 km/h Red sets out at 2:05 and Green at 3:26, the line is clear at 7:45 and the last snow is gone in about 10 minutes. Everyone is called home at 57:00 and is in at 58:48.
   - Passed: Park all in the snow, the 15-minute limit, and a layout kept half cleared.
-  - Passed: 64 minutes of summer still give `main`'s fingerprint.
+  - Passed: 64 minutes of summer still give `main`'s fingerprint. So do 10 minutes after the change for Red.
 - Notes:
   - Stage 7's figures on waiting, and "no passenger train met a piece of snow", describe the earlier rule.
 
@@ -180,7 +181,7 @@ Ilya: "the apartment building looks strange with every single window lit, can we
 - Changes: each window comes on at its own moment as it gets dark. About half are lit at a time, in different shades, a few with the blue of a television. Every few seconds one of the 55 goes on or off.
 - Verification:
   - Passed: pictures of the front and the back at several moments of the evening.
-  - Passed: 64 winter minutes give the same fingerprint as before this change. Ten minutes of summer and all 20 summer views are the same as `main`.
+  - Passed: 64 winter minutes gave the same fingerprint with and without this change. Ten minutes of summer and all 20 summer views are the same as `main`.
 - Notes: the other buildings still light all their windows.
 
 ## Study closeout

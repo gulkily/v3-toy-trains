@@ -70,7 +70,7 @@ function want(tr, l) {
   if (state.park) return l.id === 'front' ? l : l === eastLink ? (blockBusy(tr, l) ? null : l) : l.road ? freeRoad(tr) : null;
   if (tr.service) return serviceWant(tr, l);
   if (tr.electric) return l.id === 'back' ? l : null;
-  if (tr.outer) return l.id === 'front' ? l : l.J && (tr.skips[l.id] || 0) >= 1 && !blockBusy(tr, l) ? l : null;   // each branch every other time round
+  if (tr.outer) return l.id === 'front' ? l : l.J && (tr.skips[l.id] || 0) >= 1 && !blockBusy(tr, l) && !leaveToPlough(l) ? l : null;   // each branch every other time round
   return null;
 }
 const wantsBranch = (tr, l) => state.park ? l === eastLink : tr.service && l.id === (tr.job === 'rest' ? 'east' : tr.job);
