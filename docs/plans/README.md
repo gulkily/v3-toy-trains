@@ -2,7 +2,8 @@
 
 Railspike cycles for the Ringhallow train set, newest first.
 
-- [snow_shower](./snow_shower/snow_shower_one_shot.md): in winter it snows now and then, and the cleared track and roads are buried again. One-shot with approval, 2027-01-01 (approved the same day); awaiting merge.
+- [shower_button](./shower_button/shower_button_one_shot.md): a Snow button that starts a shower at once. One-shot, 2027-01-01; being built.
+- [snow_shower](./snow_shower/snow_shower_one_shot.md): in winter it snows now and then, and the cleared track and roads are buried again. One-shot with approval, 2027-01-01 (approved the same day). Merged in PR #53.
 - [snow_shower](./snow_shower/snow_shower_one_shot.md): in winter it snows now and then, and the cleared track and roads are buried again. One-shot with approval, 2027-01-01 (approved the same day); being built.
 - [control_bar_fit](./control_bar_fit/control_bar_fit_one_shot.md): the control bar in one row at 1280 pixels, and vehicle names that fit on narrow phones. One-shot, 2027-01-01; awaiting merge.
 - [highlights_tour](./highlights_tour/highlights_tour_step1_solution_assessment.md): the best moments of the winter hour in under three minutes. Step 1 approved 2027-01-01 (Option B, staged moments). [Step 2](./highlights_tour/highlights_tour_step2_feature_description.md) approved 2027-01-01. [Step 3](./highlights_tour/highlights_tour_step3_development_plan.md) approved 2027-01-01. [Step 4](./highlights_tour/highlights_tour_step4_implementation_summary.md) built 2027-01-01, waiting for review.
