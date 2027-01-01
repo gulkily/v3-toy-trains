@@ -70,4 +70,24 @@ Runs use the page script inside `tools/hour.py`, driven from Node's Playwright, 
   - Red could not be taken from the depot: it needs 6 to 9 s to set out. It is placed on the loop instead.
   - A camera that stood still lost Red's engine after 13 s, so this scene moves with it.
 
+## Stage 4 - Nightfall and the fireworks
+
+**Original estimate: 0.10**
+
+**Retrospective stage work: 0.10**
+
+- Changes, all in `js/tour.js`:
+  - Nightfall, 20 s: the depot end of the town with the snow cleared and every train in. Night falls in 15 s instead of 60, and the lamps come on one by one from the depot outwards.
+  - The fireworks, 30 s: a low view over the dark town, from the first rocket of the evening's own show. Then the picture dissolves back to the visitor's town.
+  - The whole tour is 2 min 20 s.
+- Verification:
+  - Passed: pictures every 3 to 4 s at 1000x625 and every 6 to 8 s at 375x667.
+  - Passed: all 22 cases of `tools/tour.py`'s script, left 118 s into the tour, in the middle of the fireworks: daylight, snow and trains are back as they were.
+  - Passed: the tour started at 57:50, in the visitor's own evening and left during the fireworks, and started at 58:50 and played to its end. The evening goes on as if untouched for two minutes, with its own fireworks.
+  - Passed: the tour taken with every train parked, left by Stop, a switch and Run.
+  - Passed: winter, summer and picture fingerprints unchanged.
+- Notes:
+  - The check found a mistake: in the evening scenes the switch buttons were greyed out, as after Park all, so pressing one did nothing. They now stay as in the visitor's town.
+  - `stepDusk` needed no change: the tour steps it more often.
+
 *— Claude · 2027-01-01 UTC · Model: claude-opus-5-6*

@@ -23,14 +23,19 @@ function putTrain(name, seg, s) {
 }
 // the pickup as it is some seconds after it leaves the Hill House
 function driveTruck(secs) { truck.moves[0].t = .01; for (let i = 0; i < secs * 60; i++) { stepTruck(1 / 60); stepSnow(1 / 60); } }
+// the evening: the snow is cleared and everyone is in. The Park all button and the switches keep looking as they do in the town that waits outside, so they can still be pressed. part: what the first day's evening has come to (stepDay, in running.js)
+function setEvening(part) {
+  setStage(); laySnow(() => false); for (const t of trains) Object.assign(t, {parked: true, dwell: Infinity, vel: 0, parkMsg: ''}); state.park = true; truck.stay = true; day = {part, at: clock, in: clock + 999}; }   // in: nightfall waits for the next scene, not for the last train
 // someone who is looking around keeps the view until the next scene
 const fly = act => () => { if (!tour.held) act(); };
-// secs: how long it lasts. drift: how much nearer the picture comes each second. along: the train the picture goes along with. set: puts the layout and the camera in place, unseen. then: what happens later in it, at [second, what]
+// secs: how long it lasts. drift: how much nearer the picture comes each second. along: the train the picture goes along with. dusk: how much faster than in the first day night falls. set: puts the layout and the camera in place, unseen. then: what happens later in it, at [second, what]
 const SCENES = [
   {name: 'Fresh snow', secs: 35, set() { setStage(); showTown(); }, then: [[4, fly(() => filmTrain('Service', {aim: 9}, true))]]},
   {name: 'The pickup', secs: 20, set() { setStage(); driveTruck(11); filmTrain('Pickup', {aim: 9}); }, then: [[11, fly(() => change('dissolve', () => filmTrain('Pickup', {aim: 9})))]]},
   {name: 'Deep snow', secs: 20, set() { setStage(); putTrain('Red', 'outer', 12); showSpot(1.4, -7.9, .8, .6, 8, 1.08, .3); }, along: 'Red'},
-  {name: 'The cabin', secs: 15, set() { setStage(); showSpot(-11, -26.8, .72, .69, 8.8, 1.17, .8); }, drift: .985}];
+  {name: 'The cabin', secs: 15, set() { setStage(); showSpot(-11, -26.8, .72, .69, 8.8, 1.17, .8); }, drift: .985},
+  {name: 'Nightfall', secs: 20, set() { setEvening('home'); showSpot(41, 1, .85, .53, portrait ? 36 : 25, 1.05, .6); }, drift: .99, dusk: 4},
+  {name: 'The fireworks', secs: 30, set() { setEvening('still'); setDusk(1); if (portrait) showSpot(20, -8, .94, .35, 78, 1.2, 4); else showSpot(18, -8, .15, .99, 50, 1.24, 4); }, drift: .995}];
 const safely = act => { try { act(); } catch (e) { console.error(e); if (tour) endTour(); } };   // a scene that can't be played gives the visitor's hour back
 function playScene(i) { change('dissolve', () => { Object.assign(tour, {at: i, t: 0, next: 0, held: false, was: null}); SCENES[i].set(); state.spot = TOUR; syncRide(); placeCamera(); }); }
 function startTour() { keepNow(true); tour = {own: setAside(), at: 0, t: 0, next: 0}; [turn, ball] = [0, null]; state.running = true; syncTour(); safely(() => playScene(0)); }
@@ -38,6 +43,7 @@ function endTour() { const {own} = tour; change('dissolve', () => { tour = null;
 function stepTour(dt) {
   if (!tour || !state.running) return; const s = SCENES[tour.at]; tour.t += dt;
   if (s.drift && !tour.held && !calm.matches) views.overview.zoom *= s.drift ** dt;
+  if (s.dusk) stepDusk(dt * (s.dusk - 1));
   if (s.along) { const {x, z} = trains.find(t => t.name === s.along).cars[0].position, [x0, z0] = tour.was || [x, z], v = views.overview; v.px += x - x0; v.pz += z - z0; tour.was = [x, z]; }
   safely(() => {
     while (s.then && tour.next < s.then.length && tour.t >= s.then[tour.next][0]) { s.then[tour.next++][1](); state.spot = TOUR; syncRide(); }
