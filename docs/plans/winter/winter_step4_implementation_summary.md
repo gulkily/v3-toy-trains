@@ -195,6 +195,15 @@ Ilya: "the way the service trains clears the snow looks very off. it clears ahea
   - Passed: 64 winter minutes at 45 km/h, and again after Start over, give the same fingerprint as before. So do 64 minutes of summer. All 20 summer views are the same as `main`, pixel for pixel.
   - Passed: winter hours at 70 and 97 km/h, with no jam or signal fault; Park all in the snow; a layout kept half cleared.
 
+## After merge: a plough for the truck
+
+Ilya: "also, please give the truck a snow plow". Not part of the estimates.
+
+- Changes: the pickup carries a slanted orange blade in winter. It clears at the blade, with snow heaped along it. The blade lifts where there is no snow. At the Ranger's Cabin the pickup parks a little further from the woodpile, to leave room for it.
+- Verification:
+  - Passed: pictures of driving, parking and backing out. At every stop the blade is clear of the buildings; on the way it brushes a bush and a post for a moment.
+  - Passed: the runs under "where the plough cuts" were made with this in place.
+
 ## Study closeout
 
 - Cycle retrospective scope: **1.10**, against 1.15 at Step 3. The long runs found nothing to fix, and the pickup's round was quicker than expected. One rater, Claude, who had seen the earlier scores.
