@@ -4,7 +4,9 @@ Debug mode: disabled
 
 **Cycle estimate: 0.05**
 
-Status: planned 2027-01-01
+**Cycle retrospective: 0.05**
+
+Status: built and checked 2027-01-01; awaiting merge
 
 ## Original request
 
@@ -40,5 +42,15 @@ Concepts touched: Seasons (changed). Storage changes: none.
 ## History
 
 - 2027-01-01: most of the code was written before this plan, when the fix was still meant for the winter summary. It was set aside, and goes in after this plan is committed.
+- Planning commit: `a4cf169`.
+
+## Outcome and verification
+
+Delivered as planned.
+
+- Passed: pictures from 1.8 to 4.5 seconds after the start. No snow is in front of the plough until the blades reach the snow at the shed's roof. The heap is there after about a length of the plough.
+- Passed: pictures of the pickup's first snow at the Hill House.
+- Passed: 12 winter minutes and 10 summer minutes give the same fingerprints as before. All 20 summer views are identical.
+- Not checked: a real screen.
 
 *— Claude · 2027-01-01 UTC · Model: claude-opus-5-6*
