@@ -87,7 +87,7 @@ function stepAll(dt, now) {   // not "step": the pickup has a step of its own
     for (const tr of trains) drive(tr, dt);
     afterDrive(dt);
     stepTruck(dt); stepSnow(dt);
-    stepDay(); stepDusk(dt); stepFireworks();
+    stepDay(); stepDusk(dt); stepFireworks(); stepHearth();
     for (const o of railTruck.both) nosePast(o);
     for (const tr of trains) {
       if (tr.panto) {   // electric under the wire on the inner loop, diesel everywhere else; drive() says where the arm should be, and it moves only on a standing train
