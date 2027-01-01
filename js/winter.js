@@ -314,10 +314,10 @@ function bringSnow(o) {
 
 // the snow as it is at this moment, also where a front is in the middle of it, for the highlights tour; snowBack comes after bringSnow
 const snowLook = () => [snowBank, banks].flatMap(m => Object.values(m.geometry.attributes));
-const snowAside = () => ({look: snowLook().map(a => a.array.slice()), leftAt: lying.leftAt.slice(), runAt: lying.runAt.slice(), astray: lying.astray, cuts: lying.pieces.map(o => o.cut), high: lying.pieces.map(o => o.high?.slice()), rising: [...rising], fronts: cutters.map(c => [c.at.clone(), c.shape.clone(), c.was])});
+const snowAside = () => ({look: snowLook().map(a => a.array.slice()), leftAt: lying.leftAt.slice(), runAt: lying.runAt.slice(), astray: lying.astray, cuts: lying.pieces.map(o => o.cut), low: lying.pieces.map(o => o.low), high: lying.pieces.map(o => o.high?.slice()), rising: [...rising], fronts: cutters.map(c => [c.at.clone(), c.shape.clone(), c.was])});
 function snowBack(s) {
   snowLook().forEach((a, i) => { a.array.set(s.look[i]); a.needsUpdate = true; }); lying.leftAt.set(s.leftAt); lying.runAt.set(s.runAt); lying.astray = s.astray; lying.cuts.clear(); rising.clear(); for (const o of s.rising) rising.add(o);
-  lying.pieces.forEach((o, i) => { o.cut = s.cuts[i]; if (o.cut > 0) lying.cuts.add(o); if (o.high) s.high[i].forEach((h, k) => o.high[k] = h); }); cutters.forEach((c, i) => { c.at.copy(s.fronts[i][0]); c.shape.copy(s.fronts[i][1]); c.was = s.fronts[i][2]; });
+  lying.pieces.forEach((o, i) => { o.cut = s.cuts[i]; o.low = s.low[i]; if (o.cut > 0) lying.cuts.add(o); if (o.high) s.high[i].forEach((h, k) => o.high[k] = h); }); cutters.forEach((c, i) => { c.at.copy(s.fronts[i][0]); c.shape.copy(s.fronts[i][1]); c.was = s.fronts[i][2]; });
 }
 
 // ---------- the fireplace at the Ranger's Cabin: a thin column of smoke that widens, leans with the air and fades. It follows from the clock alone ----------

@@ -22,6 +22,8 @@ The first hour is a day with a plot, best seen in Watch. The works train goes ro
 
 From December through February the town is in winter, and the **Winter** switch turns that on or off at any time. The first hour then opens under fresh snow. The works train goes out first with its plough. Red and Green each wait in the depot until their own loop is clear, 2 to 3 and a half minutes at 45 km/h. Then they set out, slowly where there is still snow, which they only partly push aside. The pickup, with a plough of its own for the winter, clears every road. In the evening it gets dark, the windows light up, and there are fireworks while the town stands still.
 
+The **Highlights** button, there in winter, shows the best of that hour in 2 minutes 20 seconds: the fresh snow, the pickup's plough, Red in deep snow, the cabin, nightfall and the fireworks. Your own town waits meanwhile and goes on exactly where it was, when the tour ends or when you press Stop or any other control.
+
 What you can do:
 
 - Use the **Signal box** panel: Run / Park all, Station stops and the AI dispatcher are on it, with the six switches in a panel that opens under Switches. Tap a switch to hold it by hand; turning the AI back on hands it back.

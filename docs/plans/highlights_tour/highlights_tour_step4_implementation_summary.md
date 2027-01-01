@@ -4,9 +4,11 @@ Debug mode: disabled
 Effort study: railspike-effort / v3-toy-trains/highlights_tour; [ledger](../effort_ledger/highlights_tour.md)
 Extended estimates: enabled
 
-Status: Step 4 in progress, 2027-01-01, on `claude/project-thread-ardfra`
+Status: Step 4 complete, 2027-01-01, on `claude/project-thread-ardfra`; waiting for Ilya's review and merge
 
 **Cycle estimate: 0.55** (Step 3 value, reaffirmed at entry)
+
+**Cycle retrospective: 0.60**
 
 Planning commits checked: `6b63d0c`, `5570358` and `3fbe21a` record the approvals of Steps 1, 2 and 3.
 
@@ -105,5 +107,34 @@ Runs use the page script inside `tools/hour.py`, driven from Node's Playwright, 
   - Passed in real frames with touch at 375x667: open "more", tap Highlights, the controls go away, a tap brings them back, tap Stop, and the picture is the visitor's again.
   - Passed: Stop, another view, Winter and the end at 375x667 leave the visitor's state the same.
   - Not checked: a real phone.
+
+## Stage 6 - Documents, clip and long checks
+
+**Original estimate: 0.06**
+
+**Retrospective stage work: 0.07**
+
+- Changes:
+  - `docs/concepts/README.md`: a new entry, The highlights tour, and a mention under Seasons. `README.md`, `js/README.md`, the plans index and the ledger.
+  - `js/winter.js`: `snowAside` also keeps which pieces were run over, including those that are gone by now.
+  - A clip of the whole tour, 2 min 16 s at 12 frames a second, in the project's files: `highlights-tour/highlights-tour.mp4`. Not in the repository.
+- Verification: see the closing checks.
+- Notes:
+  - Watch, The opening, The first day and Repeatable runs needed no change: the tour uses them and doesn't change what they say.
+
+## Closing checks
+
+- Passed: 64 winter minutes, 10 summer minutes and 20 summer pictures give the same fingerprints as before this cycle. Twelve winter minutes and the summer checks were run again after the last edit, which touches only bringing the snow back.
+- Passed, after the last edit: all 22 cases of the tour check, left 60 s into the tour.
+- Passed: the tour shows the same second by second in a fresh town and in one that was played at 80 km/h without stops, with a switch held by hand, and kept and reopened. Taken twice in a row it is the same again.
+- Passed: setting up a scene takes 25 to 93 ms here, the pickup's the longest.
+- Passed: `./v3 toys check` says ok, 1,317 KB. `git diff --check`, and a read of the whole diff.
+- Success criteria of Step 2: met in simulated runs, and the button, the dissolve and touch in real frames.
+- Not checked: a real screen, phone or graphics card, and `python3 tools/tour.py` itself (its Python Playwright is not in this environment; the same page script was run from Node).
+
+## Study closeout
+
+- Cycle retrospective scope: **0.60**, against 0.55 at Step 3. Bringing the visitor's hour back exactly needed more parts than the trials showed: seeds, the order of the flowers, the last verge sown and the cut snow. One rater, Claude, who had seen the earlier scores.
+- Maintainer judgment of a comfortable fit: pending.
 
 *— Claude · 2027-01-01 UTC · Model: claude-opus-5-6*
