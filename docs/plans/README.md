@@ -2,6 +2,7 @@
 
 Railspike cycles for the Ringhallow train set, newest first.
 
+- [snow_junctions](./snow_junctions/snow_junctions_one_shot.md): at a turnout, the other branch's snow is cut along the ploughed track. One-shot, 2027-01-01; awaiting merge.
 - [snow_heap](./snow_heap/snow_heap_one_shot.md): the plough pushes no snow before it reaches any. One-shot, 2027-01-01; awaiting merge.
 - [winter](./winter/winter_step1_solution_assessment.md) (item 8 of the [town life checklist](./town_life_checklist.md), and part of item 3): a winter town that opens under fresh snow and ends its first day with New Year's fireworks. Step 1 approved 2026-12-31 (Option C, in one cycle). [Step 2](./winter/winter_step2_feature_description.md) approved 2026-12-31 (without falling snow). [Step 3](./winter/winter_step3_development_plan.md) approved 2026-12-31. [Step 4](./winter/winter_step4_implementation_summary.md) complete 2026-12-31, not merged.
 - [true_blocks](./true_blocks/true_blocks_step1_solution_assessment.md) (items 2 to 4 of the [signal blocks checklist](./signal_blocks_checklist.md)): every light tells the truth up to the next light, and trains leaving the depot obey theirs. Step 1 approved 2026-12-31 (Option B, with three more lights). [Step 2](./true_blocks/true_blocks_step2_feature_description.md) approved 2026-12-31. [Step 3](./true_blocks/true_blocks_step3_development_plan.md) approved 2026-12-31. [Step 4](./true_blocks/true_blocks_step4_implementation_summary.md) complete, waiting for review.
