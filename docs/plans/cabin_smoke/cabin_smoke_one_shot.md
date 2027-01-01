@@ -4,7 +4,9 @@ Debug mode: disabled
 
 **Cycle estimate: 0.04**
 
-Status: planned 2027-01-01
+**Cycle retrospective: 0.04**
+
+Status: built and checked 2027-01-01; awaiting merge
 
 ## Original request
 
@@ -30,5 +32,15 @@ Concepts touched: Seasons (changed). Storage changes: none.
 
 - Pictures of the cabin by day and at night, close and from far off; a summer picture without smoke.
 - Winter and summer fingerprints; summer views.
+
+## Outcome and verification
+
+Planning commit: `65f5a5f`.
+
+Delivered, with one change: the draft's see-through balls looked like a string of beads, so the smoke is 30 soft patches that run into each other.
+
+- Passed: pictures by day and at night, close, from above and from across the table.
+- Passed: 6 winter minutes and 10 summer minutes give the same fingerprints as before. All 20 summer views are identical.
+- Not checked: a real screen.
 
 *— Claude · 2027-01-01 UTC · Model: claude-opus-5-6*

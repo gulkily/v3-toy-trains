@@ -45,6 +45,7 @@ const flats = {g: null, win: null, panes: null};   // the Apartments' windows, l
   put(g, box(.4, .16, .3, mat(0xb8bcc2)), -.5, .94, -.3);
 }
 
+const cabinFlue = new THREE.Vector3();   // the top of its chimney, where smoke comes out in winter (winter.js)
 { // the Ranger's Cabin: logs, a stone chimney and a porch, in a clearing in the Lake Board woods
   const W = 1.4, D = .95, H = .5, g = homeAt(-11.2, -26.45, .55), front = D / 2, logM = mat(0x8a5f3c), rf = mat(0x3f5a45);
   put(g, box(W + .2, .06, D + .62, stoneM), 0, .03, .2); put(g, box(W - .04, H, D - .04, darkWoodM), 0, .06 + H / 2, 0);
@@ -55,7 +56,7 @@ const flats = {g: null, win: null, panes: null};   // the Apartments' windows, l
   const a = Math.atan2(.36, front); put(g, box(W + .34, .04, .74, rf), 0, .76, -.275, -a); put(g, box(W + .34, .04, .74, rf), 0, .76, .275, a); put(g, box(W + .34, .035, .5, rf), 0, .545, .78, .2); put(g, box(W + .34, .05, .07, darkWoodM), 0, .945, 0);
   many(g, new THREE.CylinderGeometry(.025, .025, .46, 6), darkWoodM, [-.68, -.24, .24, .68].map(x => [x, .28, .95]), true); [-.46, .46].forEach(x => put(g, box(.42, .025, .025, woodM), x, .25, .95));
   put(g, box(.26, .4, .04, mat(0x2f5a4a)), 0, .26, front + .045); many(g, slab(.28, .24, .03), trimM, [[-.42, .33, front + .045], [.42, .33, front + .045], [-W / 2 - .05, .33, 0, Math.PI / 2]]); many(g, slab(.22, .18, .045), glassM, [[-.42, .33, front + .045], [.42, .33, front + .045], [-W / 2 - .05, .33, 0, Math.PI / 2]]);
-  bench(g, .45, .62); put(g, box(.26, 1.1, .3, stoneM), W / 2 + .16, .55, 0); put(g, box(.32, .06, .36, mat(0x8d8a80, {flatShading: true})), W / 2 + .16, 1.12, 0);
+  bench(g, .45, .62); put(g, box(.26, 1.1, .3, stoneM), W / 2 + .16, .55, 0); put(g, box(.32, .06, .36, mat(0x8d8a80, {flatShading: true})), W / 2 + .16, 1.12, 0); g.updateMatrixWorld(); g.localToWorld(cabinFlue.set(W / 2 + .16, 1.15, 0));
   // the woodpile: split logs, end on, between two stakes
   const pile = [], ends = []; for (let r = 0; r < 4; r++) for (let c = 0; c < 7 - (r % 2); c++) { const z = -.33 + c * .1 + (r % 2) * .05, y = .055 + r * .088; pile.push([-1.02, y, z]); ends.push([-1.182, y, z, -Math.PI / 2]); }
   many(g, new THREE.CylinderGeometry(.05, .05, .32, 7).rotateZ(Math.PI / 2), darkWoodM, pile, true); many(g, new THREE.CircleGeometry(.042, 7), mat(0xc9a877), ends); [-.42, .42].forEach(z => put(g, box(.03, .46, .03, woodM), -1.02, .23, z));

@@ -302,6 +302,16 @@ function bringSnow(o) {
   const bit = t => (_, i) => on && parseInt(t?.[i >> 2] || 0, 16) >> (i & 3) & 1; laySnow(bit(o?.there), bit(o?.low), !!on || !!(winterOn && o?.ploughed));
 }
 
+// ---------- the fireplace at the Ranger's Cabin: a thin column of smoke that widens, leans with the air and fades. It follows from the clock alone ----------
+const HEARTH = {puffs: 30, life: 8, rise: 2.3, lean: .9};   // life: seconds from the chimney until it is gone; rise, lean: how far up and aside it gets by then
+const smoke = Array.from({length: HEARTH.puffs}, () => { const m = new THREE.Sprite(new THREE.SpriteMaterial({map: softDot, transparent: true, opacity: 0, depthWrite: false})); winterThings.add(m); return m; });
+function stepHearth() {
+  if (!winterOn) return;
+  smoke.forEach((m, i) => { const t = clock / HEARTH.life + i / HEARTH.puffs, u = t % 1, a = (Math.floor(t) * HEARTH.puffs - i) * 2.4, wide = .2 + .75 * u;   // a: each puff wanders off a little its own way
+    m.position.set(cabinFlue.x + HEARTH.lean * u ** 1.6 * (1 + .25 * Math.sin(clock * .13)) + Math.sin(a) * .1 * u, cabinFlue.y + HEARTH.rise * u ** .85, cabinFlue.z + .25 * u * Math.sin(clock * .21) + Math.cos(a) * .1 * u);
+    m.scale.setScalar(wide); m.material.opacity = .8 * Math.min(1, u * 16) * (1 - u) ** 1.2; m.material.color.setHex(0x8f95a1).multiplyScalar(1 - .55 * dusk); });
+}
+
 // ---------- putting it on and taking it off ----------
 const tint = new THREE.Color();
 function syncSeason() {
@@ -310,7 +320,7 @@ function syncSeason() {
   for (const m of summerOnly) m.visible = !winterOn;
   for (const [m, c, r] of water) { m.color.setHex(winterOn ? 0x9fc3d6 : c); m.roughness = winterOn ? .3 : r; }
   if (!winterOn) { setDusk(0); if (lying.fell) laySnow(() => false, undefined, false); }
-  setLight();
+  stepHearth(); setLight();
 }
 function setLight() {
   const L = winterOn ? LIGHT.winter : LIGHT.summer;
