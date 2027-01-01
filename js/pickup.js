@@ -64,7 +64,7 @@ railTruck.both = [...trains, railTruck.proxy];
   const doorIn = P => { const a = S('hill', P.slow, P.stop), k = Math.max(1, a.length - 24), back = d => V(P.stop[0] - Math.cos(P.ang) * d, P.stop[1] - Math.sin(P.ang) * d); return smooth([...a.slice(0, k).filter((p, i) => i % 6 === 0 || i === k - 1), back(.42), back(.2), back(0)]); };   // it comes to a stand at the angle it is parked at
   const doorOut = P => { const [x, z] = P.stop, R = .46, a0 = .26, back = []; for (let i = 0; i <= 16; i++) { const a = a0 + .95 * i / 16; back.push(V(x + R * (Math.cos(a0) - Math.cos(a)), z + R * (Math.sin(a) - Math.sin(a0)))); }   // it stands turned a little away from the wire mast behind it
     const e = back[16]; return [back, smooth([e, V(e.x - .28, e.z - .14), V(-6.72, 2.95), V(...P.slow)])]; };
-  // the winter round, once, after a fresh snowfall: over every road there is, so it also calls at the two places it otherwise never drives to.
+  // the winter round, once after a fresh snowfall and once after every shower: over every road there is, so it also calls at the two places it otherwise never drives to.
   // It turns there on the open ground: a little way back round a bend, then forward onto the road
   const SPUR = ROADS.spur.pts[0], FORK = ROADS.homes.pts[0], TRACKSIDE = ROADS.cabin.pts[0];
   const CALLS = {homes: {name: 'the Apartments', stand: [33.2, 7.32], ang: 0, r: .5, road: 'homes', off: [[32.62, 7.12], [32.35, 7.27], [32.02, 7.14], [31.78, 6.75], [31.65, 6.2]], from: [31.6, 5.4]},
@@ -87,8 +87,8 @@ railTruck.both = [...trains, railTruck.proxy];
     return null;
   }
   function planTrip(dry = !snowbound()) {   // dry: no lap of a loop that may still be under snow
-    if (T.round >= ROUND.length) T.round = null;   // the winter round is over
-    const winter = T.round !== null, [from, to, roadFn] = winter ? ROUND[T.round++] : ROUTE[T.trip % ROUTE.length], A = place(from), B = place(to);
+    if (T.round >= ROUND.length) { if (T.again) { T.again = false; T.round = 0; } else { T.round = null; T.trip = T.after; } }   // the winter round is over: on with the trip that leaves from here, or once more round if it has snowed again meanwhile
+    const winter = T.round !== null, [from, to, roadFn] = winter ? ROUND[(T.start + T.round++) % ROUND.length] : ROUTE[T.trip % ROUTE.length], A = place(from), B = place(to);
     const road = roadFn(); T.dry = dry; const lapOn = !dry || winter ? null : T.trip % 8 === 0 ? 'inner' : T.trip % 8 === 7 ? 'outer' : null;   // a lap of the inner loop leaving the Hill House, the outer coming home
     const [back, off] = A.door ? doorOut(A) : A.stand ? callOut(A) : padOut(A), into = B.door ? doorIn(B) : B.stand ? callIn(B) : padIn(B), says = {off: 'leaving ' + A.name, msg: 'to ' + B.name, to: B.door ? 'pulling up at ' + B.name : 'parking at ' + B.name};
     const moves = [{...path(back, true, back.length), ...says}], spot = lapOn && railSpot(road, lapOn);
@@ -209,16 +209,19 @@ railTruck.both = [...trains, railTruck.proxy];
         v = Math.min(CRUISE.rail(), v + TACC * dt); s += v * dt; railPos(m.seg, m.s0 + s, here); if (s >= segs[m.seg].len) { on(); v = 0; } }
       else { const left = m.L - d; v = Math.min(CRUISE[inPad(m, d) ? 'pad' : 'road'](), v + TACC * dt, Math.sqrt(2 * TDEC * left) + .05); d += v * dt; at(m, d, here); if (d >= m.L) on(); } }
     return out; };
-  T.step = step; T.moves = [{k: 'park', t: 6, at: 'hill'}]; T.round = null;   // round: how many trips of the winter round have been planned, or null when there is none
-  T.goRound = () => { T.round = 0; T.trip = ROUTE.length; };   // from the Hill House door, where a fresh start puts it
+  T.step = step; T.moves = [{k: 'park', t: 6, at: 'hill'}]; T.round = null; T.start = 0; T.after = ROUTE.length;   // round: how many trips of the winter round have been planned, or null when there is none; start: the trip of the round it began with; after: the trip to go on with
+  // the round goes once round every road and ends where it began. A fresh start begins it at the Hill House door; after a shower it begins where the trip under way ends
+  T.goRound = () => { if (T.round > 0) { T.again = true; return; } const here = T.moves[T.moves.length - 1]?.at; T.again = false; T.round = 0; T.start = Math.max(0, ROUND.findIndex(r => r[0] === here)); T.after = ROUTE.length + Math.max(0, ROUTE.findIndex(r => r[0] === here)); };
   const ROAD_KEY = 'joined ' + JSON.stringify(Object.values(ROADS).map(r => +r.L.toFixed(2)));   // 'joined': how a trip is split into moves; change it when that changes
   // the pickup's place, for coming back later: its trip is planned again from its number, then it goes on from where it was
-  T.save = () => { const m = T.moves[T.mi]; return {roads: ROAD_KEY, trip: T.trip, dry: T.dry, round: T.round, mi: T.mi, d: T.d, vel: T.vel, onRail: T.onRail, onTrack: T.onTrack, h: -T.g.rotation.y, guide: T.guides[0].position.y, wheel: T.wheels[0].rotation.z,
+  T.save = () => { const m = T.moves[T.mi]; return {roads: ROAD_KEY, trip: T.trip, dry: T.dry, round: T.round, start: T.start || undefined, after: T.round === null ? undefined : T.after, again: T.again || undefined, mi: T.mi, d: T.d, vel: T.vel, onRail: T.onRail, onTrack: T.onTrack, h: -T.g.rotation.y, guide: T.guides[0].position.y, wheel: T.wheels[0].rotation.z,
     m: m && {t: m.t, ph: m.ph, s: m.s, from: m.from && {p: m.from.p.toArray(), h: m.from.h}, zones: m.zones && m.zones.map(z => [z.clearT, !!z.go])}}; };
   T.load = o => {
     if (o.roads !== ROAD_KEY) o = {trip: 0, mi: 0, d: 0, vel: 0, onRail: false, onTrack: false, guide: .07, wheel: 0};   // the roads have changed since: start again from the Hill House
-    T.round = null;
-    if (o.round > 0) { T.trip = o.trip; T.round = o.round - 1; planTrip(); } else if (o.round === 0) { T.goRound(); T.moves = [{k: 'park', t: 6, at: 'hill'}]; }
+    T.round = null; T.start = o.start || 0; T.after = o.after ?? ROUTE.length; T.again = !!o.again;
+    if (o.round > 0) { T.trip = o.trip; T.round = o.round - 1; planTrip(); }
+    else if (o.round === 0 && o.after !== undefined && o.trip) { T.trip = o.trip - 1; planTrip(o.dry ?? true); T.round = 0; }   // a round that waits for the trip under way to end
+    else if (o.round === 0) { T.moves = [{k: 'park', t: 6, at: 'hill'}]; T.goRound(); }
     else if (o.trip) { T.trip = o.trip - 1; planTrip(o.dry ?? true); } else { T.trip = 0; T.moves = [{k: 'park', t: 6, at: 'hill'}]; }
     Object.assign(T, {mi: o.mi, d: o.d, vel: o.vel, onRail: o.onRail, onTrack: o.onTrack, gear: 0, placed: o.h !== undefined}); if (o.h !== undefined) T.g.rotation.y = -o.h; T.guides.forEach(g => g.position.y = o.guide); T.wheels.forEach(w => w.rotation.z = o.wheel);
     const m = T.moves[T.mi]; if (!m || !o.m) return;
