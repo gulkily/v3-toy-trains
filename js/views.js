@@ -304,7 +304,7 @@ const flyToPlace = () => { if (!blend) return 0; const dur = flightTime(blend, s
 const APART = 2; let sinceFlight = 0;   // scenes since the last flight, the one it landed on included
 const flies = who => { const go = FLIGHTS && !calm.matches && sinceFlight >= APART && filmed() !== who && !(filmed() && !who); sinceFlight = go ? 1 : sinceFlight + 1; return go; };
 function toStill() {
-  enterMode('overview', calm.matches); state.spot = WATCH; Object.assign(views.overview, HOMES.overview); sinceFlight = 1;
+  enterMode('overview', calm.matches); state.spot = WATCH; Object.assign(views.overview, HOMES.overview); if (winterOn && !calm.matches) seeShow(); sinceFlight = 1;
   const v = views.overview; place = {age: -flyToPlace(), stay: 0, still: true, touched: -9, was: [v.az, v.pol, v.zoom, v.px, v.pz].join()};
   ball = null; rest = 1; quietFor = 0; lastUp = 'Overview'; shown[lastUp] = clock; upNow = {level: 'low', story: {name: 'still', impact: 0, when: 0, who: [], spots: []}, name: lastUp, t: clock, day: 'still'}; syncRide();
 }
