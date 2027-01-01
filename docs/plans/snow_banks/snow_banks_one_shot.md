@@ -4,7 +4,9 @@ Debug mode: disabled
 
 **Cycle estimate: 0.12**
 
-Status: planned 2027-01-01
+**Cycle retrospective: 0.12**
+
+Status: built and checked 2027-01-01; awaiting merge
 
 ## Original request
 
@@ -35,5 +37,19 @@ Concepts touched: Seasons (changed). Storage changes: one optional flag in the l
 - Pictures of the plough and the pickup making banks, a turnout before and after its other branch is ploughed, a level crossing, lines side by side, a station, a bridge and a yard.
 - A reload halfway and after all is clear. Start over. Winter off and on.
 - Winter and summer fingerprints; summer views; time to work out a frame.
+
+## History
+
+- Planning commit: `a71baba`.
+
+## Outcome and verification
+
+Delivered as planned. Two limits to know about: a bridge has no banks, and a cleared yard has none round its edge.
+
+- Passed: pictures of the plough and the pickup at work, turnouts, level crossings on the East Board and at the dome, the three roads beside each other at the depot, both kinds of bridge, a station's track, the yards, the Apartments and the cabin.
+- Passed: a reload after 2 minutes and after 12, when all is clear. The banks are there. Start over takes them away and they come back with the ploughing. Winter off takes them away for good.
+- Passed: 64 winter minutes and 10 summer minutes give the same fingerprints as before, and Start over gives the same hour again. All 20 summer views are identical.
+- The time to work out a frame is unchanged (0.3 to 0.4 ms), and so is the time to load the page.
+- Not checked: a real screen or phone.
 
 *— Claude · 2027-01-01 UTC · Model: claude-opus-5-6*
