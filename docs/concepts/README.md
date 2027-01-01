@@ -123,6 +123,7 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 
 ## Watch
 
+- On the page it is the **Auto camera** box (`#watch`). Watch stays its name in the code and in this inventory.
 - Purpose: something to leave running, or to record, with nothing over the picture.
 - How it works: one vehicle has "the ball", the most interesting thing going on now or in the next seconds. Watch stays with it for two or three scenes, then takes a calm look at something that hasn't been shown for a while: a place, or a vehicle on its own. Parked trains are left out.
 - Highs and lows: a high moment (impact .75 and up) gets a closer, shorter scene with everyone involved in it, at most one every 35 seconds. The longer since the last one, the more a high counts. Calm scenes are wider and longer.
