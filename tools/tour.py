@@ -24,7 +24,7 @@ window.tourCheck = {
     .filter(s => s && !document.querySelector(s).matches(TOUR_KEEPS)),
   play(secs) { for (let i = Math.round(secs * 60); i > 0; i--) stepAll(1 / 60, performance.now()); },
   // start the tour and let it run; 0 plays it to its end
-  tour(secs) { tourBtn.click(); let n = 0; const scenes = []; while (touring() && n < (secs || 600) * 60) { stepAll(1 / 60, performance.now()); n++; if (tour && scenes[scenes.length - 1] !== SCENES[tour.at].name) scenes.push(SCENES[tour.at].name); } return {secs: n / 60, scenes, on: touring()}; },
+  tour(secs) { tourBtn.click(); let n = 0; const scenes = []; while (touring() && n < (secs || 600) * 60) { stepAll(1 / 60, performance.now()); n++; if (tour && scenes[scenes.length - 1] !== tour.scene.name) scenes.push(tour.scene.name); } return {secs: n / 60, scenes, on: touring()}; },
   // press a control as a visitor would: a slider is moved, a box is clicked, the map is tapped in the middle
   press(what) { const e = document.querySelector(what); if (e.type === 'range') { e.value = 60; e.dispatchEvent(new Event('input', {bubbles: true})); e.dispatchEvent(new Event('change', {bubbles: true})); }
     else if (e.tagName === 'CANVAS') { const r = e.getBoundingClientRect(); e.dispatchEvent(new MouseEvent('click', {bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2})); } else e.click(); },

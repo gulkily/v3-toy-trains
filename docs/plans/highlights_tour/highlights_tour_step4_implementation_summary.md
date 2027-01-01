@@ -90,4 +90,20 @@ Runs use the page script inside `tools/hour.py`, driven from Node's Playwright, 
   - The check found a mistake: in the evening scenes the switch buttons were greyed out, as after Park all, so pressing one did nothing. They now stay as in the visitor's town.
   - `stepDusk` needed no change: the tour steps it more often.
 
+## Stage 5 - Phone and reduced motion
+
+**Original estimate: 0.05**
+
+**Retrospective stage work: 0.05**
+
+- Changes:
+  - `js/tour.js`: for a visitor who asked for less motion, every change is a plain cut, the picture never drifts, Red's scene keeps still and cuts ahead to the engine now and then, and the tour ends with the lamps. It is 1 min 50 s then.
+  - On an upright phone, nightfall and the fireworks have views of their own (part of Stage 4).
+- Verification:
+  - Passed: the whole tour at 375x667 with reduced motion: between cuts the camera moved 0.00 in every scene, and there were no fireworks.
+  - Passed: the whole tour at 375x667 and 667x375, 140 s each. Pictures at both sizes.
+  - Passed in real frames with touch at 375x667: open "more", tap Highlights, the controls go away, a tap brings them back, tap Stop, and the picture is the visitor's again.
+  - Passed: Stop, another view, Winter and the end at 375x667 leave the visitor's state the same.
+  - Not checked: a real phone.
+
 *— Claude · 2027-01-01 UTC · Model: claude-opus-5-6*
