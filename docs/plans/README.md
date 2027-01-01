@@ -2,6 +2,7 @@
 
 Railspike cycles for the Ringhallow train set, newest first.
 
+- [lamps_one_by_one](./lamps_one_by_one/lamps_one_by_one_one_shot.md): the lamps come on one after the other at dusk. One-shot, 2027-01-01; awaiting merge.
 - [snowman](./snowman/snowman_one_shot.md): a snowman in front of the cabin in winter. One-shot, 2027-01-01; awaiting merge.
 - [cabin_smoke](./cabin_smoke/cabin_smoke_one_shot.md): smoke from the chimney of the cabin in winter. One-shot, 2027-01-01; awaiting merge.
 - [snow_banks](./snow_banks/snow_banks_one_shot.md): ploughed snow stays beside the rails and roads as low banks. One-shot, 2027-01-01; awaiting merge.
