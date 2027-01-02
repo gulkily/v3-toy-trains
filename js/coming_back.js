@@ -9,7 +9,7 @@ const TRAIN_KEYS = ['vel', 'parked', 'resting', 'skipOdo', 'status', 'parkMsg', 
 const SETTINGS = ['ride', 'mode', 'running', 'speed', 'stops', 'wobble', 'park', 'spot', 'bare'];
 const r2 = x => Math.round(x * 100) / 100;
 function snapshot(now) {
-  return {v: 1, track: TRACK, winter: state.winter, snow: keepSnow(), clock, visited, learned, dirt, ageAcc, gateK, flowers: keepFlowers(now), truck: truck.save(), lamps: [sigT, signals.map(g => g.aspect).join('')], holds: railTruck.both.map(o => [o.inside, ...o.holds].map(h => h && [signals.indexOf(h.g), h.parts])), evening: evening(),
+  return {v: 1, track: TRACK, winter: state.winter, snow: keepSnow(), fox: stepFox.save(), clock, visited, learned, dirt, ageAcc, gateK, flowers: keepFlowers(now), truck: truck.save(), lamps: [sigT, signals.map(g => g.aspect).join('')], holds: railTruck.both.map(o => [o.inside, ...o.holds].map(h => h && [signals.indexOf(h.g), h.parts])), evening: evening(),
     state: Object.fromEntries(SETTINGS.map(k => [k, state[k]])), views: {overview: views.overview, follow: views.follow, cab: views.cab},
     switches: Object.fromEntries(switches.map(l => [l.id, [l.cross, !!l.manual]])),
     trains: trains.map(t => ({...Object.fromEntries(TRAIN_KEYS.map(k => [k, t[k]])), dwell: t.dwell === Infinity ? 'held' : t.dwell, at: stops.indexOf(t.atStop), skipAt: stops.indexOf(t.skip)}))};
@@ -25,7 +25,7 @@ function restore(o) {
     trains.forEach((t, i) => { const q = o.trains[i]; for (const k of TRAIN_KEYS) t[k] = q[k];
       Object.assign(t, {dwell: q.dwell === 'held' ? Infinity : q.dwell, atStop: stops[q.at] || null, skip: stops[q.skipAt] || null, sownLast: null});
       if (t.panto) setPanto(t.panto, t.pk); placeTrain(t); });
-    bringFlowers(o.flowers, o.sown); bringSnow(o.snow); truck.load(o.truck); stepTruck(0); paintWear(); updateSignals();
+    bringFlowers(o.flowers, o.sown); bringSnow(o.snow); stepFox.load(o.fox); truck.load(o.truck); stepTruck(0); paintWear(); updateSignals();
     if (o.lamps && o.lamps[1].length === signals.length) { sigT = o.lamps[0]; signals.forEach((g, i) => showAspect(g, +o.lamps[1][i])); }   // the trains obey the lamps, so they come back exactly as they were
     // what each vehicle holds comes back too; in a layout kept before there was anything to hold, each has the block it stands in
     const known = o.holds && o.lamps[1].length === signals.length;
@@ -152,10 +152,9 @@ function stepAll(dt, now) {   // not "step": the pickup has a step of its own
   dispatchFlash = Math.max(0, dispatchFlash - dt * 1.5);
   for (const m of thinkLamps) m.color.setRGB(.27 + .73 * dispatchFlash, .77 + .23 * dispatchFlash, .42 + .58 * dispatchFlash);   // green, flashing white when a switch is set
   if (charger.lamp) { const g = trains.find(t => t.electric), on = g && onCharger(g); charger.lamp.color.setHex(!on ? 0x333333 : g.batt >= 1 ? 0x46c46a : (performance.now() % 1000 < 550 ? 0xf0a030 : 0x5a3a10)); }   // amber blinking while charging, green when full
-  { const tt = performance.now() / 1000; for (const d of ducks) { const u = d.userData.duck, a = tt * .25 + u.ph; d.position.x = u.x + Math.sin(a) * .5; d.position.z = u.z + Math.sin(a * 2) * .22; d.rotation.y = Math.atan2(-Math.sin(a * 2) * .44, Math.cos(a) * .5); d.position.y = .02 + Math.sin(tt * 2 + u.ph) * .01; } }
   if (diag.classList.contains('open') && (diagT -= dt) < 0) { diagT = .1; drawDiagram(); }
   for (const tr of trains) placeTrain(tr, dt);
-  stepFox(dt);
+  stepFox(dt); stepDucks();
   updateCab(state.running ? dt : 0);
   placeCamera(dt);
   stepTour(dt);

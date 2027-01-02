@@ -2,6 +2,7 @@
 
 Railspike cycles for the Ringhallow train set, newest first.
 
+- [wider_range](./wider_range/wider_range_step1_solution_assessment.md): the fox and the ducks travel further. Step 1 approved 2027-01-02 (Option C, over the rails too). [Step 2](./wider_range/wider_range_step2_feature_description.md) approved 2027-01-02. [Step 3](./wider_range/wider_range_step3_development_plan.md) approved 2027-01-02. [Step 4](./wider_range/wider_range_step4_implementation_summary.md) complete 2027-01-02, not merged.
 - [auto_camera](./auto_camera/auto_camera_one_shot.md): the Watch box is labelled Auto camera. One-shot, 2027-01-01; awaiting merge.
 - [shower_button](./shower_button/shower_button_one_shot.md): a Snow button that starts a shower at once. One-shot, 2027-01-01; awaiting merge.
 - [snow_shower](./snow_shower/snow_shower_one_shot.md): in winter it snows now and then, and the cleared track and roads are buried again. One-shot with approval, 2027-01-01 (approved the same day). Merged in PR #53.
