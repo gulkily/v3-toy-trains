@@ -51,3 +51,27 @@ Runs use the page script inside `tools/hour.py`, driven from Node's Playwright, 
   - The pickup counts as faster near the rails (40 km/h) than on a road (30 km/h), which are the most it ever does.
 
 *— Claude · 2027-01-02 UTC · Model: claude-opus-5-6*
+
+## Stage 3 - Outings that cross nothing
+
+**Original estimate: 0.13**
+
+**Retrospective stage work: 0.13**
+
+- Changes:
+  - `js/animals.js`: the fox walks by steps, through `OUTINGS`: the clearing, the Grove Pods and behind the lake, in turn, with 35 seconds in the den between them. His poses are as they were. At the end of a stop he now turns the way he will go before he sets off.
+  - `js/coming_back.js`: where he is, is kept with the layout.
+  - In the clearing he stays at least 1.6 units from the lake line; before, he came as near as 1.05.
+- Verification:
+  - Passed: along the three paths he is never nearer than 1.59 units to a rail or 3.9 to a road, and never touches a tree, post or building. The nearest is a tree trunk at 0.12, measured from his middle; he is 0.07 to each side. He makes no jump in place or direction. The outings take 1:24, 2:03 and 3:39.
+  - Passed: kept and opened again at 10 moments, he is in the same place 6 seconds later.
+  - Passed: a layout without him, and seven broken entries, open with him in his den; so does Start over. Pause stops him.
+  - Passed: trains, pickup, switches and snow are the same as on `main` in 10 minutes of summer and winter. With Auto camera off, flowers and seeded choices are too (8 minutes).
+  - Passed: a highlights tour from 0:30 and 5:00, stopped or played to its end, leaves everything the same 60 seconds later.
+  - Passed: pictures of ten moments.
+- Notes:
+  - Auto camera and the flowers draw on the same seeded choices. So once Auto camera shows another scene, because the fox is out at another time, different flowers grow too. Step 2 expected the flowers to stay the same; that holds only with Auto camera off. Trains are never affected.
+  - Found on the way, and the same on `main`: at the moment a tour ends, the vehicle buttons and the Auto camera box can be a scene behind for a moment. Not changed here.
+  - The Fox view still looks at the clearing only (Stage 4).
+
+*— Claude · 2027-01-02 UTC · Model: claude-opus-5-6*
