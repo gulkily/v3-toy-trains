@@ -36,8 +36,7 @@ const plain = {before: THREE.Material.prototype.onBeforeCompile, key: THREE.Mate
 const summerOnly = [...Object.values(PLANTS).map(p => p.m), ...Object.values(PARTS).map(p => p.im.material), seedMesh.material, tuftMesh.material];
 const water = [pond.material, lakeWater.material].map(m => [m, m.color.getHex(), m.roughness]);
 { // the ducks keep a patch of the lake open
-  const d = ducks.map(q => q.userData.duck), x = d.reduce((t, q) => t + q.x, 0) / d.length, z = d.reduce((t, q) => t + q.z, 0) / d.length;
-  const open = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshStandardMaterial({color: 0x2a5f85, roughness: .12, metalness: .25})); open.rotation.x = -Math.PI / 2; open.scale.set(1.25, .75, 1); open.position.set(x, .032, z); open.receiveShadow = true; winterThings.add(open);
+  const open = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshStandardMaterial({color: 0x2a5f85, roughness: .12, metalness: .25})); open.rotation.x = -Math.PI / 2; open.scale.set(PATCH.rx, PATCH.rz, 1); open.position.set(PATCH.x, .032, PATCH.z); open.receiveShadow = true; winterThings.add(open);
 }
 
 // ---------- for New Year's: a tree on the lawn by the East End Store, and a string of lights under each station's roof ----------

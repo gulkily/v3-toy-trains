@@ -6,6 +6,7 @@
 // is no when that can't be worked out. Reads where things are and changes nothing ----------
 const WARY = {rail: 1.5, road: .8, near: 3, trot: 1, spare: 1.5,   // rail, road: an animal keeps this far from every rail, and from the middle of every road, unless it is crossing; near: nothing on wheels may come this close to it meanwhile; trot: its speed across; spare: seconds on top
   train: 100 * KMH * 1.25, truck: 40 * KMH, drive: 30 * KMH};   // the most a train (the works train on its way to a job), and the pickup on the rails and on a road, ever do
+const gently = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };   // from 0 to 1 with a soft start and end
 const pathOf = (pts, closed = false) => Object.assign(new THREE.CatmullRomCurve3(pts.map(v3), closed, 'centripetal'), {arcLengthDivisions: 2000});   // fine enough for an even pace
 // the places to cross, from one waiting spot to the other, both well off the rails and the roads. Nobody waits in between
 const CROSSINGS = {
@@ -149,22 +150,22 @@ const stepFox = (() => {
   // how far along his path he is: up to pace over EASE seconds, and down again at the end
   const along = (p, k) => p.what !== 'walk' ? p.a : k < EASE ? p.a + p.pace * k * k / EASE / 2 : p.t - k < EASE ? p.b - p.pace * (p.t - k) ** 2 / EASE / 2 : p.a + p.pace * (k - EASE / 2);
   let me = inDen();   // which outing, which part of it, for how long, where he looks, how far he has sat down at a crossing, how long he had waited there, and whether he gave up
-  const smooth = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }, tn = new THREE.Vector3(), near = new THREE.Vector3();
+  const tn = new THREE.Vector3(), near = new THREE.Vector3();
   return Object.assign(dt => {
     if (!state.running) dt = 0;
     const p = step(me, dt, p => p.what === 'look' || Math.floor(me.k * 4) !== Math.floor((me.k - dt) * 4) ? ask(p) : false), k = me.k, left = p.t - k, going = p.what === 'walk';
     fox.visible = p.what !== 'home'; if (!fox.visible) return;
     const s = along(p, k); me.down = Math.max(0, Math.min(1, me.down + (p.what === 'wait' && k > .6 ? dt : -dt) / .7));
     // at a stop he turns first, then settles, and before he goes on he turns the way he will go
-    const speed = going ? Math.min(1, k / EASE, left / EASE) : 0, held = going ? 0 : smooth((Math.min(k, left) - .6) / .7), sit = p.over ? smooth(me.down) : p.what === 'sit' ? held : 0, sniff = p.what === 'sniff' ? held : 0;
+    const speed = going ? Math.min(1, k / EASE, left / EASE) : 0, held = going ? 0 : gently((Math.min(k, left) - .6) / .7), sit = p.over ? gently(me.down) : p.what === 'sit' ? held : 0, sniff = p.what === 'sniff' ? held : 0;
     p.c.getPointAt(Math.min(1, s / p.L), fox.position); p.c.getTangentAt(Math.min(1, s / p.L), tn);
-    const turn = going ? p.from === undefined ? heading(tn) : turned(p.from, heading(tn), smooth(k / .6)) : left > 1.2 ? turned(p.from, p.face ?? p.from, smooth(k / 1.2)) : turned(p.face ?? p.from, p.to, 1 - smooth(left / 1.2));
+    const turn = going ? p.from === undefined ? heading(tn) : turned(p.from, heading(tn), gently(k / .6)) : left > 1.2 ? turned(p.from, p.face ?? p.from, gently(k / 1.2)) : turned(p.face ?? p.from, p.to, 1 - gently(left / 1.2));
     fox.rotation.y = turn;
     // the pounce: down low, a high leap nose first, then a rummage
     const leap = p.what === 'pounce' && k > 2 && k < 2.7 ? (k - 2) / .7 : 0, low = p.what === 'pounce' ? held : 0, up = 4 * leap * (1 - leap);
     const {x, z} = fox.position, cx = Math.cos(turn) * .16, cz = -Math.sin(turn) * .16;   // on the hill he leans with the slope
     fox.position.y = ground(x, z) + up * .22; fox.rotation.z = (leap ? .7 * Math.cos(leap * Math.PI) * up : 0) + Math.atan2(ground(x + cx, z + cz) - ground(x - cx, z - cz), .32);
-    const stride = s / (.24 * grow) * Math.PI * 2, tilt = sit * .85, duck = 1 - smooth((Math.hypot(fox.position.x - hx, fox.position.z - hz) - .95) / .45);   // he ducks to get through the mouth of the den
+    const stride = s / (.24 * grow) * Math.PI * 2, tilt = sit * .85, duck = 1 - gently((Math.hypot(fox.position.x - hx, fox.position.z - hz) - .95) / .45);   // he ducks to get through the mouth of the den
     fox.scale.setScalar(grow * (1 - .25 * duck));
     body.position.set(0, .13 - .07 * sit - .025 * low * (leap ? 0 : 1) - .06 * duck + Math.abs(Math.sin(stride)) * .006 * speed, 0); body.rotation.z = tilt - .12 * low;
     legs.forEach(({g, x, ph}, i) => { const fore = i < 2; g.rotation.z = Math.sin(stride + ph) * .5 * speed + (fore ? up * .9 : -up * .9) + (fore ? 0 : sit * 1.35);
@@ -188,20 +189,33 @@ const stepFox = (() => {
 })();
 
 // ---------- the ducks (made with the lake in town.js): each swims a lap of its own round the lake, by the layout's clock, so they stop
-// with Pause and nothing needs keeping. Both laps take as long, so the two always pass each other in the same places ----------
+// with Pause and nothing needs keeping. Both laps take as long, so the two always pass each other in the same places. In winter it is
+// a shorter one, in the PATCH of water they keep open and out over the ice ----------
+const PATCH = (() => { const d = ducks.map(q => q.userData.duck); return {x: (d[0].x + d[1].x) / 2, z: (d[0].z + d[1].z) / 2, rx: 1.25, rz: .75}; })();
 const stepDucks = (() => {
-  const LAP = 300, CALL = 14, EASE = 3;   // seconds: once round, of which at the duck house, and to get going or stop
+  const LAP = 300, WINTER = 120, CALL = 14, EASE = 3;   // seconds: once round in summer and in winter, of which at the duck house, and to get going or stop
   // round the jetty, the rowboat and the reeds; each lap begins and ends at the foot of the duck house's ramp
   const laps = [
     [[3.95, -31.9], [5.6, -30.7], [5.2, -29.6], [3.2, -29.2], [1.1, -30], [.4, -31.4], [1.2, -33], [3.4, -34.1], [6.2, -34.4], [9.3, -34], [11.9, -32.9], [12.6, -31.2], [11.4, -29.6], [9.2, -29], [8, -30.2], [6.4, -31.6], [5, -32.1]],
     [[4, -32.5], [5.6, -33.3], [7.8, -32.8], [10, -31.5], [12, -30.6], [12.3, -31.8], [10.6, -33.3], [8, -33.5], [5.8, -34], [3.6, -33.5], [1.9, -33.2], [1.5, -31.5], [2.5, -30.3], [4.6, -30.4], [7, -30], [6.2, -31.2], [4.9, -32.2]]
-  ].map(pts => { const c = pathOf(pts, true); return {c, L: c.getLength()}; });
+  ];
+  // in winter: round the open patch, out over the ice and in again; one goes east, the other round their house. One is out while the other swims
+  const iced = [
+    [[4.05, -31.95], [4.6, -31.65], [5.3, -31.55], [5.95, -31.8], [5.85, -32.25], [5.2, -32.4], [4.7, -32.15], [5, -31.85], [5.7, -31.95], [6.3, -32.15], [7.1, -32.6], [8.4, -32.7], [8.9, -31.9], [8.1, -31.2], [6.6, -30.85], [5.2, -30.8], [4.3, -31.15]],
+    [[4.05, -32.05], [4.6, -32.35], [5.3, -32.4], [5.9, -32.15], [5.8, -31.75], [5.1, -31.6], [4.7, -31.85], [5.1, -32.15], [5, -32.7], [4.6, -33.4], [3.6, -33.8], [2.4, -33.3], [1.9, -32.2], [2.3, -31], [3.3, -30.6], [4, -31.1]]
+  ];
+  const [swims, walks] = [laps, iced].map(l => l.map(pts => { const c = pathOf(pts, true); return {c, L: c.getLength()}; }));
+  // feet, for the ice
+  const orange = mat(0xe8903a), feet = ducks.map(d => [-1, 1].map(sg => { const g = new THREE.Group(), leg = cyl(.01, .07, orange, 5), web = box(.07, .012, .05, orange); leg.position.y = .035; web.position.set(.02, .006, 0); g.add(leg, web); g.position.set(-.01, 0, sg * .05); g.visible = false; d.add(g); return g; }));
   const tn = new THREE.Vector3();
   return () => ducks.forEach((d, i) => {
-    const q = d.userData.duck; d.position.y = .02 + Math.sin(clock * 2 + q.ph) * .01;
-    if (winterOn) { const a = clock * .25 + q.ph; d.position.x = q.x + Math.sin(a) * .5; d.position.z = q.z + Math.sin(a * 2) * .22; d.rotation.y = Math.atan2(-Math.sin(a * 2) * .44, Math.cos(a) * .5); return; }   // the open patch in the ice
-    const {c, L} = laps[i], t = (clock + i * LAP / 2) % LAP - CALL, T = LAP - CALL, pace = L / (T - EASE), left = T - t;
+    const {c, L} = (winterOn ? walks : swims)[i], lap = winterOn ? WINTER : LAP, t = (clock + i * lap / 2) % lap - CALL, T = lap - CALL, pace = L / (T - EASE), left = T - t;
     const s = t <= 0 ? 0 : t < EASE ? pace * t * t / EASE / 2 : left < EASE ? L - pace * left * left / EASE / 2 : pace * (t - EASE / 2), u = Math.min(1, s / L);
     c.getPointAt(u, tn); d.position.x = tn.x; d.position.z = tn.z; c.getTangentAt(u, tn); d.rotation.y = Math.atan2(-tn.z, tn.x);
+    // on the ice it stands on its feet and waddles
+    const {x, z} = d.position, up = winterOn ? gently((Math.hypot((x - PATCH.x) / PATCH.rx, (z - PATCH.z) / PATCH.rz) - .95) / .2) : 0, going = t > 0 ? Math.min(1, t / EASE, left / EASE) : 0, step = s / .07 * Math.PI;
+    d.position.y = .02 + (1 - up) * Math.sin(clock * 2 + d.userData.duck.ph) * .01 + up * (.06 + Math.abs(Math.sin(step)) * .006 * going);
+    d.rotation.x = up * going * Math.sin(step) * .16;
+    feet[i].forEach((f, k) => { const a = step + k * Math.PI; f.visible = up > 0; f.position.set(-.01 + Math.cos(a) * .035 * going * up, -.055 * up + Math.max(0, -Math.sin(a)) * .02 * going, f.position.z); });
   });
 })();

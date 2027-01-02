@@ -144,3 +144,22 @@ Runs use the page script inside `tools/hour.py`, driven from Node's Playwright, 
   - Found by the tool: the first path back from the pond came within 1.3 units of the inner line, where the pickup passed. It was moved.
 
 *— Claude · 2027-01-02 UTC · Model: claude-opus-5-6*
+
+## Stage 7 - The ducks in winter
+
+**Original estimate: 0.06**
+
+**Retrospective stage work: 0.05**
+
+- Changes:
+  - `js/animals.js`: each duck has a winter lap of two minutes: a call at the duck house, a swim in the open patch, then out on the ice, where it stands on two orange feet and waddles. One goes east, the other round their house. One is out while the other swims.
+  - `js/winter.js`: the open patch takes its place and size from `PATCH` in `js/animals.js`, so the two can't disagree.
+- Verification:
+  - Passed: each is in the water about half the time; they never come closer than 1.2 units to each other, or 0.3 to anything in the lake.
+  - Passed: Winter switched on and off while one is far out, running and paused: both are at once where they belong, with feet only on the ice.
+  - Passed: everything on wheels is where it is on `main` in 10 minutes of each season, and the flowers too with Auto camera off.
+  - Pictures of 12 moments and from close by, and 10 seconds of film; the plan had a minute.
+- Notes:
+  - On the first try both were in the patch at once and nearly touched. Longer walks solved it.
+
+*— Claude · 2027-01-02 UTC · Model: claude-opus-5-6*
