@@ -79,7 +79,8 @@ function taken(g, B, asker = holder(g)) {   // for a vehicle that has the block,
   const held = holder(g), beside = o => { const at = held && placeOf(o); return at && !B.parts.some(([id, a, b]) => id === at.seg && at.s + noseHalf(o) > a && at.s < b); };
   const there = railUsers().filter(o => { if (o === asker || beside(o)) return false; const q = pastLight(o, g); return !(q !== null && q <= 0 && q > -3) && !shortOf(o, B); });
   // the pickup crossing a road counts where the road meets the track, for as long as it is on the crossing
-  return B.pts.some(p => there.some(o => o.cars.some(c => { const q = o.isTruck && railTruck.at || c.position; return Math.hypot(q.x - p.x, q.z - p.z) < 1.05; })));
+  // a train counts from its first car to its last, with the couplings between them: where two lines part, a light would else flash as each car goes by
+  return B.pts.some(p => there.some(o => o.cars.some((c, i) => { const q = o.isTruck && railTruck.at || c.position, n = o.isTruck ? q : (o.cars[i + 1] || c).position; return fromLine(p.x, p.z, q.x, q.z, n.x, n.z) < 1.05; })));
 }
 const ASPECT = [0x46c46a, 0xf0c040, 0xff3b30];
 let lampChecks = 0;   // how often the lamps were worked out, for tests
