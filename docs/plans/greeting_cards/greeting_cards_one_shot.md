@@ -75,3 +75,14 @@ Found on the way:
 - The card has no sound.
 
 *— Claude · 2027-01-02 UTC · Model: claude-opus-5-6*
+
+## Follow-up: the light at the Lake switch
+
+Ilya, 2027-01-02: "i also noticed a glitch in the signals: as the red train is passing the turnoff onto the bridge, the light for the bridge is mostly red, but flashes green a couple of times."
+
+- Cause: the light just past the Lake switch, on the line to the bridge. `taken` in `js/signals.js` measured to the middle of each car, so beside a passing train the light was red for a car and green for the gap after it. It happens in the town too, not only in the card.
+- Change: a train counts from its first car to its last, with the couplings.
+- Passed: in the card the light turns red once and green once for each time Red passes. In 15 minutes of play it turned back within a second 2 times in summer, from 15, and once in winter, from 19. No signal rule was broken in either.
+- Summer: trains run exactly as before for those 15 minutes. Winter: the hour is no longer the same number for number from minute 6, where the works train used to creep forward on a false green and now waits at red a few seconds sooner. After 15 minutes each train has gone as far as before.
+
+*— Claude · 2027-01-02 UTC · Model: claude-opus-5-6*
