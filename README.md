@@ -24,6 +24,8 @@ From December through February the town is in winter, and the **Winter** switch 
 
 The **Highlights** button, there in winter, shows the best of that hour in 2 minutes 20 seconds: the fresh snow, the pickup's plough, Red in deep snow, the cabin, nightfall and the fireworks. Your own town waits meanwhile and goes on exactly where it was, when the tour ends or when you press Stop or any other control.
 
+**Cards** opens a list of animated greeting cards, played in the town itself. The first is **Fresh Tracks**, for New Year's Day: a front with a title, a click to begin, 38 seconds of dawn over untouched snow with Red drawing the first two lines across it, and a greeting. It brings its own winter, so it plays at any time of year. The × or Escape closes it, and your own town goes on exactly where it was.
+
 What you can do:
 
 - Use the **Signal box** panel: Run / Park all, Station stops and the AI dispatcher are on it, with the six switches in a panel that opens under Switches. Tap a switch to hold it by hand; turning the AI back on hands it back.

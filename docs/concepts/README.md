@@ -52,6 +52,16 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 - Checking it: `python3 tools/tour.py` leaves the tour by every control it finds on the page, by Stop, the end and a reload, and compares with a page that never took it. Use `--secs` to leave during a later scene.
 - Source: `js/tour.js`; `setAside`, `bringBack` in `js/coming_back.js`; `snowAside`, `snowBack` in `js/winter.js`.
 
+## Greeting cards
+
+- Purpose: short animated cards to play for someone, in the manner of an e-card: a front, a click to begin, 30 to 45 seconds in the town, a greeting. The Cards button opens the list, at any time of year.
+- How it works: a card is a list of scenes for the highlights tour's player (`startTour`), so the visitor's own town is set aside and brought back in the same way. Two things are new in the player: a scene with `wait` lasts until `nextPart`, and one with `on` goes on from the picture before it. The front and the greeting are such scenes.
+- The paper mount round the picture carries the words (`cardPage`). During a card the controls and the picture are out of reach; the card has its own buttons, and Escape closes it.
+- Fresh Tracks: New Year's morning, with nobody out. Red runs, not the works train: with no plough it presses the snow down to the rails, and those are the two lines. `setDawn` makes the light, the sky, the haze and the color of the floor, and `endDawn` puts them back. The card turns winter on for itself.
+- Adding a card: an entry in `CARDS` in `js/cards.js`, and a button with its id and picture in `#cardList` in `index.html`. The picture has to be named there, because v3 hands a toy only the files the page names. Whatever a card changes besides the layout goes back in its `done`.
+- Checking it: `python3 tools/tour.py --card fresh-tracks`, also with `--summer`.
+- Source: `js/cards.js`, `js/tour.js`, `cards/`.
+
 ## Works train jobs
 
 - Purpose: keep all the track in good shape, one job at a time.

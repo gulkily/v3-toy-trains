@@ -2,7 +2,7 @@ Cycle: greeting_cards; Mode: one-shot; Record/index: [this record](./greeting_ca
 
 Debug mode: disabled
 
-Status: plan written 2027-01-02; next: build
+Status: built and checked 2027-01-02; awaiting Ilya's review and merge
 
 ## Original request
 
@@ -40,5 +40,38 @@ Concepts touched: The highlights tour (changed), Greeting cards (new). Storage c
 - `tools/hour.py`: winter and summer fingerprints the same as `main` when no card is played.
 - The bar's rows in winter and summer at 1240, 1280, 1400 and 1920 pixels.
 - Keyboard: open, play, close with Escape.
+
+*— Claude · 2027-01-02 UTC · Model: claude-opus-5-6*
+
+## Outcome and verification
+
+Planning commit: `eb4dda6`. Implementation commit: pending, the one that first holds this section.
+
+Delivered as planned: the Cards button, the list with one card, and Fresh Tracks.
+
+![The front, the first train, the two lines and the greeting](./fresh_tracks.jpg)
+
+| Scene | Seconds |
+| --- | --- |
+| First light: the lamps go out and the sun comes up over untouched snow | 10 |
+| The first train: Red comes through it | 8 |
+| Two lines: behind Red, along the rails | 8 |
+| All across the snow: the picture draws back | 7 |
+| Into the morning: Red leaves, the two lines stay, and the greeting comes | 5 |
+
+- Passed: played by clicking in Chrome on a graphics card, 1280x800, in real time: 38.5 s from the click to the greeting, at about 31 frames a second on this computer. The town waited and went on.
+- Passed: `tools/tour.py --card fresh-tracks`, left at 14, 20, 25, 29 and 36 s and at 5 s, in winter and in summer: closed, played to its end and reloaded. The town, the light and the season come back the same.
+- Passed: pictures through the card at 1100x690, 375x667 and 667x375. With reduced motion the camera stands still within every scene.
+- Passed: keyboard only: open, play, play again, Escape; the focus goes back to Cards. A scene made to fail gives the town back.
+- Passed: 4 minutes of winter and of summer are the same as `main`. The highlights tour gives the town back after Stop, its end, a reload and every control but Snow.
+- Passed: the bar has as many rows as on `main` at 1024, 1240, 1280, 1366, 1400, 1440, 1600 and 1920 pixels. For that, the buttons stand a little closer in windows under 1440 pixels in winter and under 1280 in summer.
+- Passed: `./v3 toys check` of the current v3.
+- Already so on `main`: `tools/tour.py` reports Snow as different, because that button is off during the tour. From minute 10, the Auto camera box and a vehicle button are out of date until the tour ends.
+- Not checked: a real phone, Safari and Firefox, and the card inside a v3 site.
+
+Found on the way:
+
+- `putTrain` left a ridge of snow across the track where it had put the train. It now begins at the train's nose. This also changes the tour's Deep snow scene, by that ridge.
+- The card has no sound.
 
 *— Claude · 2027-01-02 UTC · Model: claude-opus-5-6*
