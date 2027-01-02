@@ -2,14 +2,15 @@
 """Is the fox safe? Plays the layout without drawing, and watches him and the places where he crosses.
 
 After every moment at which the page says that a crossing is clear (clearToCross in js/animals.js), nothing on wheels
-may come within 3 units of it until he would be over. With --tricks the controls are worked at the worst moment, just
+may come within 3 units of it until he would be over. And while he himself is within 1.5 units of a rail or on a road,
+nothing on wheels may come within 3 units of him, and he may not stop there. With --tricks the controls are worked at the worst moment, just
 after such a yes: the speed slider, the switches, Stops, the dispatcher and Park all.
 
     python3 tools/fox.py                          # an hour at 45 km/h in summer
     python3 tools/fox.py --speed 100 --winter --minutes 30 --tricks
 
-It prints, for each crossing, how much of the time it is clear, the longest wait, and what went wrong; and fails if
-anything did. Not part of the toy. Needs Python, Playwright and Chrome or Chromium.
+It prints, for each crossing, how much of the time it is clear, the longest wait, and what went wrong; then how often
+he went out and where, crossed, waited and gave up; and fails if anything went wrong. Not part of the toy. Needs Python, Playwright and Chrome or Chromium.
 """
 import argparse, json, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -19,6 +20,7 @@ from hour import INIT, PAGE
 SCRIPT = """
 window.foxCheck = (() => {
   const seen = Object.fromEntries(Object.keys(CROSSINGS).map(k => [k, {asked: 0, clear: 0, wait: 0, longest: 0, yes: [], wrong: []}]));
+  const fox = {outings: {}, crossed: {}, waits: [], gaveUp: 0, closest: 99, wrong: []}; let was = '', on0 = null, waited = 0, name = '';
   let steps = 0, seed = 1; const pick = n => (seed = seed * 16807 % 2147483647) % n, click = id => document.getElementById(id).click();
   // each trick is undone after 6 to 20 seconds, so that the trains keep running
   let undo = null; const set = v => { const s = document.getElementById('speed'); s.value = v; s.dispatchEvent(new Event('input')); };
@@ -32,12 +34,18 @@ window.foxCheck = (() => {
     for (let i = Math.round(secs * 60); i > 0; i--) {
       stepAll(1 / 60, performance.now()); if (++steps % 15) continue;
       const on = wheels(); let now = false;
+      { const me = stepFox.save(), p = stepFox.doing(), f = stepFox.g, at = f.position, id = me.n + '.' + me.i, k = p.over || p.on ? Object.keys(CROSSINGS).find(k => CROSSINGS[k] === (p.over || p.on)) : '';
+        if (p.what === 'wait') waited = me.k; else if (waited && id !== was) { fox.waits.push([k || name, +waited.toFixed(1), p.what === 'turn' ? 'gave up' : '']); if (p.what === 'turn') fox.gaveUp++; waited = 0; }
+        if (id !== was && p.on) fox.crossed[k] = (fox.crossed[k] || 0) + 1; if (k) name = k;
+        if (id !== was && me.i === 1) { const o = OUTINGS[me.n].name; (fox.outings[o] ??= []).push(+(clock / 60).toFixed(1)); } was = id;
+        const near = Math.min(...on.map(([, q]) => Math.hypot(q.x - at.x, q.z - at.z))), risky = f.visible && (trackDist(at.x, at.z) < WARY.rail || p.on?.on === 'road' && p.on.pts.some(c => Math.hypot(c.x - at.x, c.z - at.z) < .3));
+        if (risky) { fox.closest = Math.min(fox.closest, near); if (near < WARY.near || !p.on) fox.wrong.push([+clock.toFixed(1), p.what, +near.toFixed(2)]); } }
       for (const k in CROSSINGS) { const w = CROSSINGS[k], q = seen[k], close = on.find(([, p]) => w.pts.some(c => Math.hypot(c.x - p.x, c.z - p.z) < WARY.near));
         q.yes = q.yes.filter(t => clock - t < w.secs); if (close && q.yes.length) { q.wrong.push([+clock.toFixed(1), close[0]]); q.yes = []; }
         const ok = clearToCross(w); q.asked++; if (ok) { q.clear++; if (q.wait) now = true; q.wait = 0; q.yes.push(clock); } else q.longest = Math.max(q.longest, q.wait += .25); }
       if (undo && clock >= undo.at) { undo.back(); undo = null; } else if (tricks && now && !undo && pick(3) === 0) trick();
     }
-    return {clock, seen};
+    return {clock, seen, fox};
   };
 })();
 """
@@ -59,4 +67,7 @@ if __name__ == '__main__':
     bad = len(errors)
     for k, q in r['seen'].items():
         bad += len(q['wrong']); print('%-8s clear %3d%% of the time, longest wait %5.1f s, wrong %d %s' % (k, round(100 * q['clear'] / q['asked']), q['longest'], len(q['wrong']), q['wrong'][:5] or ''))
+    f = r['fox']; bad += len(f['wrong']); waits = sorted(w[1] for w in f['waits'])
+    for k, at in f['outings'].items(): print('%-20s %2d times, first at %s min' % (k, len(at), at[0]))
+    print('crossed', f['crossed'], '- gave up', f['gaveUp'], '- waited', len(waits), 'times, longest', waits[-1] if waits else 0, 's - nearest thing on wheels while on the rails %.1f' % f['closest'], '- wrong', len(f['wrong']), f['wrong'][:5] or '')
     print('page errors:', errors or 'none'); sys.exit(1 if bad else 0)

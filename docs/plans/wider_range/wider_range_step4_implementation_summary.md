@@ -96,3 +96,27 @@ Runs use the page script inside `tools/hour.py`, driven from Node's Playwright, 
   - The plan had a few fixed camera places along each outing. Looking for them while it runs takes less to maintain: a new outing or a moved tree needs no new places.
 
 *— Claude · 2027-01-02 UTC · Model: claude-opus-5-6*
+
+## Stage 5 - Over the lake line
+
+**Original estimate: 0.10**
+
+**Retrospective stage work: 0.10**
+
+- Changes:
+  - `js/animals.js`: a fourth outing, the lake shore. At the line he sits down for at least 2.5 seconds and asks `clearToCross` four times a second. When it says yes he stands up, looks both ways, asks once more, and trots over without stopping. If the answer has changed he sits down again.
+  - After 90 seconds of waiting he turns back, and tries the same outing again next time. On the way home he keeps waiting.
+  - A kept layout also says how long he has waited and whether he gave up. `stepFox.left` and `ahead` count on a short wait.
+  - `tools/fox.py` now watches the fox himself: outings, crossings, waits, and how near anything on wheels comes while he is within 1.5 units of a rail.
+- Verification:
+  - Passed: three hours each at 45, 80 and 100 km/h: an hour in summer, one in winter, and one in which the speed, the switches, Stops and Park all are changed just after he was told yes. He crossed 90 times. Nothing on wheels came closer than 5.8 units while he was on the line; 3 is the limit.
+  - Passed: all four outings come round every 11 to 12 minutes. He never gave up. The longest wait was 52 seconds.
+  - Passed: with the line never clear, he turns back after 90 seconds, goes home and starts the same outing again; on the way home he waited 200 seconds until it was clear.
+  - Passed: The Fox view sees him 55 of 55 times, in a wide and in an upright window. Auto camera 12 of 12.
+  - Passed: in 10 minutes in each season everything on wheels is where it is on `main`; with Auto camera off the flowers are too. Reload, broken layouts, Pause and Start over.
+  - A clip of him letting the works train go by, then crossing: looked at frame by frame in a contact sheet.
+- Notes:
+  - The three hours at each speed are three separate hours with their own random numbers, not one long run.
+  - `tools/fox.py` was not run as it is, because Python Playwright is missing here. Its page script was run from Node.
+
+*— Claude · 2027-01-02 UTC · Model: claude-opus-5-6*

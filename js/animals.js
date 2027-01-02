@@ -38,7 +38,8 @@ const clearToCross = (() => {
 // ---------- the fox: out of his den, on one outing after another, and home again each time. He walks by steps of the layout's clock, so he stops
 // with Pause; where he is, is kept with the layout. He takes no choices from chance(), so nothing else in the hour depends on him.
 // An outing is a list of legs. A leg is a smooth path through its points; at a point with more than two numbers he stops: for how many
-// seconds, doing what, and which way he turns to do it. Every path keeps WARY.rail from the rails ----------
+// seconds, doing what, and which way he turns to do it. Every path keeps WARY.rail from the rails. Between two legs he may go over one of CROSSINGS,
+// and over it again on his way `back` ----------
 const DEN = HOMES_AT.fox, OUT = [DEN, [-7.68, -25.95], [-7.56, -25.6]], IN = [...OUT].reverse();   // out through the mouth of the den, and in again
 const OUTINGS = [
   {name: 'the clearing', legs: [
@@ -47,6 +48,14 @@ const OUTINGS = [
     {pts: [...OUT, [-7.35, -25.15, 5, 'sit'], [-6.2, -26.1], [-5.65, -28.3], [-5.65, -30], [-6, -31.2], [-6.7, -32.7], [-7, -35], [-7.6, -36.5], [-9.6, -36.9, 8, 'sniff']]},
     {pts: [[-9.6, -36.9], [-8.6, -38], [-8.5, -39.3], [-9.4, -40.4], [-11, -40.7, 7, 'sniff']]},
     {pts: [[-11, -40.7], [-9.6, -40.2], [-8.1, -39.2, 12, 'sit', 2.3], [-7.1, -37.2], [-7, -35.2], [-8.8, -31.9], [-9.6, -30.8], [-9.6, -28.6], [-9.4, -27], [-9.2, -24.9], [-8.2, -24.65], ...IN]}]},
+  {name: 'the lake shore', legs: [
+    {pts: [...OUT, [-7.35, -25.15, 5, 'sit'], [-6.2, -26.1], [-5.65, -28.3], [-5.65, -30], [-5.75, -31.3], [-5.6, -32]]},
+    {over: 'lake'},
+    {pts: [[-2.4, -32], [-1.85, -32, 9, 'sniff', 0]]},
+    {pts: [[-1.85, -32], [-2.1, -32.8], [-1.6, -33.9], [-1.1, -34.5, 20, 'sit', -.4]]},
+    {pts: [[-1.1, -34.5], [-1.7, -33.8], [-2.25, -32.8], [-2.4, -32]]},
+    {over: 'lake', back: true},
+    {pts: [[-5.6, -32], [-7.2, -32.1], [-8.8, -31.4], [-9.6, -30.2], [-9.6, -28.6], [-9.4, -27], [-9.2, -24.9], [-8.2, -24.65], ...IN]}]},
   {name: 'behind the lake', legs: [
     {pts: [...OUT, [-7.35, -25.15, 5, 'sit']]},
     {pace: .8, pts: [[-7.35, -25.15], [-6.4, -26.1], [-6.8, -28.1], [-7.5, -30.1], [-7.1, -32.2], [-6.5, -33.4], [-6.1, -36.9], [-4.6, -38.8], [-2.8, -40], [.8, -40.1], [4.6, -40, 9, 'sit', -1.57]]},
@@ -57,7 +66,7 @@ const OUTINGS = [
     {pace: .8, pts: [[2.2, -40], [-1.6, -39.9], [-4.1, -39.4], [-5.8, -36.4], [-7, -34.1], [-8.5, -30.7], [-9.4, -27.1], [-9.2, -24.9, 4, 'sit']]},
     {pts: [[-9.2, -24.9], [-8.2, -24.65], ...IN]}]}
 ];
-const AT_HOME = 35, WAKES = 25;   // seconds in the den between outings, and from the very start until he first comes out
+const AT_HOME = 35, WAKES = 25, SETTLE = 2.5, LOOK = 1.8, PATIENCE = 90;   // seconds: in the den between outings; from the very start until he first comes out; sitting at a crossing at least; looking both ways; and waiting there at most
 const stepFox = (() => {
   const [hx, hz] = HOMES_AT.fox, fox = homeAt(hx, hz), coat = mat(0xc8642a), white = mat(0xf3ead9), sock = mat(0x2b211c), grow = 1.25;
   const ball = (m, a, b, c) => { const q = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 9), m); q.scale.set(a, b, c); q.castShadow = true; return q; };
@@ -75,7 +84,9 @@ const stepFox = (() => {
   // each outing as a list of what he does, one thing after another, beginning with the rest at home
   const PACE = .5, EASE = .5, heading = v => Math.atan2(-v.z, v.x), plans = OUTINGS.map(({legs}) => {
     const plan = [{what: 'home', t: AT_HOME}];
-    for (const {pts, pace = PACE} of legs) {
+    for (const {pts, pace = PACE, over, back} of legs) {
+      if (over) { const w = CROSSINGS[over], c = back ? new THREE.LineCurve3(w.b, w.a) : new THREE.LineCurve3(w.a, w.b), L = w.long, face = heading(c.getTangentAt(0)), at = {over: w, c, L, a: 0, face, to: face};
+        plan.push({...at, what: 'wait', t: Infinity, from: null, back}, {...at, what: 'look', t: LOOK, from: face}, {what: 'walk', on: w, t: L / WARY.trot + EASE, c, L, a: 0, b: L, pace: WARY.trot}); continue; }
       const c = new THREE.CatmullRomCurve3(pts.map(v3), false, 'centripetal'), L = c.getLength(), dirAt = s => heading(c.getTangentAt(Math.min(1, s / L))); let at = 0;
       for (const [x, z, t, what, face] of pts.filter(p => p.length > 2)) {
         let s = 0, best = 9; for (let i = 0; i <= 2000; i++) { const p = c.getPointAt(i / 2000), d = Math.hypot(p.x - x, p.z - z); if (d < best - 1e-9) { best = d; s = i / 2000 * L; } }
@@ -83,22 +94,32 @@ const stepFox = (() => {
       }
       if (L - at > .01) plan.push({what: 'walk', t: (L - at) / pace + EASE, c, L, a: at, b: L, pace}); else plan[plan.length - 1].to = null;   // it stops at the end of a leg, and leaves the way the next one goes
     }
-    plan.forEach((p, i) => { if (p.to === null) p.to = heading(plan[i + 1].c.getTangentAt(0)); });
+    plan.main = plan.length; plan.forEach((p, i) => { if (p.to === null) p.to = heading(plan[i + 1].c.getTangentAt(0)); if (p.from === null) p.from = heading(plan[i - 1].c.getTangentAt(1)); });
+    // turning back: from the crossing he gave up, straight to the leg that comes after it on the way home
+    plan.slice().forEach((p, i) => { if (p.what !== 'wait' || p.back) return; const next = plan.findIndex((q, k) => k > i && q.back && q.over === p.over) + 3; p.home = plan.length; plan.push({what: 'turn', t: 1.3, c: p.c, L: p.L, a: 0, from: p.face, to: heading(plan[next].c.getTangentAt(0)), next}); });
     return plan;
   });
-  const inDen = () => ({n: 0, i: 0, k: AT_HOME - WAKES, look: 0}), turned = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
-  const step = (q, dt) => { for (q.k += dt; q.k >= plans[q.n][q.i].t; ) { q.k -= plans[q.n][q.i].t; if (++q.i === plans[q.n].length) { q.i = 0; q.n = (q.n + 1) % plans.length; } } return plans[q.n][q.i]; };
+  const inDen = () => ({n: 0, i: 0, k: AT_HOME - WAKES, look: 0, down: 0, was: 0, again: false}), turned = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
+  // on by dt; gives what he is doing then. At a crossing he stays until `sure` says yes, looks both ways, and asks once more before he goes. When that
+  // takes too long he turns back, if he isn't on his way home already, and tries the same outing again next time
+  const step = (q, dt, sure) => { for (q.k += dt; ; ) { const plan = plans[q.n], p = plan[q.i];
+    if (p.what === 'wait') {
+      if (q.k >= SETTLE && sure(p, q)) { q.was = q.k; q.i++; q.k = 0; } else if (p.home && q.k >= PATIENCE) { q.i = p.home; q.k = 0; q.again = true; } else return p;
+    } else if (q.k < p.t) return p;
+    else if (p.what === 'look' && !sure(p, q)) { q.i--; q.k = q.was; return plan[q.i]; }
+    else { q.k -= p.t; q.i = p.next ?? q.i + 1; if (q.i === plan.main) { q.i = 0; if (!q.again) q.n = (q.n + 1) % plans.length; q.again = false; } } } };
+  const ask = p => clearToCross(p.over), suppose = (p, q) => q.k >= 4 || p.what === 'look';   // suppose: for looking ahead, as if the way were soon clear
   // how far along his path he is: up to pace over EASE seconds, and down again at the end
   const along = (p, k) => p.what !== 'walk' ? p.a : k < EASE ? p.a + p.pace * k * k / EASE / 2 : p.t - k < EASE ? p.b - p.pace * (p.t - k) ** 2 / EASE / 2 : p.a + p.pace * (k - EASE / 2);
-  let me = inDen();   // which outing, which part of it, for how long, and where he looks
+  let me = inDen();   // which outing, which part of it, for how long, where he looks, how far he has sat down at a crossing, how long he had waited there, and whether he gave up
   const smooth = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }, tn = new THREE.Vector3(), near = new THREE.Vector3();
   return Object.assign(dt => {
     if (!state.running) dt = 0;
-    const p = step(me, dt), k = me.k, left = p.t - k, going = p.what === 'walk';
+    const p = step(me, dt, p => p.what === 'look' || Math.floor(me.k * 4) !== Math.floor((me.k - dt) * 4) ? ask(p) : false), k = me.k, left = p.t - k, going = p.what === 'walk';
     fox.visible = p.what !== 'home'; if (!fox.visible) return;
-    const s = along(p, k);
+    const s = along(p, k); me.down = Math.max(0, Math.min(1, me.down + (p.what === 'wait' && k > .6 ? dt : -dt) / .7));
     // at a stop he turns first, then settles, and before he goes on he turns the way he will go
-    const speed = going ? Math.min(1, k / EASE, left / EASE) : 0, held = going ? 0 : smooth((Math.min(k, left) - .6) / .7), sit = p.what === 'sit' ? held : 0, sniff = p.what === 'sniff' ? held : 0;
+    const speed = going ? Math.min(1, k / EASE, left / EASE) : 0, held = going ? 0 : smooth((Math.min(k, left) - .6) / .7), sit = p.over ? smooth(me.down) : p.what === 'sit' ? held : 0, sniff = p.what === 'sniff' ? held : 0;
     p.c.getPointAt(Math.min(1, s / p.L), fox.position); p.c.getTangentAt(Math.min(1, s / p.L), tn);
     const turn = going ? heading(tn) : left > 1.2 ? turned(p.from, p.face ?? p.from, smooth(k / 1.2)) : turned(p.face ?? p.from, p.to, 1 - smooth(left / 1.2));
     fox.rotation.y = turn;
@@ -113,16 +134,19 @@ const stepFox = (() => {
     // sitting, he watches the nearest train go by, or looks about
     let want = going ? 0 : Math.sin(clock * .8) * .35 * (sit + sniff);
     if (sit) { let best = 5; for (const tr of trains) { const c = tr.cars[tr.loco].getWorldPosition(near), d = Math.hypot(c.x - fox.position.x, c.z - fox.position.z); if (d < best) { best = d; const a = Math.atan2(-(c.z - fox.position.z), c.x - fox.position.x) - turn; want = Math.max(-1.2, Math.min(1.2, Math.atan2(Math.sin(a), Math.cos(a)))); } } }
-    me.look += (want - me.look) * Math.min(1, dt * 4);
+    if (p.what === 'look') want = 1.1 * Math.sin(k / LOOK * Math.PI * 2);
+    me.look += (want - me.look) * Math.min(1, dt * (p.what === 'look' ? 12 : 4));
     head.rotation.set(0, me.look, -tilt - .95 * sniff - .5 * low, 'ZYX'); head.position.y = .065 - .07 * sniff - .04 * low - .05 * duck; head.scale.y = 1 - .35 * duck;
     tail.rotation.set(0, Math.sin(clock * 1.7) * .12 * (1 - speed) + Math.sin(stride) * .06 * speed + sit * .9, .28 - .5 * speed * .3 - tilt * 1.25);
   }, {g: fox,
-    left: () => plans[me.n].reduce((t, p, i) => t + (!me.i || i < me.i ? 0 : i > me.i ? p.t : p.t - me.k), 0),   // seconds until he is home, 0 while he is in
+    doing: () => plans[me.n][me.i],
+    // seconds until he is home, if he has to wait for nothing; 0 while he is in
+    left: () => { const plan = plans[me.n]; let t = -me.k; if (!me.i) return 0; for (let i = me.i, next; ; i = next) { next = plan[i].next ?? i + 1; t += plan[i].what === 'wait' ? i === me.i ? me.k : SETTLE : plan[i].t; if (next === plan.main) return t; } },
     // where he will be from `lead` seconds from now on, a point a second; in his den, that is its mouth
-    ahead: (lead, secs) => { const q = {...me}, out = []; let p = step(q, lead); for (let i = 0; i <= secs; i++, p = step(q, 1)) out.push(p.what === 'home' ? v3(OUT[2]) : p.c.getPointAt(Math.min(1, along(p, q.k) / p.L))); return out; },
+    ahead: (lead, secs) => { const q = {...me}, out = []; let p = step(q, lead, suppose); for (let i = 0; i <= secs; i++, p = step(q, 1, suppose)) out.push(p.what === 'home' ? v3(OUT[2]) : p.c.getPointAt(Math.min(1, along(p, q.k) / p.L))); return out; },
     save: () => ({...me}),
     // a layout that can't say where he was has him in his den
-    load: o => { const p = o && plans[o.n]?.[o.i]; me = p && Number.isFinite(o.k) && o.k >= 0 && o.k <= p.t ? {n: o.n, i: o.i, k: o.k, look: +o.look || 0} : inDen(); }});
+    load: o => { const p = o && plans[o.n]?.[o.i]; me = p && Number.isFinite(o.k) && o.k >= 0 && o.k <= p.t ? {n: o.n, i: o.i, k: o.k, look: +o.look || 0, down: +o.down || 0, was: +o.was || 0, again: !!o.again} : inDen(); }});
 })();
 
 // ---------- the ducks (made with the lake in town.js): each swims a lap of its own round the lake, by the layout's clock, so they stop
