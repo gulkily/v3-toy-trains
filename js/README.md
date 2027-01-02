@@ -1,6 +1,6 @@
 # Where the code is
 
-The train set's code, in 22 plain script files. `index.html` holds the page and the styles, and loads these files in the order below. Each line in the middle column is the first line of its file; change them together.
+The train set's code, in 23 plain script files. `index.html` holds the page and the styles, and loads these files in the order below. Each line in the middle column is the first line of its file; change them together.
 
 | File | Holds | Some names to search for |
 | --- | --- | --- |
@@ -23,6 +23,7 @@ The train set's code, in 22 plain script files. `index.html` holds the page and 
 | `views.js` | The views and their camera settings, the pointer, Follow and Watch. | `tilt`, `findSolids`, `hidden`, `findBoards`, `signTrouble`, `chooseScene`, `drawLeaving`, `change` … |
 | `opening.js` | The opening. | `opening`, `toRed`, `watchPlace` |
 | `tour.js` | The highlights tour: the best moments of the winter hour in under three minutes. | `SCENES`, `setStage`, `startTour`, `endTour`, `stepTour` |
+| `cards.js` | The greeting cards: the list, each card's scenes in the town, and the dawn of Fresh Tracks. | `CARDS`, `playCard`, `cardPage`, `stillMorning`, `redOut`, `setDawn`, `endDawn` |
 | `camera.js` | Placing the camera, changing the view, and the pointer: Watch's quiet controls, plaques, panning, pinching, flicks and the wheel. | `tickWatch`, `placeCamera`, `setMode`, `enterMode`, `frame`, `readPlaque`, `rideOn`, `panBy` |
 | `controls.js` | The vehicle buttons and Watch, the controls and the signal box. | `sizeDiagram`, `drawDiagram` |
 | `coming_back.js` | Keeping and restoring the layout, and the loop that steps everything. | `snapshot`, `restore`, `setAside`, `bringBack`, `loop`, `stepAll` |
@@ -41,6 +42,7 @@ The train set's code, in 22 plain script files. `index.html` holds the page and 
 - **Checking a change that should not change the town:**
   - `python3 tools/hour.py out.json` plays the first hour; `--compare` says where two runs part.
   - `python3 tools/tour.py` leaves the highlights tour in every way there is, and says whether the visitor's town came back untouched.
+  - `python3 tools/tour.py --card fresh-tracks` does the same for a greeting card, in winter or with `--summer`.
   - `python3 tools/fox.py` watches the fox for an hour, and says whether he was ever too near a train or the truck.
   - `python3 tools/stills.py out/` takes pictures at fixed moments; `--compare` says which differ.
   - `python3 tools/joined.py <commit>` lists every line that differs from that commit, wherever the line now is.
