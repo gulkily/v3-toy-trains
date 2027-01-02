@@ -51,7 +51,7 @@ function placeCamera(dt = 0) {
   underThings.visible = camera.position.y < 0 || !!(blend && blend.way && camera.position.y < 4);   // on the way down, before they come into sight
   { const r = camera.position.distanceTo(curLook); scene.fog.near = Math.max(30, r * 1.4); scene.fog.far = Math.max(85, r * 2.8); }   // fog follows how far the camera is from what it looks at, also mid-flight
   const fovT = cabShown ? 64 : 38; if (Math.abs(camera.fov - fovT) > .05) { camera.fov += (fovT - camera.fov) * Math.min(1, dt * 4 || 1); camera.updateProjectionMatrix(); }
-  if (state.mode === 'follow' && dt && !blend) { camera.updateMatrixWorld(); watchScene(dt); } else if (dt && place && watching()) watchPlace(dt);
+  if (state.mode === 'follow' && dt && !blend) { camera.updateMatrixWorld(); watchScene(dt); } else if (dt && place && watching()) watchPlace(dt); else if (dt && state.mode === 'overview' && state.spot === FOX && !blend) watchFox(dt);
 }
 const modeBtns = [...document.querySelectorAll('.seg button[data-mode]')];
 function setMode(m, instant) {

@@ -75,3 +75,24 @@ Runs use the page script inside `tools/hour.py`, driven from Node's Playwright, 
   - The Fox view still looks at the clearing only (Stage 4).
 
 *— Claude · 2027-01-02 UTC · Model: claude-opus-5-6*
+
+## Stage 4 - The Fox view finds him
+
+**Original estimate: 0.10**
+
+**Retrospective stage work: 0.10**
+
+- Changes:
+  - `js/views.js`: `frameFox` looks 14 seconds ahead along his path and takes, of 72 places round it, the one from which he is seen longest. `watchFox` changes the scene with a dissolve when he comes to the edge of the picture or goes behind something. A view moved by hand stays for 5 seconds at least.
+  - `js/controls.js`: The Fox in the list of views uses them. `js/opening.js`: Auto camera leaves him when he leaves the picture.
+  - Auto camera no longer prefers the fox over the other places, because he is out more often now.
+- Verification:
+  - Passed: looked at every 2 seconds, he is in view 41 of 41 times in the clearing and 61 of 61 at the Grove Pods. Behind the lake it is 106 of 109 in winter, and 107 of 109 in an upright phone window.
+  - Passed: Auto camera in 25 minutes has 5 Fox scenes in each season; `main` has 4 in summer. He was in view in all 43 looks. Before the change above it was 7 or 8 scenes, and 10 misses in summer.
+  - Passed: a view moved by hand, Reset view, Auto camera switched on from The Fox, and a layout kept in The Fox.
+  - Passed: 8 summer minutes with Auto camera off are the same as on `main`. Pictures of 21 moments.
+  - Finding a place takes 2 to 5 ms here.
+- Notes:
+  - The plan had a few fixed camera places along each outing. Looking for them while it runs takes less to maintain: a new outing or a moved tree needs no new places.
+
+*— Claude · 2027-01-02 UTC · Model: claude-opus-5-6*

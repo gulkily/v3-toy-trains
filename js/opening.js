@@ -24,5 +24,5 @@ function watchPlace(dt) {
   if (allStill() && !pts.size) { toStill(); return; }
   if (place.opening) { if (!pts.size && place.age >= place.stay && place.age - place.touched >= SCENE.min && (!trains.some(t => inShed(t) && !(t.parked && snowbound())) || state.park && place.age > 60)) { if (state.park) nextScene(); else toRed(); } return; }
   const more = place.at && !place.told && !PEACEFUL.includes(lastUp) && place.age < SCENE.long && place.age >= place.stay && soon(3.5);   // whatever is passing through finishes first
-  if (!pts.size && (place.age >= place.stay && !more || lull(dt)) && place.age - place.touched >= SCENE.min) changeScene();
+  if (!pts.size && (place.age >= place.stay && !more || lull(dt) || lastUp === FOX && place.age > SCENE.min && foxLost()) && place.age - place.touched >= SCENE.min) changeScene();
 }

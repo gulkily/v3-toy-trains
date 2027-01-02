@@ -324,14 +324,14 @@ function nextUp(mayFly = false) {
     who = ball.who; ball.left--;
   } else if (rest > 0 || !now.some(e => e.who.length)) {   // calm: whatever hasn't been seen for longest, from further off
     rest--; ball = null; low = true;
-    const quiet = [...VIEWS.filter(v => v.inWatch && v.label !== lastUp && (v.label !== 'The Fox' || stepFox.left() > 11 + (filmed() ? 0 : FLIGHT.min)) && !sameAs(v) && busy(v)), ...now.filter(e => !early && e.name === 'alone' && e.who[0].name !== lastUp && of(e.who[0]).impact < .5).map(e => e.who[0])];
-    const pick = top(quiet, v => since(v.label || v.name) / 300 + (v.label === 'The Fox' ? .3 : v.label ? 0 : .35) + chance() * .5)
+    const quiet = [...VIEWS.filter(v => v.inWatch && v.label !== lastUp && (v.label !== FOX || stepFox.left() > 11 + (filmed() ? 0 : FLIGHT.min)) && !sameAs(v) && busy(v)), ...now.filter(e => !early && e.name === 'alone' && e.who[0].name !== lastUp && of(e.who[0]).impact < .5).map(e => e.who[0])];
+    const pick = top(quiet, v => since(v.label || v.name) / 300 + (v.label ? 0 : .35) + chance() * .5)
       || top(VIEWS.filter(v => v.inWatch && v.label !== lastUp), v => since(v.label) / 300 + chance() * .5) || VIEWS.find(v => v.inWatch);   // nothing calm is busy (every train parked, say): any place not just shown
     if (pick.set) view = pick; else { who = pick; ball = {who, left: 1 + Math.floor(chance() * 2)}; }
   } else {   // a new ball
     // a vehicle not seen for a few minutes gets its turn, whatever it is doing
-    const e = top(now.filter(x => x.name !== 'fox' || since('The Fox') > 200), x => { const old = x.who.length ? Math.max(...x.who.map(q => since(q.name))) : 0; return x.impact * (.5 + thirst) - x.when / 60 + old / 250 + (old > 200 ? 1 : 0) + chance() * .35; });
-    if (!e.who.length) view = VIEWS.find(v => v.label === 'The Fox');
+    const e = top(now.filter(x => x.name !== 'fox' || since(FOX) > 200), x => { const old = x.who.length ? Math.max(...x.who.map(q => since(q.name))) : 0; return x.impact * (.5 + thirst) - x.when / 60 + old / 250 + (old > 200 ? 1 : 0) + chance() * .35; });
+    if (!e.who.length) view = VIEWS.find(v => v.label === FOX);
     else { who = top(e.who, q => since(q.name) + chance() * 60); ball = {who, left: 1 + Math.floor(chance() * 2)}; }
     rest = 1;
   }
@@ -339,12 +339,40 @@ function nextUp(mayFly = false) {
   const high = !low && story && story.impact >= HIGH && story.when < 9 && wait > 35; if (high) { lastHigh = clock; for (const q of story.who) shown[q.name] = clock; shown[story.name] = clock; }
   upNow = {level: high ? 'high' : low || story && story.impact < .4 ? 'low' : 'mid', story, name: lastUp, t: clock};
   enterMode(view ? 'overview' : 'follow', !fly); state.spot = WATCH;
-  if (view) { view.set(); const v = views.overview; place = {age: -flyToPlace(), at: view.at, stay: (low ? 10.5 : 8) + chance() * 3, touched: -9, was: [v.az, v.pol, v.zoom, v.px, v.pz].join()}; return; }
+  if (view) { view.set(fly); const v = views.overview; place = {age: -flyToPlace(), at: view.at, stay: (low ? 10.5 : 8) + chance() * 3, touched: -9, was: [v.az, v.pol, v.zoom, v.px, v.pz].join()}; return; }
   const scene = (lead = 0) => ({lead, ...(high && story.when >= lead - 3 ? {aim: Math.max(6.5, Math.min(9, story.when + 2 - lead)), max: 20, near: 1.8, grow: [1, 1.15], show: story.spots} : upNow.level === 'low' ? {aim: 13, near: .4, grow: [1.5, 2.2]} : {aim: 9.5})});
   if (fly) flyToScene(scene); else chooseScene(scene());
 }
+// The Fox: wherever he is. Of many places round the way he is about to go, the one from which he is seen longest; the nearer ones first. fly: the
+// camera takes its time to get there, so it is chosen for when it lands
+const FOX = 'The Fox', FOX_SCENE = {secs: 14, wide: 4.5, near: [5, 6.5, 8.5], min: 5};   // wide: how much of his way one picture takes in
+function frameFox(fly) {
+  solids = solids || findSolids(); const o = views.overview, big = camera.aspect < .9 ? 1.3 : 1, at = new THREE.Vector3(); probe.copy(camera, false); probe.fov = 38; probe.updateProjectionMatrix();
+  const choose = lead => {
+    const way = stepFox.ahead(lead, FOX_SCENE.secs); let n = way.findIndex(p => p.distanceTo(way[0]) > FOX_SCENE.wide); if (n < 0) n = way.length;
+    at.copy(way[0]).add(way[n - 1]).multiplyScalar(.5).setY(.2); let best = null;
+    for (const r of FOX_SCENE.near) for (const pol of [1.05, .8]) for (let a = 0; a < 12; a++) {
+      const az = .2 + a * Math.PI / 6; lookFrom(probe, at, az, pol, r * big); let stay = 0; while (stay < n && inPicture(probe, way[stay], .28) && !hidden(probe.position, way[stay])) stay++;
+      const score = stay - r * .25 - (pol < 1 ? .5 : 0) + Math.cos(az) * .4; if (!best || score > best.score) best = {score, az, pol, r: r * big}; }   // from the front of the tables rather than from behind
+    Object.assign(o, {az: best.az, pol: best.pol, zoom: best.r / baseR, px: at.x - target.x, pz: at.z - target.z, py: at.y});
+  };
+  choose(0); if (fly) for (let i = 0; i < 2; i++) choose(flightTime(here(), spotOf(o)));
+}
+// chosen by a visitor, it goes from scene to scene with him: when he comes to the edge of the picture or has gone behind something, and nobody is moving the picture
+let foxShot = null;
+// out of the picture, or behind something? In the mouth of the den something always stands in front of him, so there only the den counts
+function foxLost() {
+  const p = stepFox.g.position, home = Math.hypot(p.x - DEN[0], p.z - DEN[1]) < 1.4; camera.updateMatrixWorld();
+  return !inPicture(camera, home ? stepFox.ahead(0, 0)[0] : p, .12) ? 'out' : !home && hidden(camera.position, p) ? 'behind' : '';
+}
+function watchFox(dt) {
+  const v = views.overview, is = [v.az, v.pol, v.zoom, v.px, v.pz].join(); if (!foxShot) foxShot = {age: 0, touched: -9, hid: 0, look: 0, was: is}; const q = foxShot;
+  if (is !== q.was) { q.was = is; q.touched = q.age; } if (!state.running) return; q.age += dt; if ((q.look -= dt) > 0) return; q.look = .5;
+  const lost = foxLost(); q.hid = lost === 'out' ? 9 : lost ? q.hid + .5 : 0;
+  if (q.hid > 1.5 && !pts.size && q.age >= FOX_SCENE.min && q.age - q.touched >= FOX_SCENE.min) change('dissolve', () => { frameFox(); enterMode('overview', true); foxShot = null; });
+}
 // a place is worth showing while something moves there; the peaceful ones always are
-const PEACEFUL = ['The Lake', 'The Fox'];
+const PEACEFUL = ['The Lake', FOX];
 const lasting = q => setsOff(paths.get(q), 12);
 function sameAs(v) { const o = views.overview, was = {...o}; v.set(); const {p, l} = spotOf(o); Object.assign(o, was); probe.copy(camera, false); probe.position.copy(p); probe.lookAt(l); probe.updateMatrixWorld(); return freshness(marks(), probe) < ALIKE; }   // nearly the picture that is there now
 function busy(v) {

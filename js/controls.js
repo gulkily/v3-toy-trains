@@ -11,7 +11,7 @@ FOLLOWED.forEach(r => { const b = document.createElement('button'); b.type = 'bu
   b.onclick = () => { if (riding(r)) { VIEWS[0].go(); syncRide(); } else rideOn(r); }; rideBtns.append(b); });
 // during the highlights tour they stay as they are in the visitor's own town: pressing one goes back there first
 syncRide = () => { if (touring()) return; FOLLOWED.forEach((r, i) => rideBtns.children[i].setAttribute('aria-pressed', riding(r))); watchBox.checked = watching(); };
-const WATCHED = ['Overview', 'The Lake', 'The Fox', 'The Church'];   // the places Watch shows, besides the stations
+const WATCHED = ['Overview', 'The Lake', FOX, 'The Church'];   // the places Watch shows, besides the stations
 const spotView = (name, x, z, dx, dz, r, pol, py) => ({label: name, at: [x, z], inWatch: WATCHED.includes(name), set: () => Object.assign(views.overview, {az: Math.atan2(dx, dz), pol, zoom: r / baseR, px: x - target.x, pz: z - target.z, py}), go() { state.spot = name; this.set(); setMode('overview'); }});
 const VIEWS = [{label: 'Overview', inWatch: true, set: () => Object.assign(views.overview, HOMES.overview), go() { state.spot = null; this.set(); setMode('overview'); }},
   {label: WATCH, go: () => change('dissolve', () => { state.spot = WATCH; frame(); nextUp(); })}];
@@ -37,7 +37,7 @@ VIEWS.push(
   spotView('The Grove Pods', -13.3, -38.6, .75, .66, 7.5, 1.02, .4),
   spotView('The Apartments', 31.3, 5.6, .7, .71, 11, 1.08, .6),
   spotView('Ranger\'s Cabin', -11.4, -26.4, .72, .69, 7.5, 1.17, .35),
-  spotView('The Fox', -6.4, -27.2, -.35, .95, 9.5, .95, .1),
+  {...spotView(FOX, ...DEN), set: frameFox, go() { foxShot = null; state.spot = FOX; frameFox(); setMode('overview'); }},
   spotView('The Church', 41.3, 5.2, -.2, .98, 10, 1.2, 1.25));
 if (UNDERS) VIEWS.push(spotView(UNDER.name, -1.8, -1.2, .12, 1, 9.5, 2.2, 0));
 // Watch on: it takes over from wherever the view is. Watch off: the view stays where Watch left it (following, if it was following)

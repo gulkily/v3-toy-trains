@@ -87,15 +87,16 @@ const stepFox = (() => {
     return plan;
   });
   const inDen = () => ({n: 0, i: 0, k: AT_HOME - WAKES, look: 0}), turned = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
+  const step = (q, dt) => { for (q.k += dt; q.k >= plans[q.n][q.i].t; ) { q.k -= plans[q.n][q.i].t; if (++q.i === plans[q.n].length) { q.i = 0; q.n = (q.n + 1) % plans.length; } } return plans[q.n][q.i]; };
+  // how far along his path he is: up to pace over EASE seconds, and down again at the end
+  const along = (p, k) => p.what !== 'walk' ? p.a : k < EASE ? p.a + p.pace * k * k / EASE / 2 : p.t - k < EASE ? p.b - p.pace * (p.t - k) ** 2 / EASE / 2 : p.a + p.pace * (k - EASE / 2);
   let me = inDen();   // which outing, which part of it, for how long, and where he looks
   const smooth = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }, tn = new THREE.Vector3(), near = new THREE.Vector3();
   return Object.assign(dt => {
     if (!state.running) dt = 0;
-    for (me.k += dt; me.k >= plans[me.n][me.i].t; ) { me.k -= plans[me.n][me.i].t; if (++me.i === plans[me.n].length) { me.i = 0; me.n = (me.n + 1) % plans.length; } }
-    const p = plans[me.n][me.i], k = me.k, left = p.t - k, going = p.what === 'walk';
+    const p = step(me, dt), k = me.k, left = p.t - k, going = p.what === 'walk';
     fox.visible = p.what !== 'home'; if (!fox.visible) return;
-    // walking: up to pace over EASE seconds, and down again at the end
-    const s = !going ? p.a : k < EASE ? p.a + p.pace * k * k / EASE / 2 : left < EASE ? p.b - p.pace * left * left / EASE / 2 : p.a + p.pace * (k - EASE / 2);
+    const s = along(p, k);
     // at a stop he turns first, then settles, and before he goes on he turns the way he will go
     const speed = going ? Math.min(1, k / EASE, left / EASE) : 0, held = going ? 0 : smooth((Math.min(k, left) - .6) / .7), sit = p.what === 'sit' ? held : 0, sniff = p.what === 'sniff' ? held : 0;
     p.c.getPointAt(Math.min(1, s / p.L), fox.position); p.c.getTangentAt(Math.min(1, s / p.L), tn);
@@ -117,6 +118,8 @@ const stepFox = (() => {
     tail.rotation.set(0, Math.sin(clock * 1.7) * .12 * (1 - speed) + Math.sin(stride) * .06 * speed + sit * .9, .28 - .5 * speed * .3 - tilt * 1.25);
   }, {g: fox,
     left: () => plans[me.n].reduce((t, p, i) => t + (!me.i || i < me.i ? 0 : i > me.i ? p.t : p.t - me.k), 0),   // seconds until he is home, 0 while he is in
+    // where he will be from `lead` seconds from now on, a point a second; in his den, that is its mouth
+    ahead: (lead, secs) => { const q = {...me}, out = []; let p = step(q, lead); for (let i = 0; i <= secs; i++, p = step(q, 1)) out.push(p.what === 'home' ? v3(OUT[2]) : p.c.getPointAt(Math.min(1, along(p, q.k) / p.L))); return out; },
     save: () => ({...me}),
     // a layout that can't say where he was has him in his den
     load: o => { const p = o && plans[o.n]?.[o.i]; me = p && Number.isFinite(o.k) && o.k >= 0 && o.k <= p.t ? {n: o.n, i: o.i, k: o.k, look: +o.look || 0} : inDen(); }});
