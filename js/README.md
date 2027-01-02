@@ -41,6 +41,7 @@ The train set's code, in 22 plain script files. `index.html` holds the page and 
 - **Checking a change that should not change the town:**
   - `python3 tools/hour.py out.json` plays the first hour; `--compare` says where two runs part.
   - `python3 tools/tour.py` leaves the highlights tour in every way there is, and says whether the visitor's town came back untouched.
+  - `python3 tools/fox.py` watches the fox for an hour, and says whether he was ever too near a train or the truck.
   - `python3 tools/stills.py out/` takes pictures at fixed moments; `--compare` says which differ.
   - `python3 tools/joined.py <commit>` lists every line that differs from that commit, wherever the line now is.
 

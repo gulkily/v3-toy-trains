@@ -7,7 +7,7 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 - Purpose: a first visit, and Start over, play the same hour every time, so the hour can be studied, filmed and compared before and after a change.
 - How it works: the layout moves in steps of exactly 1/60 second (`stepAll`); the screen only decides how many steps run before each drawing. Every choice left to chance comes from one seeded generator (`chance`), never from `Math.random()`. A first visit and Start over both go through `begin`: set the seed, bring back the starting layout, play the opening.
 - Holds for: the same window shape with nobody touching the picture or the controls. Watch picks scenes by what fits in the picture, so a phone and a computer see different scenes; the trains and the pickup do the same on both. A kept layout opens where it was left, but what follows is not promised to repeat, because Watch's own state is not kept.
-- Not on the layout's clock: the ducks, the charger's blinking lamp and the eyes under the tables. Nothing depends on them.
+- Not on the layout's clock: the charger's blinking lamp and the eyes under the tables. Nothing depends on them.
 - Checking it: `python3 tools/hour.py out.json` plays the hour without drawing and writes the scenes, each vehicle's changes of status and one fingerprint a minute. `--compare` says where two runs part; `--uneven` gives frame times like a real screen's; `--start-over` plays again after Start over. It also lists faults (signal rules broken, read from where things are) and the turning points of the first day, turns parts of the day off with `--off`, takes `--winter`, `--speed`, `--park`, `--no-stops` and `--no-auto`, and opens or writes a kept layout with `--layout` and `--keep`.
 - When adding to the page: use `chance()`, and put anything that moves the layout or chooses a scene inside `stepAll`. `rnd` and `vrnd` are older fixed sequences that only place the scenery.
 - Source: `SEED`, `reseed`, `chance`; `STEP`, `loop`, `stepAll`; `begin`; for tests `window.trainProbe`, `window.trainSeed`, `window.trainNoDraw`; `tools/hour.py`.
@@ -74,9 +74,13 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 ## Animal homes
 
 - Purpose: somewhere for the town's animals to live.
-- How it works: each home stands still and is there from the start. Only the two ducks on the lake and the fox are out so far. The fox leaves its den about every two minutes, walks round the clearing with a few stops, watches passing trains and goes home. Its place comes from the layout's clock, so it needs no saving. It stays on its own side of the lake line.
+- How it works: each home stands still and is there from the start. Only the two ducks on the lake and the fox are out so far. None of them takes a number from `chance`, and the trains and the pickup never notice them, so they change nothing else in the hour. Auto camera does look for the fox.
+- The fox goes on six outings in turn (`OUTINGS`), with a rest in his den between them: round the clearing, to the Grove Pods, to the lake shore, to the Stones, behind the lake, and to the hill and the pond. Three of them lead over rails. At 45 km/h he has made all six within about 18 minutes.
+- He keeps 1.5 units from every rail, and off the roads, except at a crossing (`CROSSINGS`). There he sits down and waits until he is sure (`clearToCross`): every train is taken to run at top speed from that moment, by any switch, even one that stands at a platform, and so is the pickup. Then he looks both ways, asks again and trots over without stopping. After 90 seconds he turns back and tries that outing again next time; on the way home he keeps waiting.
+- A new outing needs a path in `OUTINGS` and perhaps a place in `CROSSINGS`. Nothing checks the path by itself: run `python3 tools/fox.py`, which fails if he comes too near a rail or a road outside a crossing, or if anything on wheels comes within 3 units of him on one.
+- The ducks swim a lap of five minutes round the whole lake. In winter they swim in the patch of water they keep open (`PATCH`) and waddle over the ice. Where they are follows from the clock alone. Where the fox is, is kept with the layout.
 - Homes: a duck house, a log pile for frogs and newts, bat boxes, nest ledges for swallows and swifts, an owl box, hedgehog culverts, bee hotels and a fox den.
-- Source: `HOMES_AT` for places; the "homes for the town's animals" section for the models; `stepFox` for the fox, with its stops in `STOPS`.
+- Source: `HOMES_AT` for places; the "homes for the town's animals" section for the models; `js/animals.js` for the fox (`stepFox`) and the ducks (`stepDucks`).
 
 ## Homes for people
 
@@ -129,7 +133,7 @@ What the parts of the train set do and why. Entries are added as Railspike cycle
 - Highs and lows: a high moment (impact .75 and up) gets a closer, shorter scene with everyone involved in it, at most one every 35 seconds. The longer since the last one, the more a high counts. Calm scenes are wider and longer.
 - A vehicle not seen for a few minutes gets its turn, whatever it is doing.
 - The controls and the pointer go away after 3 seconds. They stay while paused, while the pointer is on them, or while one has keyboard focus. The picture fills the window all along, so nothing jumps when they come back.
-- Every scene needs something moving in it from the start (`action`, `busy`, `setsOff`), and ends soon after everything in it has stopped (`lull`). `PEACEFUL` places, the Lake and the Fox, are exempt.
+- Every scene needs something moving in it from the start (`action`, `busy`, `setsOff`), and ends soon after everything in it has stopped (`lull`). `PEACEFUL` places, the Lake and the Fox, are exempt. The Fox has no fixed place: `frameFox` picks one from which he is seen longest on the way he is about to go, and the scene ends when he leaves the picture.
 - A scene lasts until its vehicle leaves the picture, up to a minute (`SCENE.long`); a stop at a station is part of it (`soon`).
 - Station names (`signBoards`) hang on the roof edge. A camera place where one is partly covered or cut off scores lower (`signTrouble`), and each station portrait takes the first of its angles where the name is clear.
 - On the first day the turning points go before everything else (`moment`, `tell`), and the evening ends on the whole town (`toStill`). See The first day.

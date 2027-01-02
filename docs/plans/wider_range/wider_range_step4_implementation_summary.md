@@ -4,7 +4,7 @@ Debug mode: disabled
 Effort study: railspike-effort / v3-toy-trains/wider_range; [ledger](../effort_ledger/wider_range.md)
 Extended estimates: enabled
 
-Status: Step 4 in progress on `claude/project-thread-lxhc8i`
+Status: Step 4 complete on `claude/project-thread-lxhc8i`, not merged
 
 **Cycle estimate: 0.80** (Step 3 value, reaffirmed at entry)
 
@@ -161,5 +161,31 @@ Runs use the page script inside `tools/hour.py`, driven from Node's Playwright, 
   - Pictures of 12 moments and from close by, and 10 seconds of film; the plan had a minute.
 - Notes:
   - On the first try both were in the patch at once and nearly touched. Longer walks solved it.
+
+*— Claude · 2027-01-02 UTC · Model: claude-opus-5-6*
+
+## Stage 8 - Checked as a whole, and written down
+
+**Original estimate: 0.07**
+
+**Retrospective stage work: 0.07**
+
+- Changes: `docs/concepts/README.md` (Animal homes, Watch, Repeatable runs), `TOWN.md` (a chapter, The Crossing), `README.md`, `js/README.md`, the town life checklist, the plans index and the ledger.
+- Verification, against the success criteria of Step 2:
+  - Passed: 3 hours without a break at each of 45, 80 and 100 km/h in each season, 18 hours in all, with 553 crossings. While he was within 1.5 units of a rail or on a road, nothing on wheels came closer than 3.18 units; 3 is the limit.
+  - Passed: at 45 km/h he has made all six outings by 16:18 in summer and 17:42 in winter, and comes home from each.
+  - Passed: each duck has been in every quarter of the lake within 3 and a half minutes, and passes through nothing.
+  - Passed: in the first hour trains, the pickup and snow are the same as on `main` in both seasons. Partly met: the flowers are the same for the whole hour only with Auto camera off. With it on, its scenes differ, and it shares its random numbers with the flowers.
+  - Passed: Pause stops all three. A reload brings them back in 18 of 18 moments, 8 of them on the outing to the Stones, one in the middle of the wooden bridge. Broken layouts and Start over put him in his den.
+  - Passed: The Fox view moved by hand, Reset view and Auto camera. The highlights tour started while he is out gives the visitor's town back as it was.
+  - The whole diff was reviewed.
+- Not met: **nobody can choose The Fox.** Step 2 has a visitor choose it in a list of views, but that list was taken off the page before this cycle; the README says so. The view follows him and is tested, but only Auto camera shows him. A button for him is a decision for Ilya.
+
+## Study closeout
+
+- Cycle retrospective scope: **0.80**, the same as at Step 3. Stage 6 took more than expected, because of the wooden bridge; Stage 7 a little less. One rater, Claude, who had seen the earlier scores.
+- Maintainer judgment of a comfortable fit: pending.
+- Not checked: a real screen or phone, and `tools/fox.py`, `tools/hour.py` and `tools/tour.py` as they are (their Python Playwright is not in this environment).
+- Commit cadence: one commit per stage, each written up before the next began.
 
 *— Claude · 2027-01-02 UTC · Model: claude-opus-5-6*

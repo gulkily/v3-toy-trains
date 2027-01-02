@@ -79,6 +79,8 @@ A line of light runs between them along the railway, over both bridges. From tha
 
 **The First Snow.** At second 1798761526 Ringhallow woke under snow so deep that no rail showed. The works train went out alone with its plough, and Red and Green stood in the depot until it had opened their loops, and then felt their way out through the rest. The pickup opened every road, even the two it had never driven, to the Apartments and to the Ranger's Cabin. A tree with lights went up beside the Store. When evening came the town put its lamps on, and once the last train was in, there were fireworks.
 
+**The Crossing.** At second 1798859071 the fox crossed the line. He had sat beside it for five days and had learned how long a train takes to come. He goes to the lake now, and over the wooden bridge to the Stones, and up the hill to look at the town. He sits down before every rail and looks both ways, and he has never yet made a train slow down. The ducks found the far side of the lake the same day, and when it froze they walked.
+
 **How the Town Lives.** Most of what Ringhallow needs is brought by drone. It sends very little away, and most of its income comes from the secure datacenters. Four in five of its grown people work on the town's own infrastructure.
 
 **What Comes Next.** The old ones end the telling the same way every time. The Great Round Number, second 1800000000, is one million, seven hundred and sixty-four thousand, one hundred and fifty-two seconds after the Charter: twenty turnings and a little more. Nobody knows what will be laid when it comes. The stones will still be there.
