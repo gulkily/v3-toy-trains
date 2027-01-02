@@ -4,19 +4,24 @@
 // ---------- may an animal cross here? Sure only when nothing could get near before it is well over: every train is taken to run at top speed from
 // this moment on, whatever its own speed and however the switches are set, so a train standing at a platform counts as coming. The answer
 // is no when that can't be worked out. Reads where things are and changes nothing ----------
-const WARY = {rail: 1.5, near: 3, trot: 1, spare: 1.5,   // rail: an animal keeps this far from every rail unless it is crossing; near: nothing on wheels may come this close to it meanwhile; trot: its speed across; spare: seconds on top
-  train: 100 * KMH * 1.25, truck: 40 * KMH, road: 30 * KMH};   // the most a train (the works train on its way to a job), and the pickup on the rails and on a road, ever do
-// the places to cross, from one waiting spot to the other. Nobody waits in between
+const WARY = {rail: 1.5, road: .8, near: 3, trot: 1, spare: 1.5,   // rail, road: an animal keeps this far from every rail, and from the middle of every road, unless it is crossing; near: nothing on wheels may come this close to it meanwhile; trot: its speed across; spare: seconds on top
+  train: 100 * KMH * 1.25, truck: 40 * KMH, drive: 30 * KMH};   // the most a train (the works train on its way to a job), and the pickup on the rails and on a road, ever do
+const pathOf = (pts, closed = false) => Object.assign(new THREE.CatmullRomCurve3(pts.map(v3), closed, 'centripetal'), {arcLengthDivisions: 2000});   // fine enough for an even pace
+// the places to cross, from one waiting spot to the other, both well off the rails and the roads. Nobody waits in between
 const CROSSINGS = {
   lake: [[-5.6, -32], [-2.4, -32]],
   outer: [[-17.1, 2.5], [-13.9, 2.5]],
-  inner: [[-12.6, 1.5], [-9.4, 1.5]],
-  bridge: [[-17.3, -18.9], [-17.3, -10.6]]   // the pickup's wooden one
+  inner: [[-12.6, 1.5], [-10.2, 1.45], [-8.5, .3]],   // and the end of the dirt road, right behind it
+  bridge: [[-15.8, -20.3], [-17.1, -19.1], [-17.3, -18], [-17.3, -11.2], [-17.6, -9.5], [-18.1, -8], [-18.2, -3.6]]   // the pickup's wooden one, and along the road until that turns away
 };
-for (const k in CROSSINGS) { const [a, b] = CROSSINGS[k].map(v3), long = a.distanceTo(b), pts = []; for (let d = 0; d <= long + .1; d += .25) pts.push(a.clone().lerp(b, Math.min(1, d / long)));
+const roadDist = (() => { const on = Object.values(ROADS).flatMap(r => r.curve.getSpacedPoints(Math.ceil(r.L / .2))); return (x, z) => Math.min(...on.map(q => Math.hypot(q.x - x, q.z - z))); })();
+for (const k in CROSSINGS) { const way = CROSSINGS[k], path = pathOf(way), home = pathOf([...way].reverse()), long = path.getLength(), all = [];
+  for (let d = 0; d <= long + .1; d += .25) { const q = path.getPointAt(Math.min(1, d / long)); q.out = d / WARY.trot; q.back = (long - d) / WARY.trot; all.push(q); }   // and how long he needs to get there, either way
+  const pts = all.filter(q => trackDist(q.x, q.z) < WARY.rail);   // the part of it that a train could come near
   const rails = {}; for (const S of Object.values(segs)) for (let s = 0; s <= S.len; s += .25) { const p = S.curve.getPointAt(Math.min(1, s / S.len)); if (pts.some(q => Math.hypot(q.x - p.x, q.z - p.z) < WARY.rail)) (rails[S.id] = rails[S.id] || []).push(s); }
-  const risky = pts.filter(q => trackDist(q.x, q.z) < WARY.rail);   // where it is too near the rails to be met by anything; on a road, all of it
-  CROSSINGS[k] = {a, b, long, pts: risky.length ? risky : pts, rails, on: risky.length ? 'rails' : 'road', secs: long / WARY.trot + WARY.spare}; }
+  const road = all.filter(q => pts.includes(q) || roadDist(q.x, q.z) < WARY.road);   // the part that the pickup could
+  const over = way => Math.max(0, ...pts.map(q => q[way])) + WARY.spare;   // seconds until he has the rails behind him
+  CROSSINGS[k] = {path, home, long, pts, road, rails, secs: {out: over('out'), back: over('back')}}; }
 const clearToCross = (() => {
   // how far a nose at s on this line is from the crossing, by the shortest way any switch could send it; `far` is far enough
   const reach = (id, s, far, rails, n = 0) => {
@@ -27,11 +32,11 @@ const clearToCross = (() => {
     if (!S.loop && S.len - s < far) best = Math.min(best, S.len - s + reach(S.to, S.sTo + Math.max(0, s - S.len), far - (S.len - s), rails, n + 1));
     return best;
   };
-  const gap = (w, p) => Math.min(...w.pts.map(q => Math.hypot(q.x - p.x, q.z - p.z)));
-  return w => {
-    if (gap(w, truck.g.position) < WARY.near + (w.on === 'road' ? WARY.road : WARY.truck) * w.secs) return false;
-    const far = WARY.near + WARY.train * w.secs;
-    return trains.every(t => t.cars.every(c => gap(w, c.position) > WARY.near) && reach(t.T.seg, t.T.s + CAR_LEN / 2, far, w.rails) >= far);
+  const gap = (q, p) => Math.hypot(q.x - p.x, q.z - p.z);
+  return (w, way) => {   // way: 'out', or 'back' for home again
+    const p = truck.g.position, v = w.pts.length ? WARY.truck : WARY.drive; if (!w.road.every(q => gap(q, p) >= WARY.near + v * (q[way] + WARY.spare))) return false;   // straight at every place on his way, before he has passed it
+    const far = WARY.near + WARY.train * w.secs[way];
+    return trains.every(t => t.cars.every(c => w.pts.every(q => gap(q, c.position) > WARY.near)) && reach(t.T.seg, t.T.s + CAR_LEN / 2, far, w.rails) >= far);
   };
 })();
 
@@ -56,6 +61,19 @@ const OUTINGS = [
     {pts: [[-1.1, -34.5], [-1.7, -33.8], [-2.25, -32.8], [-2.4, -32]]},
     {over: 'lake', back: true},
     {pts: [[-5.6, -32], [-7.2, -32.1], [-8.8, -31.4], [-9.6, -30.2], [-9.6, -28.6], [-9.4, -27], [-9.2, -24.9], [-8.2, -24.65], ...IN]}]},
+  {name: 'the Stones', legs: [
+    {pts: [...OUT, [-7.35, -25.15, 5, 'sit']]},
+    {pace: .8, pts: [[-7.35, -25.15], [-8.6, -24.9], [-11.8, -22.7], [-14, -20.6], [-15.8, -20.3]]},
+    {over: 'bridge'},
+    {pace: .8, pts: [[-18.2, -3.6], [-18.3, -.7], [-18, 1.4], [-17.1, 2.5]]},
+    {over: 'outer'},
+    {pace: .8, pts: [[-13.9, 2.5], [-12.9, 3.7], [-11, 5.2], [-7.6, 5.9], [-4, 5.7], [-3.4, 5.15], [-.5, 5.6, 25, 'sit', 1.36]]},
+    {pace: .8, pts: [[-.5, 5.6], [-2, 5.5], [-3.6, 5.3], [-4.6, 5.85], [-8.6, 5.9, 6, 'sniff'], [-11.9, 4.6], [-13.2, 3], [-13.9, 2.5]]},
+    {over: 'outer', back: true},
+    {pace: .8, pts: [[-17.1, 2.5], [-18, 1.4], [-18.3, -.7], [-18.2, -3.6]]},
+    {over: 'bridge', back: true},
+    {pace: .8, pts: [[-15.8, -20.3], [-14, -20.6], [-11.8, -22.7], [-9.3, -24.6], [-8.2, -24.65]]},
+    {pts: [[-8.2, -24.65], ...IN]}]},
   {name: 'behind the lake', legs: [
     {pts: [...OUT, [-7.35, -25.15, 5, 'sit']]},
     {pace: .8, pts: [[-7.35, -25.15], [-6.4, -26.1], [-6.8, -28.1], [-7.5, -30.1], [-7.1, -32.2], [-6.5, -33.4], [-6.1, -36.9], [-4.6, -38.8], [-2.8, -40], [.8, -40.1], [4.6, -40, 9, 'sit', -1.57]]},
@@ -64,7 +82,25 @@ const OUTINGS = [
     {pace: .8, pts: [[19.4, -26.3], [19.1, -24.3], [16.4, -23], [13, -21.2, 14, 'sit', -1.9]]},
     {pace: .8, pts: [[13, -21.2], [16.2, -23.5], [17.75, -24.85], [18.8, -25.4], [19, -28.9], [19.1, -33], [18.8, -36.6], [17.4, -39.5], [13.6, -40], [10.4, -40.7], [6.3, -40.8], [2.2, -40, 5, 'sniff']]},
     {pace: .8, pts: [[2.2, -40], [-1.6, -39.9], [-4.1, -39.4], [-5.8, -36.4], [-7, -34.1], [-8.5, -30.7], [-9.4, -27.1], [-9.2, -24.9, 4, 'sit']]},
-    {pts: [[-9.2, -24.9], [-8.2, -24.65], ...IN]}]}
+    {pts: [[-9.2, -24.9], [-8.2, -24.65], ...IN]}]},
+  {name: 'the hill and the pond', legs: [
+    {pts: [...OUT, [-7.35, -25.15, 5, 'sit']]},
+    {pace: .8, pts: [[-7.35, -25.15], [-8.6, -24.9], [-11.8, -22.7], [-14, -20.6], [-15.8, -20.3]]},
+    {over: 'bridge'},
+    {pace: .8, pts: [[-18.2, -3.6], [-18.3, -.7], [-18, 1.4], [-17.1, 2.5]]},
+    {over: 'outer'},
+    {pace: .8, pts: [[-13.9, 2.5], [-13.4, 1.9], [-12.6, 1.5]]},
+    {over: 'inner'},
+    {pts: [[-8.5, .3], [-7.6, .3], [-6.8, .25], [-6.05, -.05, 25, 'sit', -1.57]]},
+    {pace: .8, pts: [[-6.05, -.05], [-5.45, -.15], [-4.6, -.5], [-3.4, -1], [-.2, -.7], [3, -.1], [4.1, 0, 9, 'sniff', 0]]},
+    {pace: .8, pts: [[4.1, 0], [3.2, .05], [.2, -.85], [-2.7, -1.1], [-3.7, -1.9], [-6, -2.35], [-8.1, -1.5], [-8.8, -.5], [-8.5, .3]]},
+    {over: 'inner', back: true},
+    {pace: .8, pts: [[-12.6, 1.5], [-13.4, 1.9], [-13.9, 2.5]]},
+    {over: 'outer', back: true},
+    {pace: .8, pts: [[-17.1, 2.5], [-18, 1.4], [-18.3, -.7], [-18.2, -3.6]]},
+    {over: 'bridge', back: true},
+    {pace: .8, pts: [[-15.8, -20.3], [-14, -20.6], [-11.8, -22.7], [-9.3, -24.6], [-8.2, -24.65]]},
+    {pts: [[-8.2, -24.65], ...IN]}]}
 ];
 const AT_HOME = 35, WAKES = 25, SETTLE = 2.5, LOOK = 1.8, PATIENCE = 90;   // seconds: in the den between outings; from the very start until he first comes out; sitting at a crossing at least; looking both ways; and waiting there at most
 const stepFox = (() => {
@@ -82,21 +118,22 @@ const stepFox = (() => {
   const legs = [[.2, .026, 0], [.2, -.026, Math.PI], [0, .03, Math.PI], [0, -.03, 0]].map(([x, z, ph]) => { const g = new THREE.Group(); put(fox, g, x, .12, z); put(g, cyl(.013, .12, sock, 6), 0, -.06, 0); return {g, x, ph}; });
 
   // each outing as a list of what he does, one thing after another, beginning with the rest at home
+  const ground = (x, z) => Math.max(0, hillY(x, z));
   const PACE = .5, EASE = .5, heading = v => Math.atan2(-v.z, v.x), plans = OUTINGS.map(({legs}) => {
     const plan = [{what: 'home', t: AT_HOME}];
     for (const {pts, pace = PACE, over, back} of legs) {
-      if (over) { const w = CROSSINGS[over], c = back ? new THREE.LineCurve3(w.b, w.a) : new THREE.LineCurve3(w.a, w.b), L = w.long, face = heading(c.getTangentAt(0)), at = {over: w, c, L, a: 0, face, to: face};
-        plan.push({...at, what: 'wait', t: Infinity, from: null, back}, {...at, what: 'look', t: LOOK, from: face}, {what: 'walk', on: w, t: L / WARY.trot + EASE, c, L, a: 0, b: L, pace: WARY.trot}); continue; }
-      const c = new THREE.CatmullRomCurve3(pts.map(v3), false, 'centripetal'), L = c.getLength(), dirAt = s => heading(c.getTangentAt(Math.min(1, s / L))); let at = 0;
+      if (over) { const w = CROSSINGS[over], c = back ? w.home : w.path, L = w.long, face = heading(c.getTangentAt(0)), at = {over: w, c, L, a: 0, face, to: face};
+        plan.push({...at, what: 'wait', t: Infinity, from: null, back}, {...at, what: 'look', t: LOOK, from: face, back}, {what: 'walk', on: w, t: L / WARY.trot + EASE, c, L, a: 0, b: L, pace: WARY.trot}); continue; }
+      const c = pathOf(pts), L = c.getLength(), dirAt = s => heading(c.getTangentAt(Math.min(1, s / L))); let at = 0;
       for (const [x, z, t, what, face] of pts.filter(p => p.length > 2)) {
         let s = 0, best = 9; for (let i = 0; i <= 2000; i++) { const p = c.getPointAt(i / 2000), d = Math.hypot(p.x - x, p.z - z); if (d < best - 1e-9) { best = d; s = i / 2000 * L; } }
         plan.push({what: 'walk', t: (s - at) / pace + EASE, c, L, a: at, b: s, pace}, {what, t, c, L, a: s, face, from: dirAt(s), to: dirAt(s)}); at = s;
       }
       if (L - at > .01) plan.push({what: 'walk', t: (L - at) / pace + EASE, c, L, a: at, b: L, pace}); else plan[plan.length - 1].to = null;   // it stops at the end of a leg, and leaves the way the next one goes
     }
-    plan.main = plan.length; plan.forEach((p, i) => { if (p.to === null) p.to = heading(plan[i + 1].c.getTangentAt(0)); if (p.from === null) p.from = heading(plan[i - 1].c.getTangentAt(1)); });
+    plan.main = plan.length; plan.forEach((p, i) => { if (p.to === null) p.to = heading(plan[i + 1].c.getTangentAt(0)); if (p.from === null || i > 1 && p.what === 'walk' && plan[i - 1].what === 'walk') p.from = heading(plan[i - 1].c.getTangentAt(1)); });   // from one leg right into the next he turns as he sets off
     // turning back: from the crossing he gave up, straight to the leg that comes after it on the way home
-    plan.slice().forEach((p, i) => { if (p.what !== 'wait' || p.back) return; const next = plan.findIndex((q, k) => k > i && q.back && q.over === p.over) + 3; p.home = plan.length; plan.push({what: 'turn', t: 1.3, c: p.c, L: p.L, a: 0, from: p.face, to: heading(plan[next].c.getTangentAt(0)), next}); });
+    plan.slice().forEach((p, i) => { if (p.what !== 'wait' || p.back) return; const next = plan.findIndex((q, k) => k > i && q.back && q.over === p.over) + 3; p.home = plan.length; plan.push({what: 'turn', t: 1.3, c: p.c, L: p.L, a: 0, from: p.face, to: plan[next].from, next}); });
     return plan;
   });
   const inDen = () => ({n: 0, i: 0, k: AT_HOME - WAKES, look: 0, down: 0, was: 0, again: false}), turned = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
@@ -108,7 +145,7 @@ const stepFox = (() => {
     } else if (q.k < p.t) return p;
     else if (p.what === 'look' && !sure(p, q)) { q.i--; q.k = q.was; return plan[q.i]; }
     else { q.k -= p.t; q.i = p.next ?? q.i + 1; if (q.i === plan.main) { q.i = 0; if (!q.again) q.n = (q.n + 1) % plans.length; q.again = false; } } } };
-  const ask = p => clearToCross(p.over), suppose = (p, q) => q.k >= 4 || p.what === 'look';   // suppose: for looking ahead, as if the way were soon clear
+  const ask = p => clearToCross(p.over, p.back ? 'back' : 'out'), suppose = (p, q) => q.k >= 4 || p.what === 'look';   // suppose: for looking ahead, as if the way were soon clear
   // how far along his path he is: up to pace over EASE seconds, and down again at the end
   const along = (p, k) => p.what !== 'walk' ? p.a : k < EASE ? p.a + p.pace * k * k / EASE / 2 : p.t - k < EASE ? p.b - p.pace * (p.t - k) ** 2 / EASE / 2 : p.a + p.pace * (k - EASE / 2);
   let me = inDen();   // which outing, which part of it, for how long, where he looks, how far he has sat down at a crossing, how long he had waited there, and whether he gave up
@@ -121,11 +158,12 @@ const stepFox = (() => {
     // at a stop he turns first, then settles, and before he goes on he turns the way he will go
     const speed = going ? Math.min(1, k / EASE, left / EASE) : 0, held = going ? 0 : smooth((Math.min(k, left) - .6) / .7), sit = p.over ? smooth(me.down) : p.what === 'sit' ? held : 0, sniff = p.what === 'sniff' ? held : 0;
     p.c.getPointAt(Math.min(1, s / p.L), fox.position); p.c.getTangentAt(Math.min(1, s / p.L), tn);
-    const turn = going ? heading(tn) : left > 1.2 ? turned(p.from, p.face ?? p.from, smooth(k / 1.2)) : turned(p.face ?? p.from, p.to, 1 - smooth(left / 1.2));
+    const turn = going ? p.from === undefined ? heading(tn) : turned(p.from, heading(tn), smooth(k / .6)) : left > 1.2 ? turned(p.from, p.face ?? p.from, smooth(k / 1.2)) : turned(p.face ?? p.from, p.to, 1 - smooth(left / 1.2));
     fox.rotation.y = turn;
     // the pounce: down low, a high leap nose first, then a rummage
     const leap = p.what === 'pounce' && k > 2 && k < 2.7 ? (k - 2) / .7 : 0, low = p.what === 'pounce' ? held : 0, up = 4 * leap * (1 - leap);
-    fox.position.y = up * .22; fox.rotation.z = leap ? .7 * Math.cos(leap * Math.PI) * up : 0;
+    const {x, z} = fox.position, cx = Math.cos(turn) * .16, cz = -Math.sin(turn) * .16;   // on the hill he leans with the slope
+    fox.position.y = ground(x, z) + up * .22; fox.rotation.z = (leap ? .7 * Math.cos(leap * Math.PI) * up : 0) + Math.atan2(ground(x + cx, z + cz) - ground(x - cx, z - cz), .32);
     const stride = s / (.24 * grow) * Math.PI * 2, tilt = sit * .85, duck = 1 - smooth((Math.hypot(fox.position.x - hx, fox.position.z - hz) - .95) / .45);   // he ducks to get through the mouth of the den
     fox.scale.setScalar(grow * (1 - .25 * duck));
     body.position.set(0, .13 - .07 * sit - .025 * low * (leap ? 0 : 1) - .06 * duck + Math.abs(Math.sin(stride)) * .006 * speed, 0); body.rotation.z = tilt - .12 * low;
@@ -143,7 +181,7 @@ const stepFox = (() => {
     // seconds until he is home, if he has to wait for nothing; 0 while he is in
     left: () => { const plan = plans[me.n]; let t = -me.k; if (!me.i) return 0; for (let i = me.i, next; ; i = next) { next = plan[i].next ?? i + 1; t += plan[i].what === 'wait' ? i === me.i ? me.k : SETTLE : plan[i].t; if (next === plan.main) return t; } },
     // where he will be from `lead` seconds from now on, a point a second; in his den, that is its mouth
-    ahead: (lead, secs) => { const q = {...me}, out = []; let p = step(q, lead, suppose); for (let i = 0; i <= secs; i++, p = step(q, 1, suppose)) out.push(p.what === 'home' ? v3(OUT[2]) : p.c.getPointAt(Math.min(1, along(p, q.k) / p.L))); return out; },
+    ahead: (lead, secs) => { const q = {...me}, out = []; let p = step(q, lead, suppose); for (let i = 0; i <= secs; i++, p = step(q, 1, suppose)) { const at = p.what === 'home' ? v3(OUT[2]) : p.c.getPointAt(Math.min(1, along(p, q.k) / p.L)); at.y = ground(at.x, at.z); out.push(at); } return out; },
     save: () => ({...me}),
     // a layout that can't say where he was has him in his den
     load: o => { const p = o && plans[o.n]?.[o.i]; me = p && Number.isFinite(o.k) && o.k >= 0 && o.k <= p.t ? {n: o.n, i: o.i, k: o.k, look: +o.look || 0, down: +o.down || 0, was: +o.was || 0, again: !!o.again} : inDen(); }});
@@ -157,7 +195,7 @@ const stepDucks = (() => {
   const laps = [
     [[3.95, -31.9], [5.6, -30.7], [5.2, -29.6], [3.2, -29.2], [1.1, -30], [.4, -31.4], [1.2, -33], [3.4, -34.1], [6.2, -34.4], [9.3, -34], [11.9, -32.9], [12.6, -31.2], [11.4, -29.6], [9.2, -29], [8, -30.2], [6.4, -31.6], [5, -32.1]],
     [[4, -32.5], [5.6, -33.3], [7.8, -32.8], [10, -31.5], [12, -30.6], [12.3, -31.8], [10.6, -33.3], [8, -33.5], [5.8, -34], [3.6, -33.5], [1.9, -33.2], [1.5, -31.5], [2.5, -30.3], [4.6, -30.4], [7, -30], [6.2, -31.2], [4.9, -32.2]]
-  ].map(pts => { const c = new THREE.CatmullRomCurve3(pts.map(v3), true, 'centripetal'); return {c, L: c.getLength()}; });
+  ].map(pts => { const c = pathOf(pts, true); return {c, L: c.getLength()}; });
   const tn = new THREE.Vector3();
   return () => ducks.forEach((d, i) => {
     const q = d.userData.duck; d.position.y = .02 + Math.sin(clock * 2 + q.ph) * .01;

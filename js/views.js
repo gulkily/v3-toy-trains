@@ -53,8 +53,8 @@ function findSolids() {
     o.children.forEach(walk); };
   walk(scene); return list;
 }
-function hidden(from, p) {
-  sight.set(from, sp1.set(p.x, .5, p.z).sub(from).normalize()); const far = Math.hypot(p.x - from.x, .5 - from.y, p.z - from.z) - .5; sight.far = far;
+function hidden(from, p, y = .5) {
+  sight.set(from, sp1.set(p.x, y, p.z).sub(from).normalize()); const far = Math.hypot(p.x - from.x, y - from.y, p.z - from.z) - .5; sight.far = far;
   return solids.some(({o, b}) => b.containsPoint(from) || (sight.ray.intersectBox(b, sp2) && sp2.distanceTo(from) < far && sight.intersectObject(o, false).length > 0));
 }
 // how much is wrong with the station names in this picture: 1 for one partly covered by something that stands still, .5 for one cut by the
@@ -325,7 +325,7 @@ function nextUp(mayFly = false) {
   } else if (rest > 0 || !now.some(e => e.who.length)) {   // calm: whatever hasn't been seen for longest, from further off
     rest--; ball = null; low = true;
     const quiet = [...VIEWS.filter(v => v.inWatch && v.label !== lastUp && (v.label !== FOX || stepFox.left() > 11 + (filmed() ? 0 : FLIGHT.min)) && !sameAs(v) && busy(v)), ...now.filter(e => !early && e.name === 'alone' && e.who[0].name !== lastUp && of(e.who[0]).impact < .5).map(e => e.who[0])];
-    const pick = top(quiet, v => since(v.label || v.name) / 300 + (v.label ? 0 : .35) + chance() * .5)
+    const pick = top(quiet, v => since(v.label || v.name) / 300 + (v.label === FOX ? .15 : v.label ? 0 : .35) + chance() * .5)
       || top(VIEWS.filter(v => v.inWatch && v.label !== lastUp), v => since(v.label) / 300 + chance() * .5) || VIEWS.find(v => v.inWatch);   // nothing calm is busy (every train parked, say): any place not just shown
     if (pick.set) view = pick; else { who = pick; ball = {who, left: 1 + Math.floor(chance() * 2)}; }
   } else {   // a new ball
@@ -346,13 +346,14 @@ function nextUp(mayFly = false) {
 // The Fox: wherever he is. Of many places round the way he is about to go, the one from which he is seen longest; the nearer ones first. fly: the
 // camera takes its time to get there, so it is chosen for when it lands
 const FOX = 'The Fox', FOX_SCENE = {secs: 14, wide: 4.5, near: [5, 6.5, 8.5], min: 5};   // wide: how much of his way one picture takes in
+const foxHidden = (from, p) => hidden(from, p, p.y + .1) || hidden(from, p, p.y + .35);   // he is smaller than a train: his feet and his ears
 function frameFox(fly) {
   solids = solids || findSolids(); const o = views.overview, big = camera.aspect < .9 ? 1.3 : 1, at = new THREE.Vector3(); probe.copy(camera, false); probe.fov = 38; probe.updateProjectionMatrix();
   const choose = lead => {
     const way = stepFox.ahead(lead, FOX_SCENE.secs); let n = way.findIndex(p => p.distanceTo(way[0]) > FOX_SCENE.wide); if (n < 0) n = way.length;
-    at.copy(way[0]).add(way[n - 1]).multiplyScalar(.5).setY(.2); let best = null;
+    at.copy(way[0]).add(way[n - 1]).multiplyScalar(.5); at.y += .2; let best = null;
     for (const r of FOX_SCENE.near) for (const pol of [1.05, .8]) for (let a = 0; a < 12; a++) {
-      const az = .2 + a * Math.PI / 6; lookFrom(probe, at, az, pol, r * big); let stay = 0; while (stay < n && inPicture(probe, way[stay], .28) && !hidden(probe.position, way[stay])) stay++;
+      const az = .2 + a * Math.PI / 6; lookFrom(probe, at, az, pol, r * big); let stay = 0; while (stay < n && inPicture(probe, way[stay], .28) && !foxHidden(probe.position, way[stay])) stay++;
       const score = stay - r * .25 - (pol < 1 ? .5 : 0) + Math.cos(az) * .4; if (!best || score > best.score) best = {score, az, pol, r: r * big}; }   // from the front of the tables rather than from behind
     Object.assign(o, {az: best.az, pol: best.pol, zoom: best.r / baseR, px: at.x - target.x, pz: at.z - target.z, py: at.y});
   };
@@ -363,7 +364,7 @@ let foxShot = null;
 // out of the picture, or behind something? In the mouth of the den something always stands in front of him, so there only the den counts
 function foxLost() {
   const p = stepFox.g.position, home = Math.hypot(p.x - DEN[0], p.z - DEN[1]) < 1.4; camera.updateMatrixWorld();
-  return !inPicture(camera, home ? stepFox.ahead(0, 0)[0] : p, .12) ? 'out' : !home && hidden(camera.position, p) ? 'behind' : '';
+  return !inPicture(camera, home ? stepFox.ahead(0, 0)[0] : p, .12) ? 'out' : !home && foxHidden(camera.position, p) ? 'behind' : '';
 }
 function watchFox(dt) {
   const v = views.overview, is = [v.az, v.pol, v.zoom, v.px, v.pz].join(); if (!foxShot) foxShot = {age: 0, touched: -9, hid: 0, look: 0, was: is}; const q = foxShot;

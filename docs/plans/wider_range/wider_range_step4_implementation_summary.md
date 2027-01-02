@@ -120,3 +120,27 @@ Runs use the page script inside `tools/hour.py`, driven from Node's Playwright, 
   - `tools/fox.py` was not run as it is, because Python Playwright is missing here. Its page script was run from Node.
 
 *— Claude · 2027-01-02 UTC · Model: claude-opus-5-6*
+
+## Stage 6 - Over the bridge, to the Stones, the hill and the pond
+
+**Original estimate: 0.13**
+
+**Retrospective stage work: 0.16**
+
+- Changes:
+  - `js/animals.js`: the last two outings. He sits by the Stones, looks over the town from the top of the hill (he leans with the slope), and drinks at the pond. The order is the one of Step 2: clearing, Pods, lake shore, Stones, behind the lake, hill and pond.
+  - A crossing may now bend, so he waits beside the road and not on it. Over the wooden bridge he waits about 1.5 units from the middle of the road at one end and 1.3 at the other. The inner line and the end of the dirt road behind it are one crossing.
+  - `clearToCross` takes the way he goes and works out the pickup place by place: could it be at this spot before he has passed it? With one answer for the whole of the longer bridge crossing it was clear only 30% of the time, and he gave up there in the first hour.
+  - He turns as he sets off when one leg goes straight into the next, and keeps an even pace on bends.
+  - `js/views.js`: to see whether something hides him, the picture is checked at his feet and his ears. It was checked at the height of a train, and a signal could cover him. Auto camera prefers him a little again, half as much as on `main`: 8 Fox scenes in 40 minutes in each season, against 7 on `main`.
+- Verification:
+  - Passed: nine hours as in Stage 5. He crossed 270 times: 93 over the wooden bridge, 89 over the outer line, 36 over the inner line and 52 over the lake line. Nothing on wheels came closer than 3.19 units while he was within 1.5 units of a rail or on a road; 3 is the limit.
+  - Passed: all six outings are done within the first 18 minutes at every speed.
+  - Passed: half of his waits are shorter than 9 seconds. The longest was 179 seconds, on the way home over the bridge. He turned back 6 times in the nine hours.
+  - Passed: with a crossing never clear he turns back at each of the three, crosses back what he has crossed already, and goes home; homeward he waits.
+  - Passed: The Fox view sees him at least 97 of 100 times on the two new outings; Auto camera every time. Everything on wheels is where it is on `main` in 10 minutes of each season, and the flowers too with Auto camera off.
+  - Pictures of both outings in the Fox view, and of the hill, the pond and the bridge from close by.
+- Notes:
+  - Found by the tool: the first path back from the pond came within 1.3 units of the inner line, where the pickup passed. It was moved.
+
+*— Claude · 2027-01-02 UTC · Model: claude-opus-5-6*
