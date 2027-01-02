@@ -1,6 +1,40 @@
 // The town's animals that move: the fox and the ducks. Their homes are in nature.js.
 'use strict';
 
+// ---------- may an animal cross here? Sure only when nothing could get near before it is well over: every train is taken to run at top speed from
+// this moment on, whatever its own speed and however the switches are set, so a train standing at a platform counts as coming. The answer
+// is no when that can't be worked out. Reads where things are and changes nothing ----------
+const WARY = {rail: 1.5, near: 3, trot: 1, spare: 1.5,   // rail: an animal keeps this far from every rail unless it is crossing; near: nothing on wheels may come this close to it meanwhile; trot: its speed across; spare: seconds on top
+  train: 100 * KMH * 1.25, truck: 40 * KMH, road: 30 * KMH};   // the most a train (the works train on its way to a job), and the pickup on the rails and on a road, ever do
+// the places to cross, from one waiting spot to the other. Nobody waits in between
+const CROSSINGS = {
+  lake: [[-5.6, -32], [-2.4, -32]],
+  outer: [[-17.1, 2.5], [-13.9, 2.5]],
+  inner: [[-12.6, 1.5], [-9.4, 1.5]],
+  bridge: [[-17.3, -18.9], [-17.3, -10.6]]   // the pickup's wooden one
+};
+for (const k in CROSSINGS) { const [a, b] = CROSSINGS[k].map(v3), long = a.distanceTo(b), pts = []; for (let d = 0; d <= long + .1; d += .25) pts.push(a.clone().lerp(b, Math.min(1, d / long)));
+  const rails = {}; for (const S of Object.values(segs)) for (let s = 0; s <= S.len; s += .25) { const p = S.curve.getPointAt(Math.min(1, s / S.len)); if (pts.some(q => Math.hypot(q.x - p.x, q.z - p.z) < WARY.rail)) (rails[S.id] = rails[S.id] || []).push(s); }
+  const risky = pts.filter(q => trackDist(q.x, q.z) < WARY.rail);   // where it is too near the rails to be met by anything; on a road, all of it
+  CROSSINGS[k] = {a, b, long, pts: risky.length ? risky : pts, rails, on: risky.length ? 'rails' : 'road', secs: long / WARY.trot + WARY.spare}; }
+const clearToCross = (() => {
+  // how far a nose at s on this line is from the crossing, by the shortest way any switch could send it; `far` is far enough
+  const reach = (id, s, far, rails, n = 0) => {
+    if (far <= 0) return Infinity; if (n > 12) return 0;
+    const S = segs[id], on = at => S.loop ? wrap((at - s) / S.len) * S.len : at - s; let best = Infinity;
+    for (const at of rails[id] || []) { const d = on(at); if (d >= 0) best = Math.min(best, d); }
+    for (const l of links) if (l.from === id) { const d = on(l.sFrom); if (d >= 0 && d < far) best = Math.min(best, d + reach(l.id, 0, far - d, rails, n + 1)); }
+    if (!S.loop && S.len - s < far) best = Math.min(best, S.len - s + reach(S.to, S.sTo + Math.max(0, s - S.len), far - (S.len - s), rails, n + 1));
+    return best;
+  };
+  const gap = (w, p) => Math.min(...w.pts.map(q => Math.hypot(q.x - p.x, q.z - p.z)));
+  return w => {
+    if (gap(w, truck.g.position) < WARY.near + (w.on === 'road' ? WARY.road : WARY.truck) * w.secs) return false;
+    const far = WARY.near + WARY.train * w.secs;
+    return trains.every(t => t.cars.every(c => gap(w, c.position) > WARY.near) && reach(t.T.seg, t.T.s + CAR_LEN / 2, far, w.rails) >= far);
+  };
+})();
+
 // the fox itself: out of the den, round the clearing and home again. Place and pose follow from the layout's clock alone, so it stops
 // with Pause and is where it was after a reload; only the head, which turns after passing trains, is eased from frame to frame
 const stepFox = (() => {

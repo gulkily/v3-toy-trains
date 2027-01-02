@@ -30,3 +30,24 @@ Runs use the page script inside `tools/hour.py`, driven from Node's Playwright, 
   - Passed: pictures of The Lake at 20, 80 and 150 seconds.
 
 *— Claude · 2027-01-02 UTC · Model: claude-opus-5-6*
+
+## Stage 2 - Is he sure?
+
+**Original estimate: 0.14**
+
+**Retrospective stage work: 0.12**
+
+- Changes:
+  - `js/animals.js`: `CROSSINGS`, the four places to cross with a waiting spot on each side, and `clearToCross`. It takes every train to run at top speed from now on and looks along every way the switches could send it. What it can't work out is a no. Nothing uses it yet.
+  - `tools/fox.py`, new: plays the layout and reports everything that came within 3 units of a crossing after a yes. With `--tricks` it moves the speed slider, the switches, Stops, the dispatcher and Park all just after a yes, and puts them back 6 to 20 seconds later.
+- Verification, by that tool's page script from Node:
+  - Passed: 20 to 25 minutes each with tricks at 45, 80 (winter) and 100 km/h, and 12 minutes each at 45, 80 and 100 km/h (winter) without. Nothing came too near.
+  - Passed: 10 summer minutes are the same as on `main`.
+  - Clear at 45 km/h: the lake line 76% of the time, the outer line 38%, the inner line 24%, the bridge 64%. The longest wait without tricks was 126 s.
+  - Not checked: `python3 tools/fox.py` itself, as for the other tools.
+- Notes:
+  - The first run found 2 to 17 faults on the inner line. They were trains on the outer line, 3 units from the spot where he would wait, which is not near the rails he crosses. What counts now is the stretch within 1.5 units of a rail.
+  - In a first version the tricks were never undone. The trains soon stood still for good, and the runs proved little.
+  - The pickup counts as faster near the rails (40 km/h) than on a road (30 km/h), which are the most it ever does.
+
+*— Claude · 2027-01-02 UTC · Model: claude-opus-5-6*
