@@ -1,6 +1,6 @@
 # Where the code is
 
-The train set's code, in 21 plain script files. `index.html` holds the page and the styles, and loads these files in the order below. Each line in the middle column is the first line of its file; change them together.
+The train set's code, in 22 plain script files. `index.html` holds the page and the styles, and loads these files in the order below. Each line in the middle column is the first line of its file; change them together.
 
 | File | Holds | Some names to search for |
 | --- | --- | --- |
@@ -13,6 +13,7 @@ The train set's code, in 21 plain script files. `index.html` holds the page and 
 | `switcher.js` | The central switcher and its buttons. | `needsWork`, `sowAsYouGo`, `nextJob`, `stepJob`, `serviceWant`, `want`, `follow`, `claim` … |
 | `running.js` | How the trains run: station stops, the first day, the pickup arm, driving, track wear and signal posts. | `endDay`, `stepDay`, `nextStop`, `connection`, `depart`, `comingAt`, `setArm`, `armPlan` … |
 | `nature.js` | Lineside verges and homes for the town's animals. | `castSeed`, `flySeeds` |
+| `animals.js` | The town's animals that move: the fox and the ducks. Their homes are in nature.js. | `stepFox`, `stepDucks` |
 | `homes.js` | Homes for the town's people. |  |
 | `signals.js` | What the signals show: the block of each light, who holds it, and the lamps. | `blockOf`, `blocks`, `taken`, `reserve`, `facing`, `updateSignals`, `showAspect`, `nosePast` |
 | `pickup.js` | The hi-rail pickup. | `stepTruck` |

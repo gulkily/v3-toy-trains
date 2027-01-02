@@ -152,10 +152,9 @@ function stepAll(dt, now) {   // not "step": the pickup has a step of its own
   dispatchFlash = Math.max(0, dispatchFlash - dt * 1.5);
   for (const m of thinkLamps) m.color.setRGB(.27 + .73 * dispatchFlash, .77 + .23 * dispatchFlash, .42 + .58 * dispatchFlash);   // green, flashing white when a switch is set
   if (charger.lamp) { const g = trains.find(t => t.electric), on = g && onCharger(g); charger.lamp.color.setHex(!on ? 0x333333 : g.batt >= 1 ? 0x46c46a : (performance.now() % 1000 < 550 ? 0xf0a030 : 0x5a3a10)); }   // amber blinking while charging, green when full
-  { const tt = performance.now() / 1000; for (const d of ducks) { const u = d.userData.duck, a = tt * .25 + u.ph; d.position.x = u.x + Math.sin(a) * .5; d.position.z = u.z + Math.sin(a * 2) * .22; d.rotation.y = Math.atan2(-Math.sin(a * 2) * .44, Math.cos(a) * .5); d.position.y = .02 + Math.sin(tt * 2 + u.ph) * .01; } }
   if (diag.classList.contains('open') && (diagT -= dt) < 0) { diagT = .1; drawDiagram(); }
   for (const tr of trains) placeTrain(tr, dt);
-  stepFox(dt);
+  stepFox(dt); stepDucks();
   updateCab(state.running ? dt : 0);
   placeCamera(dt);
   stepTour(dt);
